@@ -40,6 +40,7 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
   const shortUrl = isDesktop ? state.shortUrl : undefined;
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [tempTitle, setTempTitle] = useState(title);
+  const [qrError, setQrError] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const qrContainerRef = useRef<HTMLDivElement>(null);
   const pendingTitleFallbackRef = useRef('');
@@ -67,15 +68,20 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
   // to resolve from the back of a classroom. Prefer it whenever one exists.
   const qrValue = shortUrl || url;
 
-  const renderQRCode = useCallback(() => {
+  // Regenerate at the available pixel size whenever the panel is resized.
+  useEffect(() => {
+    let cancelled = false;
     const canvas = canvasRef.current;
-    if (qrValue && canvas) {
-      const container = qrContainerRef.current;
+    const container = qrContainerRef.current;
+    setQrError(false);
+
+    const renderQRCode = () => {
+      if (!qrValue || !canvas) return;
       const availableSize = Math.min(container?.clientWidth || 250, container?.clientHeight || 250) - 16;
       const targetWidth = Math.max(120, Math.floor(availableSize));
 
       void import('qrcode').then(({ default: QRCode }) => {
-        if (canvasRef.current !== canvas) return;
+        if (cancelled) return;
         QRCode.toCanvas(canvas, qrValue, {
           width: targetWidth,
           margin: 1,
@@ -84,33 +90,28 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
             light: '#ffffff'
           }
         }, (error) => {
-          if (error) console.error('Error generating QR code:', error);
+          if (!cancelled) setQrError(!!error);
         });
+      }).catch(() => {
+        if (!cancelled) setQrError(true);
       });
-    } else if (canvas) {
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-    }
-  }, [qrValue]);
+    };
 
-  // Regenerate at the available pixel size whenever the panel is resized.
-  useEffect(() => {
     renderQRCode();
-    const container = qrContainerRef.current;
-    if (!container || typeof ResizeObserver === 'undefined') return;
-
-    const observer = new ResizeObserver(() => {
-      if (resizeTimeoutRef.current !== null) window.clearTimeout(resizeTimeoutRef.current);
-      resizeTimeoutRef.current = window.setTimeout(renderQRCode, 150);
-    });
-    observer.observe(container);
+    let observer: ResizeObserver | undefined;
+    if (container && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        if (resizeTimeoutRef.current !== null) window.clearTimeout(resizeTimeoutRef.current);
+        resizeTimeoutRef.current = window.setTimeout(renderQRCode, 150);
+      });
+      observer.observe(container);
+    }
     return () => {
-      observer.disconnect();
+      cancelled = true;
+      observer?.disconnect();
       if (resizeTimeoutRef.current !== null) window.clearTimeout(resizeTimeoutRef.current);
     };
-  }, [renderQRCode]);
+  }, [qrValue]);
 
   // Abandon any in-flight shorten request once the URL changes or the widget unmounts.
   useEffect(() => {
@@ -240,6 +241,15 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
     }
   };
 
+  const handleChangeUrl = () => {
+    pendingTitleFallbackRef.current = '';
+    setQrError(false);
+    setShortenError(null);
+    setShortenNeedsSettings(false);
+    clearCopiedState();
+    updateState({ url: '', title: '', shortUrl: undefined });
+  };
+
   return (
     <div className={`${widgetContainer} p-2 relative`}>
       {isDesktop && <div className="absolute top-1 right-1 z-10">
@@ -288,7 +298,7 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
         <>
           <div className="flex-1 flex flex-col items-center justify-center">
             {/* Editable title */}
-            <div className="mb-2 w-full text-center px-1">
+            <div hidden={qrError} className="mb-2 w-full text-center px-1">
               {isEditingTitle ? (
                 <input
                   type="text"
@@ -319,21 +329,27 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
             <div
               ref={qrContainerRef}
               className="bg-white p-2 rounded-lg shadow-inner cursor-pointer flex-1 flex items-center justify-center"
-              onDoubleClick={(_e) => {
-                pendingTitleFallbackRef.current = '';
-                setShortenError(null);
-                setShortenNeedsSettings(false);
-                clearCopiedState();
-                updateState({ url: '', title: '', shortUrl: undefined });
-              }}
+              onDoubleClick={handleChangeUrl}
               title="Double-click to change URL"
             >
-              <canvas ref={canvasRef} className="max-w-full max-h-full" />
+              <canvas ref={canvasRef} hidden={qrError} className="max-w-full max-h-full" />
+              {qrError && (
+                <div role="alert" className="max-w-xs px-3 py-4 text-center text-sm text-warm-gray-700">
+                  <p>Could not generate a QR code. Try a shorter link.</p>
+                  <button
+                    type="button"
+                    onClick={handleChangeUrl}
+                    className="mt-3 px-3 py-1.5 bg-sage-500 hover:bg-sage-600 text-white rounded transition-colors duration-200"
+                  >
+                    Change URL
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* URL / short URL display */}
             {shortUrl ? (
-              <div className="mt-2 w-full text-center px-1">
+              <div hidden={qrError} className="mt-2 w-full text-center px-1">
                 <div className="flex items-center justify-center gap-1.5">
                   <p className="text-sm font-medium text-sage-700 dark:text-sage-400 select-all break-all">
                     {shortUrl}
@@ -362,7 +378,7 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
             ) : (
               <div className="mt-2 w-full text-center px-1">
                 <div className="flex items-center justify-center gap-2">
-                  <p className="text-xs text-warm-gray-500 dark:text-warm-gray-400 break-all max-w-full">
+                  <p hidden={qrError} className="text-xs text-warm-gray-500 dark:text-warm-gray-400 break-all max-w-full">
                     {url}
                   </p>
                   {isDesktop && <button

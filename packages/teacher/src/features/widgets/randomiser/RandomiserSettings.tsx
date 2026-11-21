@@ -41,23 +41,13 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
   const getRandomiserLists = panelBridge ? () => panelRandomiserLists : getWorkspaceRandomiserLists;
   const deleteRandomiserList = panelBridge?.deleteRandomiserList ?? deleteWorkspaceRandomiserList;
 
-  const updateInputAndNotify = (nextInput: string) => {
-    setInput(nextInput);
-    onUpdateChoices(normaliseChoiceList(nextInput));
-  };
-
-  const updateRemovedInputAndNotify = (nextInput: string) => {
-    setRemovedInput(nextInput);
-    onUpdateRemovedChoices(normaliseChoiceList(nextInput));
-  };
-
   const handleRestoreAll = () => {
     if (removedInput.trim()) {
       // Add removed items back to input
       const currentItems = input.trim() ? input + '\n' : '';
       const newInput = currentItems + removedInput;
-      updateInputAndNotify(newInput);
-      updateRemovedInputAndNotify('');
+      setInput(newInput);
+      setRemovedInput('');
     }
   };
 
@@ -75,6 +65,8 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
 
   const handleSave = () => {
     const activeChoices = getActiveChoicesFromInputs();
+    onUpdateChoices(normaliseChoiceList(input));
+    onUpdateRemovedChoices(normaliseChoiceList(removedInput));
     onSave?.(activeChoices);
   };
 
@@ -85,8 +77,8 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
   };
 
   const handleLoadFromCollection = (item: SavedRandomiserList) => {
-    updateInputAndNotify(stringifyChoiceList(item.choices));
-    updateRemovedInputAndNotify('');
+    setInput(stringifyChoiceList(item.choices));
+    setRemovedInput('');
     setShowSavedDialog(false);
   };
 
@@ -126,7 +118,7 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
                       className="w-full text-left px-4 py-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600 text-warm-gray-800 dark:text-warm-gray-200 text-sm"
                       onClick={() => {
                         const numbers = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30";
-                        updateInputAndNotify(numbers);
+                        setInput(numbers);
                         setMenuOpen(false);
                       }}
                     >
@@ -136,7 +128,7 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
                       className="w-full text-left px-4 py-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600 text-warm-gray-800 dark:text-warm-gray-200 text-sm"
                       onClick={() => {
                         const alphabet = "A\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK\nL\nM\nN\nO\nP\nQ\nR\nS\nT\nU\nV\nW\nX\nY\nZ";
-                        updateInputAndNotify(alphabet);
+                        setInput(alphabet);
                         setMenuOpen(false);
                       }}
                     >
@@ -146,7 +138,7 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
                       className="w-full text-left px-4 py-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600 text-warm-gray-800 dark:text-warm-gray-200 text-sm"
                       onClick={() => {
                         const fruits = "Apple\nBanana\nOrange\nMango\nStrawberry\nGrapes\nWatermelon\nPineapple\nPeach\nCherry";
-                        updateInputAndNotify(fruits);
+                        setInput(fruits);
                         setMenuOpen(false);
                       }}
                     >
@@ -158,8 +150,8 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
               <button
                 className="px-3 py-1.5 bg-dusty-rose-500 hover:bg-dusty-rose-600 dark:bg-dusty-rose-600 dark:hover:bg-dusty-rose-700 text-white text-sm rounded transition-colors duration-200 whitespace-nowrap"
                 onClick={() => {
-                  updateInputAndNotify("");
-                  updateRemovedInputAndNotify("");
+                  setInput("");
+                  setRemovedInput("");
                 }}
               >
                 Clear all
@@ -173,7 +165,7 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
                 Active Items
               </label>
               <WidgetTextarea
-                onChange={(e) => updateInputAndNotify(e.target.value)}
+                onChange={(e) => setInput(e.target.value)}
                 value={input}
                 id="textarea"
                 placeholder="Start typing a list to randomise..."
@@ -201,7 +193,7 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
               </label>
               <WidgetTextarea
                 value={removedInput}
-                onChange={(e) => updateRemovedInputAndNotify(e.target.value)}
+                onChange={(e) => setRemovedInput(e.target.value)}
                 placeholder="Removed items will appear here..."
                 className="text-sm"
                 style={{ height: 'clamp(8rem, 30vh, 300px)', resize: 'none' }}
