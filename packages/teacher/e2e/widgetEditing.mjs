@@ -2,6 +2,8 @@
 // Randomiser lists; Save must persist both lists and exclude removed choices.
 // QR encoding failures must be visible and recoverable, including after reload.
 // Equal-length encodable input rules out a misleading character-count limit.
+// Dense codes must remain square and unclipped despite long URLs, long titles
+// and a narrow viewport; content must not determine the widget's minimum size.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -10,6 +12,7 @@ import { createStepLog, newTeacherContext, prepareEvidence, startStack } from '.
 const evidence = prepareEvidence('widget-editing', [
   'widget-editing.txt', 'randomiser-cancel.png', 'qr-normal.png',
   'qr-error.png', 'qr-error-narrow.png', 'qr-recovered.png',
+  'qr-dense.png', 'qr-dense-narrow.png', 'qr-dense-long-title.png',
   'randomiser-failure.png', 'qr-failure.png',
 ]);
 const { step, write } = createStepLog(join(evidence, 'widget-editing.txt'));
@@ -92,6 +95,23 @@ async function waitForPaintedQR(page) {
   });
 }
 
+async function waitForCompleteQR(page) {
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('canvas');
+    if (!canvas) return false;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0 || Math.abs(rect.width - rect.height) > 1) return false;
+    for (let ancestor = canvas.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      const style = getComputedStyle(ancestor);
+      const bounds = ancestor.getBoundingClientRect();
+      if (style.overflowX !== 'visible' && (rect.left < bounds.left - 1 || rect.right > bounds.right + 1)) return false;
+      if (style.overflowY !== 'visible' && (rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1)) return false;
+      if (ancestor.classList.contains('react-draggable')) break;
+    }
+    return true;
+  }, null, { timeout: 5000 });
+}
+
 async function generateQR(page, url) {
   await page.getByPlaceholder('https://example.com').fill(url);
   await page.getByRole('button', { name: 'Generate QR Code', exact: true }).click();
@@ -129,13 +149,32 @@ async function qr(page) {
   await page.screenshot({ path: join(evidence, 'qr-recovered.png') });
   step('QR: Change URL recovers to a painted code without a stale error');
 
-  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByTitle('Double-click to change URL').dblclick();
   // QR alphanumeric mode fits this path, unlike the same-length lowercase path.
   await generateQR(page, `https://example.com/${'A'.repeat(2400)}`);
   await waitForPaintedQR(page);
   assert.equal(await error.count(), 0, 'equal-length encodable URL is not rejected');
   step('QR: equal-length 2,420-character uppercase-path URL still encodes successfully');
+  await page.getByPlaceholder('Title', { exact: true }).fill('Lesson');
+  await page.getByPlaceholder('Title', { exact: true }).press('Enter');
+  await waitForCompleteQR(page);
+  await page.screenshot({ path: join(evidence, 'qr-dense.png') });
+  step('QR: dense code is square and completely visible in the default widget');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await waitForPaintedQR(page);
+  await waitForCompleteQR(page);
+  await page.screenshot({ path: join(evidence, 'qr-dense-narrow.png') });
+  await page.getByTitle('Click to edit', { exact: true }).click();
+  await page.getByPlaceholder('Title', { exact: true }).fill('Long lesson title '.repeat(30));
+  await page.getByPlaceholder('Title', { exact: true }).press('Enter');
+  await waitForCompleteQR(page);
+  await page.screenshot({ path: join(evidence, 'qr-dense-long-title.png') });
+  await page.getByTitle('Double-click to change URL').dblclick();
+  assert.equal(await page.getByPlaceholder('https://example.com').count(), 1, 'dense QR still offers URL editing');
+  step('QR: dense code remains complete after narrow-screen reload and a long title; URL editing stays available');
 }
 
 try {
