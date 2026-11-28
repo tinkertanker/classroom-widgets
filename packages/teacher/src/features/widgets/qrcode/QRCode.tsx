@@ -296,9 +296,9 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
       ) : (
         // QR code display state
         <>
-          <div className="flex-1 flex flex-col items-center justify-center">
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center">
             {/* Editable title */}
-            <div hidden={qrError} className="mb-2 w-full text-center px-1">
+            <div hidden={qrError} className="mb-2 w-full shrink-0 text-center px-1">
               {isEditingTitle ? (
                 <input
                   type="text"
@@ -312,7 +312,7 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
                 />
               ) : (
                 <p
-                  className="text-lg font-medium text-warm-gray-700 dark:text-warm-gray-300 cursor-pointer hover:text-sage-600 dark:hover:text-sage-400 inline-block"
+                  className="text-lg font-medium text-warm-gray-700 dark:text-warm-gray-300 cursor-pointer hover:text-sage-600 dark:hover:text-sage-400 break-all line-clamp-2"
                   onClick={(_e) => {
                     pendingTitleFallbackRef.current = title || url;
                     setTempTitle(title);
@@ -328,11 +328,11 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
             {/* QR Code */}
             <div
               ref={qrContainerRef}
-              className="bg-white p-2 rounded-lg shadow-inner cursor-pointer flex-1 flex items-center justify-center"
+              className="bg-white p-2 rounded-lg shadow-inner cursor-pointer flex-1 min-h-0 w-full flex items-center justify-center"
               onDoubleClick={handleChangeUrl}
               title="Double-click to change URL"
             >
-              <canvas ref={canvasRef} hidden={qrError} className="max-w-full max-h-full" />
+              <canvas ref={canvasRef} hidden={qrError} className="max-w-full max-h-full object-contain" />
               {qrError && (
                 <div role="alert" className="max-w-xs px-3 py-4 text-center text-sm text-warm-gray-700">
                   <p>Could not generate a QR code. Try a shorter link.</p>
@@ -349,9 +349,9 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
 
             {/* URL / short URL display */}
             {shortUrl ? (
-              <div hidden={qrError} className="mt-2 w-full text-center px-1">
+              <div hidden={qrError} className="mt-2 w-full shrink-0 text-center px-1">
                 <div className="flex items-center justify-center gap-1.5">
-                  <p className="text-sm font-medium text-sage-700 dark:text-sage-400 select-all break-all">
+                  <p className="text-sm font-medium text-sage-700 dark:text-sage-400 select-all break-all line-clamp-2" title={shortUrl}>
                     {shortUrl}
                   </p>
                   <button
@@ -371,14 +371,14 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
                     )}
                   </button>
                 </div>
-                <p className="text-xs text-warm-gray-500 dark:text-warm-gray-400 mt-1 text-center break-all max-w-full px-1">
+                <p className="text-xs text-warm-gray-500 dark:text-warm-gray-400 mt-1 text-center break-all line-clamp-2 max-w-full px-1" title={url}>
                   {url}
                 </p>
               </div>
             ) : (
-              <div className="mt-2 w-full text-center px-1">
+              <div className="mt-2 w-full shrink-0 text-center px-1">
                 <div className="flex items-center justify-center gap-2">
-                  <p hidden={qrError} className="text-xs text-warm-gray-500 dark:text-warm-gray-400 break-all max-w-full">
+                  <p hidden={qrError} className="text-xs text-warm-gray-500 dark:text-warm-gray-400 break-all line-clamp-2 max-w-full" title={url}>
                     {url}
                   </p>
                   {isDesktop && <button
