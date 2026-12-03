@@ -129,6 +129,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if self?.launcherRequested == true { self?.requestOpenLauncher() }
         }
         controller?.onDisplayPreviewRequested = { [weak self] in self?.displayPreviewCoordinator.open() }
+        // Adding a widget from a menu, a shortcut or a panel's + button closes
+        // the launcher as picking one in it does. Left open as the key window,
+        // its focused search field's caret keeps repainting the page.
+        controller?.onWidgetAdded = { [weak self] in self?.launcherWindowCoordinator.close() }
         // Widgets the host listed before these callbacks were set.
         if let options = controller?.widgetOptions, !options.isEmpty { widgetOptionsChanged(options) }
         applyPresentationSettings()
