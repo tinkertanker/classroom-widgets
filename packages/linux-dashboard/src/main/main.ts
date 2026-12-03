@@ -138,6 +138,7 @@ function bootstrap(): void {
       // A late host inventory can recreate panels during the storage flush.
       // Destroy them before Electron sends user-facing window close events.
       host?.panelCoordinator.deactivate();
+      launcher?.destroy();
       return;
     }
     event.preventDefault();

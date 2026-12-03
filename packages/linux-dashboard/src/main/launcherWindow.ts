@@ -1,5 +1,6 @@
 import { BrowserWindow, nativeTheme } from 'electron';
 import { buildUrl } from './appProtocol';
+import { log } from './log';
 import { registerNativeMessages } from './nativeMessages';
 import { preloadPath } from './paths';
 import { configureWebContents } from './webContentsSetup';
@@ -73,6 +74,20 @@ export class LauncherWindow {
       win.show();
       win.focus();
     });
+    // Closing hides the launcher, as on macOS and Windows, so reopening it
+    // shows the painted page instead of loading a new renderer.
+    win.on('close', (event) => {
+      event.preventDefault();
+      this.showWhenReady = false;
+      win.hide();
+    });
+    // A kept launcher outlives its renderer; reload one that crashed so the
+    // next show does not present a blank page.
+    win.webContents.on('render-process-gone', (_event, details) => {
+      if (details.reason === 'clean-exit') return;
+      log.error(`Widget launcher render process gone (${details.reason}); reloading`);
+      void win.loadURL(buildUrl({ surface: 'widget-launcher' }));
+    });
     win.once('closed', () => {
       if (this.window !== win) return;
       this.showWhenReady = false;
@@ -84,6 +99,12 @@ export class LauncherWindow {
   close(): void {
     this.showWhenReady = false;
     this.window?.close();
+  }
+
+  /** Closes the launcher for good, so it does not hold up quitting. */
+  destroy(): void {
+    this.showWhenReady = false;
+    this.window?.destroy();
   }
 
   private handleMessage(message: Record<string, unknown>): void {
