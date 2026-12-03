@@ -28,7 +28,7 @@ observe('longtask', (entry) => {
 });
 
 const buttonEndingWith = (label) => Array.from(document.querySelectorAll('button'))
-  .some((button) => button.textContent.trim().endsWith(label));
+  .some((button) => (button.getAttribute('aria-label') ?? button.textContent.trim()).endsWith(label));
 const contentPresent = {
   'widget-launcher': () => buttonEndingWith('Timer') && buttonEndingWith('Randomiser'),
   'widget-panel': () => {

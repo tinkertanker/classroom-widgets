@@ -243,7 +243,8 @@ async function openFromLauncher(type, marks) {
   const name = WIDGET_NAMES[type];
   const clickedAt = await evaluate(launcher, `(() => {
     const buttons = [...document.querySelectorAll('button')];
-    const button = buttons.find((b) => b.textContent.trim() === ${JSON.stringify(name)})
+    const button = buttons.find((b) => b.getAttribute('aria-label') === ${JSON.stringify(name)})
+      ?? buttons.find((b) => b.textContent.trim() === ${JSON.stringify(name)})
       ?? buttons.find((b) => new RegExp(${JSON.stringify(`\\b${name}\\b`)}).test(b.textContent));
     if (!button) throw new Error('no ${name} button');
     const at = performance.timeOrigin + performance.now();

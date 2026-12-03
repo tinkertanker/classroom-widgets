@@ -16,7 +16,9 @@ empty workspace, as on a first launch. --keep-state removes them only before
 the first round, so later launches are relaunches with the data the previous
 run left. That data is keyed by bundle identifier, so --keep-state needs each
 variant built with its own BENCH_BUNDLE_ID (see make_bench_app.sh); otherwise
-every launch would reuse the other variant's data. --cold also drops the file
+every launch would reuse the other variant's data. --menu-bar-only opens the
+launcher at launch instead of on first activation, for Macs where an app
+opened from a background shell is never activated. --cold also drops the file
 cache with `sudo -n purge`.
 
 Scenarios: `startup` (launch until the launcher is painted, then sample
@@ -124,6 +126,8 @@ def command_run(args):
                 state = "kept" if args.keep_state and round_number > 0 else "fresh"
                 if state == "fresh":
                     reset_state(identifier)
+                if args.menu_bar_only:
+                    subprocess.run(["defaults", "write", identifier, "appIconVisibility", "menuBarOnly"], check=True)
                 if args.cold:
                     purge()
                 time.sleep(args.gap)
@@ -493,6 +497,9 @@ def main():
     run.add_argument("--cold", action="store_true", help="sudo -n purge before every launch")
     run.add_argument("--keep-state", action="store_true",
                      help="reset preferences and website data only before the first round")
+    run.add_argument("--menu-bar-only", action="store_true",
+                     help="launch as a menu-bar-only app, which opens the launcher without waiting to be activated; "
+                          "use it where an app opened from a background shell is never activated, such as a CI Mac")
     run.add_argument("--gap", type=float, default=2.0, help="seconds to idle before each launch")
     run.add_argument("--timeout", type=float, default=0)
     run.add_argument("--out", required=True)

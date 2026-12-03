@@ -92,8 +92,8 @@ final class PerfScenario {
             await spin(randomiser, index: index)
             await pause(1)
         }
-        await checkAudio(in: timer, label: "timer", fileExtension: ".wav")
-        await checkAudio(in: randomiser, label: "randomiser", fileExtension: ".mp3")
+        await checkAudio(in: timer, label: "timer", fileName: "/timer-end-")
+        await checkAudio(in: randomiser, label: "randomiser", fileName: "/celebrate-")
         _ = await close(timer)
         _ = await close(randomiser)
         await pause(1)
@@ -331,9 +331,9 @@ final class PerfScenario {
 
     /// Loads and plays (muted) the widget's own bundled sound in its panel, so
     /// every variant shows that audio still decodes through the scheme handler.
-    private func checkAudio(in id: String, label: String, fileExtension: String) async {
+    private func checkAudio(in id: String, label: String, fileName: String) async {
         guard let path = PerfProbe.firstEvent(named: "scheme.response", since: 0, where: {
-            ($0["path"] as? String)?.hasSuffix(fileExtension) == true
+            ($0["path"] as? String)?.contains(fileName) == true
         })?["path"] as? String else {
             return fail("\(label) audio was never requested")
         }

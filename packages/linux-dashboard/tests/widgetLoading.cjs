@@ -59,9 +59,9 @@ async function checkLoads(view, label, expected) {
 const panel = () => BrowserWindow.getAllWindows()
   .find(win => win.webContents.getURL().endsWith('panel-chrome.html'))?.contentView.children[0]?.webContents;
 const hasButton = (view, label) => view.executeJavaScript(
-  `Array.from(document.querySelectorAll('button')).some(b => b.textContent.trim().endsWith(${JSON.stringify(label)}))`);
+  `Array.from(document.querySelectorAll('button')).some(b => (b.getAttribute('aria-label') ?? b.textContent.trim()).endsWith(${JSON.stringify(label)}))`);
 const clickButton = (view, label) => view.executeJavaScript(
-  `Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim().endsWith(${JSON.stringify(label)})).click()`);
+  `Array.from(document.querySelectorAll('button')).find(b => (b.getAttribute('aria-label') ?? b.textContent.trim()).endsWith(${JSON.stringify(label)})).click()`);
 
 const watchdog = setTimeout(() => finish(new Error('E2E timed out')), 60000);
 app.whenReady().then(async () => {

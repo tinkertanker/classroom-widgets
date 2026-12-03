@@ -129,7 +129,7 @@ enum PerfProbe {
       const post = (body) => { try { window.webkit.messageHandlers.\(messageHandlerName).postMessage(body); } catch (_) {} };
       const now = () => (performance.timeOrigin || 0) + performance.now();
       const ready = surface === 'widget-launcher'
-        ? () => document.querySelectorAll('main .grid > button').length >= 3
+        ? () => document.querySelectorAll('.widget-launchpad-item, main .grid > button').length >= 3
         : () => {
             const root = document.querySelector('.compact-widget-panel-root');
             return !!root && !root.querySelector('.compact-widget-panel-loading') && !!root.querySelector('button');

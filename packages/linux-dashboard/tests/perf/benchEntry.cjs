@@ -394,6 +394,18 @@ async function panelsPhase() {
   await delay(800);
   result.samples['frames-randomiser-spin'] = await framesDuring(randomiser.view, () => clickIn(randomiser.view, buttonEndingWith('Again!')), 4200);
   result.samples['frames-timer-running'] = await framesDuring(timer.view, async () => {}, 3000);
+
+  // Reopen the launcher closed at the start of this phase, as the tray or a
+  // second launch does: done once its content is painted and shown.
+  await delay(800);
+  const reopenRequested = now();
+  const reshown = waitFor((name, time, extra) => name === 'show-raf2' && extra?.role === 'launcher' && time >= reopenRequested, 'launcher reshown');
+  app.emit('activate');
+  const shown = await reshown;
+  const paintedIn = (name, extra) => name === 'content-raf2' && extra?.wc === shown.extra.wc;
+  const earlier = result.marks.find((entry) => paintedIn(entry.name, entry.extra));
+  const contentAt = earlier ? earlier.t + spawnTime : (await waitFor((name, _time, extra) => paintedIn(name, extra), 'reopened launcher painted')).time;
+  result.phases['launcher-reopen'] = { contentPainted: Math.max(contentAt, shown.time) - reopenRequested };
 }
 
 async function runScenario() {
