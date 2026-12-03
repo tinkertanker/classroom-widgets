@@ -70,6 +70,9 @@ final class WidgetPanelCoordinator: NSObject {
             previous.hostInstanceID == snapshot.hostInstanceID
                 && snapshot.widgets.contains { widget in !previous.widgets.contains { $0.id == widget.id } }
         } ?? false
+        // Reported on the way out, after any new panel exists so this cannot
+        // delay it, and also while panels are inactive for Reload Widgets.
+        defer { if addsWidget { onWidgetAdded?() } }
         lastSnapshot = snapshot
         guard compactPresentationActive else { return true }
 
@@ -116,8 +119,6 @@ final class WidgetPanelCoordinator: NSObject {
                 arrange(layout)
             }
         }
-        // After the new panels exist, so whatever this does cannot delay them.
-        if addsWidget { onWidgetAdded?() }
         return true
     }
 
