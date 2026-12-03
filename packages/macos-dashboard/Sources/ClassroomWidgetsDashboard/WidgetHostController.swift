@@ -7,6 +7,7 @@ import WebKit
 @MainActor
 final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
     var onDisplayPreviewRequested: (@MainActor () -> Void)?
+    var onWidgetAdded: (@MainActor () -> Void)?
     let webView: WKWebView
     private let scriptMessageHandler: DashboardScriptMessageHandler
     private let widgetPanelCoordinator: WidgetPanelCoordinator
@@ -68,6 +69,9 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
         }
         widgetPanelCoordinator.onDisplayPreviewRequested = { [weak self] in
             self?.onDisplayPreviewRequested?()
+        }
+        widgetPanelCoordinator.onWidgetAdded = { [weak self] in
+            self?.onWidgetAdded?()
         }
         widgetPanelCoordinator.onOutputVolumeChanged = { [weak self] volume in
             UserDefaults.standard.set(volume, forKey: DashboardSettingKeys.outputVolume)

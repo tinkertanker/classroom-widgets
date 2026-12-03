@@ -11,6 +11,8 @@ final class WidgetPanelCoordinator: NSObject {
     var onDisplayPreviewRequested: (@MainActor () -> Void)?
     var onOutputVolumeChanged: (@MainActor (Double) -> Void)?
     var onWidgetRemovalRequested: (@MainActor (String) -> Void)?
+    /// A widget was added to the host, by any route.
+    var onWidgetAdded: (@MainActor () -> Void)?
 
     private let webViewFactory = WidgetPanelWebViewFactory()
     private var panelControllers: [String: WidgetPanelController] = [:]
@@ -62,6 +64,12 @@ final class WidgetPanelCoordinator: NSObject {
            snapshot.revision < lastSnapshot.revision {
             return false
         }
+        // A host instance's first snapshot restores the widgets it saved, so
+        // only a widget new to the same instance has just been added.
+        let addsWidget = lastSnapshot.map { previous in
+            previous.hostInstanceID == snapshot.hostInstanceID
+                && snapshot.widgets.contains { widget in !previous.widgets.contains { $0.id == widget.id } }
+        } ?? false
         lastSnapshot = snapshot
         guard compactPresentationActive else { return true }
 
@@ -108,6 +116,8 @@ final class WidgetPanelCoordinator: NSObject {
                 arrange(layout)
             }
         }
+        // After the new panels exist, so whatever this does cannot delay them.
+        if addsWidget { onWidgetAdded?() }
         return true
     }
 

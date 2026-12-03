@@ -21,7 +21,7 @@ final class LauncherWindowCoordinator: NSObject, WKNavigationDelegate, WKUIDeleg
             self?.onAddWidget(widgetType)
         }
         scriptMessageHandler.onDesktopLauncherClose = { [weak self] in
-            self?.window?.performClose(nil)
+            self?.close()
         }
         scriptMessageHandler.onDesktopLauncherOpenDisplayPreview = { [weak self] in
             self?.onOpenDisplayPreview()
@@ -38,6 +38,13 @@ final class LauncherWindowCoordinator: NSObject, WKNavigationDelegate, WKUIDeleg
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         PerfProbe.mark("launcher.visible")
+    }
+
+    /// Picking a widget in the launcher closes it, and adding one any other
+    /// way closes it too, so it may already be closed.
+    func close() {
+        guard window?.isVisible == true else { return }
+        window?.performClose(nil)
     }
 
     /// Starts loading the launcher page while the widget host is still
