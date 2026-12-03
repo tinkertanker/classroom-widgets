@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { CompactWidgetSnapshot } from '@shared/types/compactPanel';
 import { WidgetType } from '@shared/types';
 import type { WidgetConfig } from '@shared/types';
@@ -408,5 +408,20 @@ describe('CompactWidgetApp', () => {
     }));
     expect(panelPostMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'panel-writes-checkpoint', widgetId: 'list-2' }));
     expect(panelPostMessage.mock.calls.some(([message]) => message.widgetId === 'timer-3' || message.widgetId === 'other-1')).toBe(false);
+  });
+
+  it('shows a spare panel its first widget when the host refuses the URL rewrite', async () => {
+    window.history.replaceState({}, '', '/?surface=widget-panel');
+    const StateProbe = ({ savedState }: ProbeWidgetProps) => <div>{`State ${JSON.stringify(savedState)}`}</div>;
+    vi.mocked(widgetRegistry.get).mockReturnValue(panelConfig(StateProbe));
+    render(<CompactWidgetApp />);
+    const refuse = vi.spyOn(window.history, 'replaceState').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError');
+    });
+    onTestFinished(() => refuse.mockRestore());
+
+    act(() => window.classroomWidgetPanel?.receiveSnapshot({ ...snapshot({ elapsed: 4 }), widgetId: 'list-2' }));
+
+    expect(await screen.findByText('State {"elapsed":4}')).toBeInTheDocument();
   });
 });

@@ -143,6 +143,9 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
 
         messageHandler.onReady = { [weak self] in
             PerfProbe.mark("panel.ready", ["widgetId": descriptor.id])
+            // A spare adopted before its page mounted has the opacity it
+            // loaded with until now.
+            self?.setWebBackgroundOpacity()
             if let snapshot = self?.currentSnapshot {
                 self?.push(snapshot: snapshot, force: true)
             }

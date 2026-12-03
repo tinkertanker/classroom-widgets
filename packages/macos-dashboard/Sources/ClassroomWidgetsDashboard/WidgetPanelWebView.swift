@@ -10,6 +10,8 @@ final class WidgetPanelWebViewFactory: NSObject, WKNavigationDelegate {
     /// process and the panel page to start.
     private var spare: WebContext?
     private var spareTask: Task<Void, Never>?
+    /// Kept so a spare whose WebContent process the system ends is replaced.
+    private var spareOpacity: (@MainActor () -> Double)?
 
     static func panelURL(widgetID: String?, backgroundOpacity: Double) -> URL? {
         var components = URLComponents()
@@ -34,6 +36,7 @@ final class WidgetPanelWebViewFactory: NSObject, WKNavigationDelegate {
     /// Prepares the next spare a moment later, off the path of the panel that
     /// was just opened.
     func scheduleSpare(backgroundOpacity: @escaping @MainActor () -> Double) {
+        spareOpacity = backgroundOpacity
         guard spare == nil, spareTask == nil else { return }
         spareTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -60,7 +63,9 @@ final class WidgetPanelWebViewFactory: NSObject, WKNavigationDelegate {
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        if spare?.webView === webView { discardSpare() }
+        guard spare?.webView === webView, let spareOpacity else { return }
+        discardSpare()
+        scheduleSpare(backgroundOpacity: spareOpacity)
     }
 
     func makeWebView(widgetID: String?) -> WebContext {

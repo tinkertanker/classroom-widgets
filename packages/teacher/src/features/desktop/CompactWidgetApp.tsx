@@ -80,9 +80,14 @@ const CompactWidgetApp = () => {
           widgetIdRef.current = nextSnapshot.widgetId;
           // Name the widget in the URL too, so a former spare reads like any
           // other panel page to dev tools and the desktop benchmarks.
-          const url = new URL(window.location.href);
-          url.searchParams.set('widgetId', nextSnapshot.widgetId);
-          window.history.replaceState(window.history.state, '', url);
+          // A host that refuses the rewrite must still get its snapshot shown.
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('widgetId', nextSnapshot.widgetId);
+            window.history.replaceState(window.history.state, '', url);
+          } catch {
+            // The URL keeps its spare form; the messages still name the widget.
+          }
         }
         if (nextSnapshot.widgetId !== widgetIdRef.current) return;
         const currentSnapshot = snapshotRef.current;

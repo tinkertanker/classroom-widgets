@@ -90,8 +90,7 @@ public partial class WidgetPanelWindow : Window
         }
         else
         {
-            var staging = WebViewStaging.CreateWindow(Title, 350, 445);
-            (Left, Top, Width, Height) = (staging.Left, staging.Top, staging.Width, staging.Height);
+            (Left, Top, Width, Height) = (-32000, -32000, 350, 445);
         }
         UpdateVolumeButton();
 
