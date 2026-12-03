@@ -126,7 +126,13 @@ public partial class WidgetPanelWindow : Window
     {
         _descriptor = descriptor;
         _adopted = true;
-        SetToolWindow(new WindowInteropHelper(this).Handle, false);
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle != IntPtr.Zero)
+        {
+            // Only a spare has a native window before it is adopted.
+            SetToolWindow(handle, false);
+            PerfMark("panel.spare");
+        }
         ApplyDescriptorPresentation();
         PushSnapshot(force: true);
     }
