@@ -115,6 +115,10 @@ export class WidgetPanelCoordinator extends EventEmitter {
   private alwaysOnTop = true;
   private framesDirty = false;
   private lastFocusedId: string | null = null;
+  // A hidden, preloaded panel the next new widget adopts, so opening a widget
+  // does not wait for two renderers and the panel page to start.
+  private spare: WidgetPanelWindow | null = null;
+  private spareTimer: NodeJS.Timeout | null = null;
 
   constructor(settings: DashboardSettings, appVersion: string) {
     super();
@@ -143,6 +147,7 @@ export class WidgetPanelCoordinator extends EventEmitter {
     this.backgroundOpacity = Math.min(1, Math.max(0, backgroundOpacity));
     this.alwaysOnTop = alwaysOnTop;
     for (const panel of this.panels.values()) panel.applyPresentationSettings(this.backgroundOpacity, this.alwaysOnTop);
+    this.spare?.applyPresentationSettings(this.backgroundOpacity, this.alwaysOnTop);
   }
 
   /**
@@ -200,6 +205,7 @@ export class WidgetPanelCoordinator extends EventEmitter {
 
     if ((created || visibilityChanged) && this.layout !== 'freeform') this.arrange(this.layout);
     if (created || visibilityChanged || membershipChanged) this.emit('changed');
+    this.scheduleSpare();
     return true;
   }
 
@@ -218,6 +224,10 @@ export class WidgetPanelCoordinator extends EventEmitter {
     this.lastFocusedId = null;
     for (const panel of this.panels.values()) panel.closePermanently();
     this.panels.clear();
+    if (this.spareTimer) clearTimeout(this.spareTimer);
+    this.spareTimer = null;
+    this.spare?.closePermanently();
+    this.spare = null;
     this.flushPersistedFrames();
     this.emit('changed');
   }
@@ -365,8 +375,21 @@ export class WidgetPanelCoordinator extends EventEmitter {
       .filter((panel): panel is WidgetPanelWindow => panel !== undefined && !panel.isHidden);
   }
 
+  /** Prepares the next spare a moment after a change, off the opening path. */
+  private scheduleSpare(): void {
+    if (!this.active || this.spare || this.spareTimer) return;
+    this.spareTimer = setTimeout(() => {
+      this.spareTimer = null;
+      if (!this.active || this.spare) return;
+      this.spare = new WidgetPanelWindow(null, this.backgroundOpacity, this.alwaysOnTop, this.appVersion, this.settings);
+    }, 1000);
+  }
+
   private makePanel(descriptor: WidgetPanelDescriptor): WidgetPanelWindow {
-    const panel = new WidgetPanelWindow(descriptor, this.backgroundOpacity, this.alwaysOnTop, this.appVersion, this.settings);
+    const spare = this.spare;
+    this.spare = null;
+    if (spare) spare.adopt(descriptor);
+    const panel = spare ?? new WidgetPanelWindow(descriptor, this.backgroundOpacity, this.alwaysOnTop, this.appVersion, this.settings);
     panel.setWidgetCreationOptions(this.options);
     panel.getCurrentLayout = () => this.layout;
     panel.hasMultipleVisiblePanels = () => this.hasMultipleVisiblePanels;

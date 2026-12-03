@@ -45,7 +45,7 @@ public partial class WidgetPanelWindow
     /// </summary>
     private IntPtr WindowProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg != NativeMethods.WM_SIZING || _descriptor.AspectRatio is not { } ratio || ratio <= 0) return IntPtr.Zero;
+        if (msg != NativeMethods.WM_SIZING || !_adopted || _descriptor.AspectRatio is not { } ratio || ratio <= 0) return IntPtr.Zero;
         if (PresentationSource.FromVisual(this)?.CompositionTarget is not { } target) return IntPtr.Zero;
 
         var scale = target.TransformToDevice.M22;

@@ -96,6 +96,7 @@ final class WidgetPanelCoordinator: NSObject {
             }
             controller.push(snapshot: descriptor.snapshotPayload)
         }
+        webViewFactory.scheduleSpare { [weak self] in self?.panelBackgroundOpacity ?? 1 }
 
         if layout != .freeform {
             let layoutSignature = snapshot.widgets
@@ -140,6 +141,7 @@ final class WidgetPanelCoordinator: NSObject {
         lastFocusedWidgetID = nil
         panelControllers.values.forEach { $0.closePermanently() }
         panelControllers.removeAll()
+        webViewFactory.discardSpare()
     }
 
     func flushPersistedFrames() {

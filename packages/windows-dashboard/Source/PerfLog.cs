@@ -88,7 +88,7 @@ internal static class PerfLog
           const widgetId = query.get('widgetId') || undefined;
           const now = () => performance.timeOrigin + performance.now();
           const send = (mark, extra) => { try { post({ handler: 'classroomPerf', mark, t: now(), surface, widgetId, ...extra }); } catch (_) {} };
-          const afterPaint = (mark) => requestAnimationFrame(() => setTimeout(() => send(mark), 0));
+          const afterPaint = (mark, extra) => requestAnimationFrame(() => setTimeout(() => send(mark, extra), 0));
           const longTasks = { count: 0, totalMs: 0, maxMs: 0 };
           window.__cwPerf = { send, longTasks };
           send('doc.created', { timeOrigin: performance.timeOrigin });
@@ -110,7 +110,8 @@ internal static class PerfLog
           if (surface === 'widget-panel') {
             webview.postMessage = (message) => {
               post(message);
-              if (message && message.type === 'panel-content-ready') afterPaint('content.painted');
+              // A spare panel's URL names no widget; the message does.
+              if (message && message.type === 'panel-content-ready') afterPaint('content.painted', { widgetId: message.widgetId });
             };
           } else if (surface === 'widget-launcher') {
             // content.repainted marks the first frames after the page becomes

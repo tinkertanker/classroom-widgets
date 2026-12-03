@@ -26,7 +26,9 @@ public partial class WidgetPanelWindow : Window
     private static readonly SolidColorBrush LightHoverBrush = Frozen(Color.FromArgb(0x22, 0x00, 0x00, 0x00));
     private static readonly SolidColorBrush DarkHoverBrush = Frozen(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
 
-    private WidgetPanelDescriptor _descriptor;
+    // Unset only while this is a spare panel that no widget has adopted yet.
+    private WidgetPanelDescriptor _descriptor = null!;
+    private bool _adopted;
     private double _backgroundOpacity;
     private readonly DashboardSettings _settings;
     private bool _isDark;
@@ -71,14 +73,26 @@ public partial class WidgetPanelWindow : Window
         }
     }
 
-    public WidgetPanelWindow(WidgetPanelDescriptor descriptor, double backgroundOpacity, bool alwaysOnTop, DashboardSettings settings)
+    /// <summary>
+    /// With no descriptor, this is a spare panel: shown off-screen, it starts
+    /// WebView2 and loads the panel page, and <see cref="Adopt"/> later gives it
+    /// the next widget to open, which then skips both.
+    /// </summary>
+    public WidgetPanelWindow(WidgetPanelDescriptor? descriptor, double backgroundOpacity, bool alwaysOnTop, DashboardSettings settings)
     {
-        _descriptor = descriptor;
         _backgroundOpacity = Math.Clamp(backgroundOpacity, 0, 1);
         _settings = settings;
         InitializeComponent();
         Topmost = alwaysOnTop;
-        ApplyDescriptorPresentation();
+        if (descriptor is not null)
+        {
+            Adopt(descriptor);
+        }
+        else
+        {
+            var staging = WebViewStaging.CreateWindow(Title, 350, 445);
+            (Left, Top, Width, Height) = (staging.Left, staging.Top, staging.Width, staging.Height);
+        }
         UpdateVolumeButton();
 
         _hoverTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
@@ -104,7 +118,16 @@ public partial class WidgetPanelWindow : Window
         if (PerfLog.Enabled) ContentRendered += (_, _) => PerfMark("panel.rendered");
     }
 
-    private void PerfMark(string name) => PerfLog.Mark(name, WidgetId, _descriptor.PerfWidgetType);
+    private void PerfMark(string name) => PerfLog.Mark(name, _adopted ? WidgetId : "spare", _adopted ? _descriptor.PerfWidgetType : null);
+
+    /// <summary>Gives a spare panel its widget; the page binds to the first snapshot.</summary>
+    public void Adopt(WidgetPanelDescriptor descriptor)
+    {
+        _descriptor = descriptor;
+        _adopted = true;
+        ApplyDescriptorPresentation();
+        PushSnapshot(force: true);
+    }
 
     public void ShowPanel()
     {
@@ -216,7 +239,7 @@ public partial class WidgetPanelWindow : Window
 
     protected override void OnClosing(CancelEventArgs args)
     {
-        if (_closingPermanently)
+        if (_closingPermanently || !_adopted)
         {
             base.OnClosing(args);
             return;
@@ -279,7 +302,7 @@ public partial class WidgetPanelWindow : Window
 
     private void NoteFrameChange()
     {
-        if (_programmaticFrameChange || _closingPermanently || !IsLoaded) return;
+        if (_programmaticFrameChange || _closingPermanently || !IsLoaded || !_adopted) return;
         _frameTimer.Stop();
         _frameTimer.Start();
     }

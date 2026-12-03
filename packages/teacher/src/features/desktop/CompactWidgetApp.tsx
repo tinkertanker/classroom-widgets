@@ -37,7 +37,9 @@ const PanelContentReadyNotifier =({ onReady }: { onReady: () => void }) => {
 };
 
 const CompactWidgetApp = () => {
-  const requestedWidgetId = new URLSearchParams(window.location.search).get('widgetId');
+  // A desktop shell may load a spare panel without a widget before one is
+  // opened; it then belongs to the widget of the first snapshot it receives.
+  const widgetIdRef = useRef(new URLSearchParams(window.location.search).get('widgetId'));
   const requestedBackgroundOpacity = useMemo(
     () => parseBackgroundOpacityFromSearch(window.location.search),
     []
@@ -73,7 +75,16 @@ const CompactWidgetApp = () => {
     );
     window.classroomWidgetPanel = {
       receiveSnapshot: (nextSnapshot) => {
-        if (nextSnapshot.schemaVersion !== 1 || nextSnapshot.widgetId !== requestedWidgetId) return;
+        if (nextSnapshot.schemaVersion !== 1) return;
+        if (widgetIdRef.current === null) {
+          widgetIdRef.current = nextSnapshot.widgetId;
+          // Name the widget in the URL too, so a former spare reads like any
+          // other panel page to dev tools and the desktop benchmarks.
+          const url = new URL(window.location.href);
+          url.searchParams.set('widgetId', nextSnapshot.widgetId);
+          window.history.replaceState(window.history.state, '', url);
+        }
+        if (nextSnapshot.widgetId !== widgetIdRef.current) return;
         const currentSnapshot = snapshotRef.current;
         const metadataAdvanced = nextSnapshot.revision > (currentSnapshot?.revision ?? -1);
         const stateRevisionAdvanced = nextSnapshot.stateRevision > (currentSnapshot?.stateRevision ?? -1);
@@ -141,7 +152,7 @@ const CompactWidgetApp = () => {
         postNativeMessage('classroomWidgetPanel', {
           type: 'panel-writes-checkpoint',
           schemaVersion: 1,
-          widgetId: requestedWidgetId
+          widgetId: widgetIdRef.current
         });
         queuedStateRef.current = null;
         inFlightStateRef.current = null;
@@ -158,7 +169,7 @@ const CompactWidgetApp = () => {
     postNativeMessage('classroomWidgetPanel', {
       type: 'panel-ready',
       schemaVersion: 1,
-      widgetId: requestedWidgetId
+      widgetId: widgetIdRef.current
     });
 
     return () => {
@@ -167,7 +178,7 @@ const CompactWidgetApp = () => {
       randomiserListListenersRef.current.clear();
       delete window.classroomWidgetPanel;
     };
-  }, [reportState, requestedWidgetId]);
+  }, [reportState]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', snapshot?.theme === 'dark');
@@ -192,9 +203,9 @@ const CompactWidgetApp = () => {
     postNativeMessage('classroomWidgetPanel', {
       type: 'panel-content-ready',
       schemaVersion: 1,
-      widgetId: snapshotRef.current?.widgetId ?? requestedWidgetId
+      widgetId: snapshotRef.current?.widgetId ?? widgetIdRef.current
     });
-  }, [requestedWidgetId]);
+  }, []);
 
   if (!snapshot) {
     return <div className="compact-widget-panel-loading" aria-label="Loading widget" />;

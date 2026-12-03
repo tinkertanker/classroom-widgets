@@ -96,7 +96,7 @@ public partial class WidgetPanelWindow
         {
             if (args.ProcessFailedKind is CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
             {
-                DashboardLog.Error($"Widget panel {WidgetId} render process failed; reloading");
+                DashboardLog.Error($"Widget panel {(_adopted ? WidgetId : "(spare)")} render process failed; reloading");
                 LoadWidget();
             }
         };
@@ -109,12 +109,10 @@ public partial class WidgetPanelWindow
         _lastPushedRevision = null;
         _lastPushedStateRevision = null;
         PerfMark("panel.navigate");
-        WebView.CoreWebView2.Navigate(DashboardWebView.BuildUrl(new Dictionary<string, string>
-        {
-            ["surface"] = "widget-panel",
-            ["widgetId"] = WidgetId,
-            ["backgroundOpacity"] = OpacityText
-        }));
+        var query = new Dictionary<string, string> { ["surface"] = "widget-panel" };
+        if (_adopted) query["widgetId"] = WidgetId;
+        query["backgroundOpacity"] = OpacityText;
+        WebView.CoreWebView2.Navigate(DashboardWebView.BuildUrl(query));
     }
 
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
@@ -136,7 +134,7 @@ public partial class WidgetPanelWindow
             if (body.ValueKind != JsonValueKind.Object) return;
             if (!body.TryGetProperty("handler", out var handler) || handler.GetString() != "classroomWidgetPanel") return;
             if (!body.TryGetProperty("type", out var typeValue) || typeValue.ValueKind != JsonValueKind.String) return;
-            if (body.TryGetProperty("widgetId", out var requested) && requested.ValueKind == JsonValueKind.String && requested.GetString() != WidgetId) return;
+            if (body.TryGetProperty("widgetId", out var requested) && requested.ValueKind == JsonValueKind.String && (!_adopted || requested.GetString() != WidgetId)) return;
 
             switch (typeValue.GetString())
             {
@@ -185,7 +183,7 @@ public partial class WidgetPanelWindow
 
     private void PushSnapshot(bool force = false)
     {
-        if (!_webReady || !_panelReady) return;
+        if (!_webReady || !_panelReady || !_adopted) return;
         if (!force && _descriptor.Revision == _lastPushedRevision && _descriptor.StateRevision == _lastPushedStateRevision) return;
         _lastPushedRevision = _descriptor.Revision;
         _lastPushedStateRevision = _descriptor.StateRevision;

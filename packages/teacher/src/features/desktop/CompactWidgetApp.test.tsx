@@ -381,4 +381,32 @@ describe('CompactWidgetApp', () => {
       [expect.objectContaining({ baseRevision: 2, state: { elapsed: 2 } })]
     ]);
   });
+
+  it('binds a spare panel loaded without a widget to the first snapshot it receives', async () => {
+    // Desktop shells preload a spare panel page before any widget is opened.
+    window.history.replaceState({}, '', '/?surface=widget-panel');
+    const EditingProbe = ({ savedState, onStateChange }: ProbeWidgetProps) => (
+      <button type="button" onClick={() => onStateChange?.({ elapsed: 9 })}>
+        {`State ${JSON.stringify(savedState)}`}
+      </button>
+    );
+    vi.mocked(widgetRegistry.get).mockReturnValue(panelConfig(EditingProbe));
+    render(<CompactWidgetApp />);
+    expect(panelPostMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'panel-ready', widgetId: null }));
+
+    act(() => window.classroomWidgetPanel?.receiveSnapshot({ ...snapshot({ elapsed: 7 }), schemaVersion: 2 as 1, widgetId: 'other-1' }));
+    act(() => window.classroomWidgetPanel?.receiveSnapshot({ ...snapshot({ elapsed: 1 }), widgetId: 'list-2' }));
+    act(() => window.classroomWidgetPanel?.receiveSnapshot({ ...snapshot({ elapsed: 2 }, 5), widgetId: 'timer-3' }));
+
+    const button = await screen.findByRole('button', { name: 'State {"elapsed":1}' });
+    expect(new URLSearchParams(window.location.search).get('widgetId')).toBe('list-2');
+    fireEvent.click(button);
+    window.classroomWidgetPanel?.takePendingState();
+
+    expect(panelPostMessage).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'panel-state-change', widgetId: 'list-2', baseRevision: 1, state: { elapsed: 9 }
+    }));
+    expect(panelPostMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'panel-writes-checkpoint', widgetId: 'list-2' }));
+    expect(panelPostMessage.mock.calls.some(([message]) => message.widgetId === 'timer-3' || message.widgetId === 'other-1')).toBe(false);
+  });
 });

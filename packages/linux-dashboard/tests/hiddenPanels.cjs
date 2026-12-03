@@ -33,7 +33,10 @@ async function until(label, check) {
   }
   throw new Error(`Timed out: ${label}`);
 }
-const windows = () => BrowserWindow.getAllWindows().filter(win => win.webContents.getURL().endsWith('panel-chrome.html'));
+const panelWindows = () => BrowserWindow.getAllWindows().filter(win => win.webContents.getURL().endsWith('panel-chrome.html'));
+// Widget panels only: the one preloaded spare panel names no widget until a widget adopts it.
+const isSpare = win => !new URL(win.contentView.children[0].webContents.getURL() || ORIGIN, ORIGIN).searchParams.has('widgetId');
+const windows = () => panelWindows().filter(win => !isSpare(win));
 const inventory = host => host.panelCoordinator.lastInventory;
 const viewFor = id => windows().find(win => new URL(win.contentView.children[0].webContents.getURL(), ORIGIN).searchParams.get('widgetId') === id);
 const text = view => view.executeJavaScript(`document.querySelector('textarea')?.value`);
@@ -51,8 +54,10 @@ const hasButton = (view, label) => view.executeJavaScript(`Array.from(document.q
 const click = (view, label) => view.executeJavaScript(`Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim().endsWith(${JSON.stringify(label)})).click()`);
 const expectWindows = (label, expected) => {
   const actual = windows().length;
-  record(`${label}: panel windows=${actual}, expected=${expected}`);
+  const spares = panelWindows().length - actual;
+  record(`${label}: panel windows=${actual}, expected=${expected}, spares=${spares}`);
   if (actual !== expected) violations.push(`${label}: ${actual} instead of ${expected}`);
+  if (spares > 1) violations.push(`${label}: ${spares} spare panels instead of at most 1`);
 };
 const watchdog = setTimeout(() => finish(new Error('E2E timed out')), 180000);
 

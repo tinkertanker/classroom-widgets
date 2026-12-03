@@ -2,8 +2,68 @@ import AppKit
 import WebKit
 
 @MainActor
-final class WidgetPanelWebViewFactory {
-    func makeWebView(widgetID: String) -> (webView: WKWebView, messageHandler: WidgetPanelScriptMessageHandler) {
+final class WidgetPanelWebViewFactory: NSObject, WKNavigationDelegate {
+    typealias WebContext = (webView: WKWebView, messageHandler: WidgetPanelScriptMessageHandler)
+
+    /// A hidden web view with the panel page loaded but no widget yet. The next
+    /// panel adopts it, so opening a widget does not wait for a WebContent
+    /// process and the panel page to start.
+    private var spare: WebContext?
+    private var spareTask: Task<Void, Never>?
+
+    static func panelURL(widgetID: String?, backgroundOpacity: Double) -> URL? {
+        var components = URLComponents()
+        components.scheme = dashboardURLScheme
+        components.host = "app"
+        components.path = "/"
+        components.queryItems = [URLQueryItem(name: "surface", value: "widget-panel")]
+            + (widgetID.map { [URLQueryItem(name: "widgetId", value: $0)] } ?? [])
+            + [URLQueryItem(name: "backgroundOpacity", value: String(backgroundOpacity))]
+        return components.url
+    }
+
+    /// Hands over the spare, if there is one, for `widgetID` to adopt.
+    func takeSpare(widgetID: String) -> WebContext? {
+        guard let spare else { return nil }
+        self.spare = nil
+        spare.webView.navigationDelegate = nil
+        spare.messageHandler.adopt(widgetID: widgetID)
+        return spare
+    }
+
+    /// Prepares the next spare a moment later, off the path of the panel that
+    /// was just opened.
+    func scheduleSpare(backgroundOpacity: @escaping @MainActor () -> Double) {
+        guard spare == nil, spareTask == nil else { return }
+        spareTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            guard let self, !Task.isCancelled else { return }
+            self.spareTask = nil
+            guard self.spare == nil,
+                  let url = Self.panelURL(widgetID: nil, backgroundOpacity: backgroundOpacity())
+            else { return }
+            let context = self.makeWebView(widgetID: nil)
+            context.webView.navigationDelegate = self
+            context.webView.load(URLRequest(url: url))
+            self.spare = context
+        }
+    }
+
+    func discardSpare() {
+        spareTask?.cancel()
+        spareTask = nil
+        guard let spare else { return }
+        self.spare = nil
+        spare.webView.navigationDelegate = nil
+        spare.webView.stopLoading()
+        spare.webView.configuration.userContentController.removeScriptMessageHandler(forName: "classroomWidgetPanel")
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if spare?.webView === webView { discardSpare() }
+    }
+
+    func makeWebView(widgetID: String?) -> WebContext {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.processPool = DashboardWebKitShared.panelProcessPool
@@ -18,7 +78,8 @@ final class WidgetPanelWebViewFactory {
         ))
         let messageHandler = WidgetPanelScriptMessageHandler(widgetID: widgetID)
         userContentController.add(messageHandler, name: "classroomWidgetPanel")
-        PerfProbe.install(in: userContentController, surface: "widget-panel", id: widgetID)
+        let perfHandler = PerfProbe.install(in: userContentController, surface: "widget-panel", id: widgetID)
+        messageHandler.onAdopt = { perfHandler?.id = $0 }
         configuration.userContentController = userContentController
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -35,11 +96,18 @@ final class WidgetPanelScriptMessageHandler: NSObject, WKScriptMessageHandler {
     var onStateChange: (@MainActor (WidgetPanelStateChange) -> Void)?
     var onRandomiserListChange: (@MainActor (WidgetPanelRandomiserListChange) -> Void)?
     var onWritesCheckpoint: (@MainActor () -> Void)?
+    var onAdopt: (@MainActor (String) -> Void)?
 
-    private let widgetID: String
+    /// Nil while the page is a spare that no widget has adopted.
+    private var widgetID: String?
 
-    init(widgetID: String) {
+    init(widgetID: String?) {
         self.widgetID = widgetID
+    }
+
+    func adopt(widgetID: String) {
+        self.widgetID = widgetID
+        onAdopt?(widgetID)
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -60,7 +128,7 @@ final class WidgetPanelScriptMessageHandler: NSObject, WKScriptMessageHandler {
         case "panel-content-ready":
             onContentReady?()
         case "panel-state-change":
-            guard revision != nil, body["state"] != nil else { return }
+            guard let widgetID, revision != nil, body["state"] != nil else { return }
             var payload = body
             payload.removeValue(forKey: "flush")
             onStateChange?(WidgetPanelStateChange(widgetID: widgetID, payload: payload))

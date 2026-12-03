@@ -98,10 +98,11 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
     ) {
         self.descriptor = descriptor
         self.backgroundOpacity = min(max(backgroundOpacity, 0), 1)
-        let webContext = webViewFactory.makeWebView(widgetID: descriptor.id)
+        let spare = webViewFactory.takeSpare(widgetID: descriptor.id)
+        let webContext = spare ?? webViewFactory.makeWebView(widgetID: descriptor.id)
         webView = webContext.webView
         messageHandler = webContext.messageHandler
-        PerfProbe.mark("panel.webview.created", ["widgetId": descriptor.id])
+        PerfProbe.mark("panel.webview.created", ["widgetId": descriptor.id, "spare": spare != nil])
 
         let initialContentRect = NSRect(
             origin: .zero,
@@ -162,7 +163,14 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
         installChromeTracking(on: panel)
         revealChrome()
         scheduleChromeHide()
-        loadWidget()
+        if spare == nil {
+            loadWidget()
+        } else {
+            // The spare loaded before this panel's settings applied to it; the
+            // first snapshot push brings the rest.
+            setWebBackgroundOpacity()
+            setWebChromeVisibility()
+        }
     }
 
     required init?(coder: NSCoder) {
@@ -506,16 +514,7 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
         lastPushedRevision = nil
         lastPushedStateRevision = nil
         contentReady = false
-        var components = URLComponents()
-        components.scheme = dashboardURLScheme
-        components.host = "app"
-        components.path = "/"
-        components.queryItems = [
-            URLQueryItem(name: "surface", value: "widget-panel"),
-            URLQueryItem(name: "widgetId", value: widgetID),
-            URLQueryItem(name: "backgroundOpacity", value: String(backgroundOpacity))
-        ]
-        guard let url = components.url else { return }
+        guard let url = WidgetPanelWebViewFactory.panelURL(widgetID: widgetID, backgroundOpacity: backgroundOpacity) else { return }
         webView.load(URLRequest(url: url))
     }
 

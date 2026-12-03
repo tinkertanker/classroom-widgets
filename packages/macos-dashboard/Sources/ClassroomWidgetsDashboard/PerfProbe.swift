@@ -186,18 +186,22 @@ enum PerfProbe {
     """
 
     /// Adds the page script and its message handler when perf logging is on.
+    /// Returns the handler, whose `id` labels marks from a spare panel once adopted.
     @MainActor
-    static func install(in userContentController: WKUserContentController, surface: String, id: String? = nil) {
-        guard isEnabled else { return }
+    @discardableResult
+    static func install(in userContentController: WKUserContentController, surface: String, id: String? = nil) -> PerfScriptMessageHandler? {
+        guard isEnabled else { return nil }
         userContentController.addUserScript(WKUserScript(source: pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        userContentController.add(PerfScriptMessageHandler(surface: surface, id: id), name: messageHandlerName)
+        let handler = PerfScriptMessageHandler(surface: surface, id: id)
+        userContentController.add(handler, name: messageHandlerName)
+        return handler
     }
 }
 
 @MainActor
-private final class PerfScriptMessageHandler: NSObject, WKScriptMessageHandler {
+final class PerfScriptMessageHandler: NSObject, WKScriptMessageHandler {
     private let surface: String
-    private let id: String?
+    var id: String?
 
     init(surface: String, id: String?) {
         self.surface = surface

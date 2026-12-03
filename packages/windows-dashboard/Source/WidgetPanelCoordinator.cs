@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Threading;
 
 namespace ClassroomWidgets;
 
@@ -21,6 +22,10 @@ public sealed class WidgetPanelCoordinator
     private bool _alwaysOnTop = true;
     private bool _framesDirty;
     private string? _lastActivatedId;
+    // A preloaded, off-screen panel the next shown widget adopts, so opening a
+    // widget does not wait for WebView2 and the panel page to start.
+    private WidgetPanelWindow? _spare;
+    private DispatcherTimer? _spareTimer;
 
     public event Action<WidgetPanelStateChange>? PanelStateChanged;
     public event Action<JsonElement>? RandomiserListChanged;
@@ -49,6 +54,7 @@ public sealed class WidgetPanelCoordinator
         _backgroundOpacity = Math.Clamp(backgroundOpacity, 0, 1);
         _alwaysOnTop = alwaysOnTop;
         foreach (var panel in _panels.Values) panel.ApplyPresentationSettings(_backgroundOpacity, _alwaysOnTop);
+        _spare?.ApplyPresentationSettings(_backgroundOpacity, _alwaysOnTop);
     }
 
     /// <summary>
@@ -105,6 +111,7 @@ public sealed class WidgetPanelCoordinator
         }
 
         if ((created || visibilityChanged) && _layout != WidgetPanelLayout.Freeform) Arrange(_layout);
+        ScheduleSpare();
         return true;
     }
 
@@ -123,6 +130,27 @@ public sealed class WidgetPanelCoordinator
         _lastActivatedId = null;
         foreach (var panel in _panels.Values) panel.ClosePermanently();
         _panels.Clear();
+        _spareTimer?.Stop();
+        _spare?.ClosePermanently();
+        _spare = null;
+    }
+
+    /// <summary>Prepares the next spare a moment after a change, off the opening path.</summary>
+    private void ScheduleSpare()
+    {
+        if (!_active || _spare is not null || _spareTimer?.IsEnabled == true) return;
+        _spareTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _spareTimer.Tick -= CreateSpare;
+        _spareTimer.Tick += CreateSpare;
+        _spareTimer.Start();
+    }
+
+    private void CreateSpare(object? sender, EventArgs args)
+    {
+        _spareTimer?.Stop();
+        if (!_active || _spare is not null) return;
+        _spare = new WidgetPanelWindow(null, _backgroundOpacity, _alwaysOnTop, _settings);
+        _spare.Show();
     }
 
     /// <summary>
@@ -266,7 +294,17 @@ public sealed class WidgetPanelCoordinator
     private WidgetPanelWindow MakePanel(WidgetPanelDescriptor descriptor)
     {
         PerfLog.Mark("panel.create", descriptor.Id, descriptor.PerfWidgetType, detail: descriptor.Hidden ? "hidden" : null);
-        var panel = new WidgetPanelWindow(descriptor, _backgroundOpacity, _alwaysOnTop, _settings);
+        WidgetPanelWindow panel;
+        if (_spare is { } spare && !descriptor.Hidden)
+        {
+            _spare = null;
+            spare.Adopt(descriptor);
+            panel = spare;
+        }
+        else
+        {
+            panel = new WidgetPanelWindow(descriptor, _backgroundOpacity, _alwaysOnTop, _settings);
+        }
         panel.SetWidgetCreationOptions(_options);
         panel.HasMultipleVisiblePanels = () => HasMultipleVisiblePanels;
         panel.PanelStateChanged += change => PanelStateChanged?.Invoke(change);

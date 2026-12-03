@@ -55,6 +55,11 @@ function sizeLimits(descriptor: WidgetPanelDescriptor) {
   };
 }
 
+function preferredFrameSizeOf(descriptor: WidgetPanelDescriptor): { width: number; height: number } {
+  const content = clampSize(descriptor.preferredContentSize);
+  return { width: content.width, height: content.height + CHROME_HEIGHT };
+}
+
 function chromeTheme(descriptor: WidgetPanelDescriptor): 'light' | 'dark' {
   return descriptor.snapshotPayload.theme === 'dark' ? 'dark' : 'light';
 }
@@ -80,7 +85,9 @@ export class WidgetPanelWindow extends EventEmitter {
   private static readonly hoverPanels = new Set<WidgetPanelWindow>();
   private static hoverTimer: NodeJS.Timeout | null = null;
 
-  private descriptor: WidgetPanelDescriptor;
+  // Unset only while this is a spare panel that no widget has adopted yet.
+  private descriptor!: WidgetPanelDescriptor;
+  private adopted = false;
   private backgroundOpacity: number;
   private options: CompactWidgetOption[] = [];
   private readonly win: BrowserWindow;
@@ -101,13 +108,15 @@ export class WidgetPanelWindow extends EventEmitter {
   getCurrentLayout: () => WidgetPanelLayout = () => 'freeform';
   hasMultipleVisiblePanels: () => boolean = () => false;
 
-  constructor(descriptor: WidgetPanelDescriptor, backgroundOpacity: number, alwaysOnTop: boolean, appVersion: string, private readonly settings: DashboardSettings) {
+  /**
+   * With no descriptor, this is a spare panel: its window and both pages load
+   * hidden, and `adopt` later gives it the next widget to open, which then
+   * skips starting two renderers and loading the panel page.
+   */
+  constructor(descriptor: WidgetPanelDescriptor | null, backgroundOpacity: number, alwaysOnTop: boolean, appVersion: string, private readonly settings: DashboardSettings) {
     super();
     installChromeListener();
-    this.descriptor = descriptor;
     this.backgroundOpacity = Math.min(1, Math.max(0, backgroundOpacity));
-
-    const preferred = this.preferredFrameSize();
 
     this.win = new BrowserWindow({
       frame: false,
@@ -115,12 +124,14 @@ export class WidgetPanelWindow extends EventEmitter {
       alwaysOnTop,
       skipTaskbar: true,
       show: false,
-      resizable: descriptor.isResizable,
-      width: Math.round(preferred.width),
-      height: Math.round(preferred.height),
-      ...sizeLimits(descriptor),
+      ...(descriptor ? {
+        resizable: descriptor.isResizable,
+        width: Math.round(preferredFrameSizeOf(descriptor).width),
+        height: Math.round(preferredFrameSizeOf(descriptor).height),
+        ...sizeLimits(descriptor),
+        title: descriptor.title,
+      } : {}),
       backgroundColor: '#00000000',
-      title: descriptor.title,
       webPreferences: {
         preload: preloadPath('chrome'),
         contextIsolation: true,
@@ -156,7 +167,7 @@ export class WidgetPanelWindow extends EventEmitter {
     this.view.webContents.on('did-finish-load', () => this.applyWebPresentation());
     this.view.webContents.on('render-process-gone', (_event, details) => {
       if (details.reason !== 'clean-exit') {
-        log.error(`Widget panel ${this.widgetId} render process gone (${details.reason}); reloading`);
+        log.error(`Widget panel ${this.adopted ? this.widgetId : '(spare)'} render process gone (${details.reason}); reloading`);
         this.loadWidget();
       }
     });
@@ -171,7 +182,7 @@ export class WidgetPanelWindow extends EventEmitter {
     this.win.on('resized', () => this.layoutView());
 
     this.win.on('close', (event) => {
-      if (this.closingPermanently) return;
+      if (this.closingPermanently || !this.adopted) return;
       event.preventDefault();
       this.hidePanel();
       this.emit('removalRequested', this.widgetId);
@@ -183,8 +194,16 @@ export class WidgetPanelWindow extends EventEmitter {
       if (!this.view.webContents.isDestroyed()) this.view.webContents.close();
     });
 
-    this.applyDescriptorPresentation();
+    if (descriptor) this.adopt(descriptor);
     this.loadWidget();
+  }
+
+  /** Gives a spare panel its widget; the page binds to the first snapshot. */
+  adopt(descriptor: WidgetPanelDescriptor): void {
+    this.descriptor = descriptor;
+    this.adopted = true;
+    this.applyDescriptorPresentation();
+    this.pushSnapshot(true);
   }
 
   get widgetId(): string {
@@ -232,8 +251,7 @@ export class WidgetPanelWindow extends EventEmitter {
   }
 
   preferredFrameSize(): { width: number; height: number } {
-    const content = clampSize(this.descriptor.preferredContentSize);
-    return { width: content.width, height: content.height + CHROME_HEIGHT };
+    return preferredFrameSizeOf(this.descriptor);
   }
 
   showPanel(): void {
@@ -349,7 +367,7 @@ export class WidgetPanelWindow extends EventEmitter {
     this.lastPushedStateRevision = null;
     void this.view.webContents.loadURL(buildUrl({
       surface: 'widget-panel',
-      widgetId: this.widgetId,
+      ...(this.adopted ? { widgetId: this.widgetId } : {}),
       backgroundOpacity: this.opacityText(),
     }));
   }
@@ -357,7 +375,7 @@ export class WidgetPanelWindow extends EventEmitter {
   private handlePanelMessage(body: Record<string, unknown>): void {
     if (body.handler !== 'classroomWidgetPanel') return;
     if (typeof body.type !== 'string') return;
-    if (typeof body.widgetId === 'string' && body.widgetId !== this.widgetId) return;
+    if (typeof body.widgetId === 'string' && (!this.adopted || body.widgetId !== this.widgetId)) return;
 
     switch (body.type) {
       case 'open-settings':
@@ -396,7 +414,7 @@ export class WidgetPanelWindow extends EventEmitter {
   }
 
   private pushSnapshot(force = false): void {
-    if (this.view.webContents.isDestroyed() || !this.panelReady) return;
+    if (this.view.webContents.isDestroyed() || !this.panelReady || !this.adopted) return;
     if (!force
       && this.descriptor.revision === this.lastPushedRevision
       && this.descriptor.stateRevision === this.lastPushedStateRevision) return;
@@ -444,7 +462,7 @@ export class WidgetPanelWindow extends EventEmitter {
   }
 
   private pushChromeUpdate(): void {
-    if (this.win.isDestroyed() || this.win.webContents.isDestroyed()) return;
+    if (this.win.isDestroyed() || this.win.webContents.isDestroyed() || !this.adopted) return;
     const update: ChromeUpdate = {
       title: this.descriptor.title,
       theme: chromeTheme(this.descriptor),
@@ -479,7 +497,7 @@ export class WidgetPanelWindow extends EventEmitter {
   }
 
   private noteFrameChange(): void {
-    if (this.closingPermanently || this.win.isDestroyed()) return;
+    if (this.closingPermanently || this.win.isDestroyed() || !this.adopted) return;
     if (this.frameTimer) clearTimeout(this.frameTimer);
     this.frameTimer = setTimeout(() => this.flushPendingFrame(), 400);
   }

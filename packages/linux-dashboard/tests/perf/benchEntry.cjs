@@ -174,6 +174,8 @@ ipcMain.on('bench-mark', (event, name, time, extra) => {
 ipcMain.on('native-message', (event, message) => {
   if (!message || typeof message !== 'object') return;
   const info = contentsInfo.get(event.sender.id);
+  // A spare panel page has no widget in its URL; it names one once adopted.
+  if (info?.role === 'panel' && !info.widgetId && typeof message.widgetId === 'string') info.widgetId = message.widgetId;
   const extra = { wc: event.sender.id, role: info?.role ?? null, widgetId: info?.widgetId ?? null };
   if (message.type === 'widget-panels-changed') {
     extra.widgets = Array.isArray(message.widgets)
@@ -283,12 +285,12 @@ async function openWidget(type, label) {
   const protocolBefore = { ...protocolStats };
   mark(`${label}:request`, requested);
   const contentPainted = waitFor((name, _time, extra) => name === 'content-raf2' && extra?.role === 'panel'
-    && !openWidgets.has(extra.widgetId), `${label} painted`, 30000);
+    && !openWidgets.has(extra.wc), `${label} painted`, 30000);
   await hostContents().executeJavaScript(`window.classroomPanelHost.addWidget(${type})`);
   const painted = await contentPainted;
-  const widgetId = painted.extra.widgetId;
-  openWidgets.add(widgetId);
   const viewWc = painted.extra.wc;
+  const widgetId = contentsInfo.get(viewWc)?.widgetId ?? painted.extra.widgetId;
+  openWidgets.add(viewWc);
   const chromeWindow = BrowserWindow.getAllWindows().find((win) => win.contentView.children[0]?.webContents?.id === viewWc);
   // CPU the panel's renderers used from spawn to painted content: a companion
   // to wall-clock that is less sensitive to other load on the machine.
@@ -330,7 +332,7 @@ async function closeWidget(panel) {
   const closed = waitFor((name, _time, extra) => name === 'win-closed' && extra?.win === panel.window.id, 'panel destroyed', 15000);
   panel.window.close();
   await closed;
-  openWidgets.delete(panel.widgetId);
+  openWidgets.delete(panel.view.id);
 }
 
 async function framesDuring(contents, action, ms) {
