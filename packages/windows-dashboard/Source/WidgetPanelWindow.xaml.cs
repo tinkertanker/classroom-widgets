@@ -113,6 +113,7 @@ public partial class WidgetPanelWindow : Window
             source?.AddHook(WindowProc);
             if (source?.CompositionTarget is { } target) target.BackgroundColor = Colors.Transparent;
             EnableCompositedTransparency(handle);
+            if (!_adopted) SetToolWindow(handle, true);
         };
         Loaded += async (_, _) => await InitializeWebViewAsync();
         if (PerfLog.Enabled) ContentRendered += (_, _) => PerfMark("panel.rendered");
@@ -125,6 +126,7 @@ public partial class WidgetPanelWindow : Window
     {
         _descriptor = descriptor;
         _adopted = true;
+        SetToolWindow(new WindowInteropHelper(this).Handle, false);
         ApplyDescriptorPresentation();
         PushSnapshot(force: true);
     }

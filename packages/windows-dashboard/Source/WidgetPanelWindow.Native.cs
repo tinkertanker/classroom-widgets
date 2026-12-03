@@ -39,6 +39,18 @@ public partial class WidgetPanelWindow
     }
 
     /// <summary>
+    /// Keeps the unadopted spare, which is shown off-screen, out of Alt-Tab;
+    /// adopting it restores the normal panel style.
+    /// </summary>
+    private static void SetToolWindow(IntPtr handle, bool toolWindow)
+    {
+        if (handle == IntPtr.Zero) return;
+        var style = NativeMethods.GetWindowLongPtr(handle, NativeMethods.GWL_EXSTYLE).ToInt64();
+        style = toolWindow ? style | NativeMethods.WS_EX_TOOLWINDOW : style & ~NativeMethods.WS_EX_TOOLWINDOW;
+        NativeMethods.SetWindowLongPtr(handle, NativeMethods.GWL_EXSTYLE, new IntPtr(style));
+    }
+
+    /// <summary>
     /// Keeps interactive resizes on the descriptor's content aspect ratio
     /// (chrome height excluded), matching the NSWindow contentAspectRatio
     /// behaviour of the macOS shell.
@@ -81,6 +93,14 @@ public partial class WidgetPanelWindow
     private static class NativeMethods
     {
         public const int WM_SIZING = 0x0214;
+        public const int GWL_EXSTYLE = -20;
+        public const long WS_EX_TOOLWINDOW = 0x00000080;
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int index);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int index, IntPtr value);
         public const int WCA_ACCENT_POLICY = 19;
         public const int ACCENT_ENABLE_TRANSPARENTGRADIENT = 2;
         public const int ACCENT_FLAG_USE_GRADIENT_COLOR = 2;
