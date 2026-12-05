@@ -1,6 +1,6 @@
-# Classroom Timer for iPhone
+# Classroom Widgets for iPhone
 
-The native iOS timer targets iOS 17 and uses the design handoff in [PR #303](https://github.com/tinkertanker/classroom-widgets/pull/303).
+The native iOS Classroom Widgets app targets iOS 17 and uses `sg.tk.classroomwidgets`, the same bundle identifier as the macOS and Linux apps. Its first widget is the timer, built from the design handoff in [PR #303](https://github.com/tinkertanker/classroom-widgets/pull/303). While the timer is the only widget, the app opens straight into it.
 
 ## Run
 
