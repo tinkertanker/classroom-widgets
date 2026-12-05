@@ -8,6 +8,24 @@ struct ClassroomWidgetsApp: App {
 
     var body: some Scene {
         WindowGroup {
+            ClassroomWidgetView(widget: ClassroomWidget.allCases[0])
+        }
+    }
+}
+
+/// The widgets this app offers, in launcher order. Timer is the first and,
+/// for now, the only one, so the app opens straight into it. A launcher
+/// comes with the second widget.
+enum ClassroomWidget: CaseIterable {
+    case timer
+}
+
+struct ClassroomWidgetView: View {
+    let widget: ClassroomWidget
+
+    var body: some View {
+        switch widget {
+        case .timer:
             TimerScreen()
         }
     }
