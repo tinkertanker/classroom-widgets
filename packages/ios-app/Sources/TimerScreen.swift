@@ -42,19 +42,13 @@ struct TimerScreen: View {
     private var primaryText: Color { isDark ? Color(hex: 0xF4F1EC) : Color(hex: 0x2D2926) }
     private var secondaryText: Color { isDark ? Color(hex: 0xB9B3AA) : Color(hex: 0x77716A) }
     private var sage: Color { isDark ? Color(hex: 0x6EA77C) : TimerColors.sage }
+    private var focusModeActive: Bool { timer.isRunning && !controlsVisible }
 
     var body: some View {
         GeometryReader { geometry in
             ZStack {
                 canvas.ignoresSafeArea()
-
-                if timer.isRunning && !controlsVisible {
-                    focusView(in: geometry.size)
-                        .transition(reduceMotion ? .identity : .opacity)
-                } else {
-                    timerControls(in: geometry.size)
-                        .transition(reduceMotion ? .identity : .opacity)
-                }
+                timerControls(in: geometry.size)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
@@ -109,42 +103,15 @@ struct TimerScreen: View {
         }
     }
 
-    private func focusView(in size: CGSize) -> some View {
-        let dialSize = min(360, min(size.width - 32, size.height - 32))
-        return Button {
-            registerInteraction()
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                controlsVisible = true
-            }
-        } label: {
-            TimerDial(
-                size: dialSize,
-                remaining: timer.remaining,
-                progress: timer.progress,
-                state: timer.state,
-                startedAt: runnerStartedAt,
-                reduceMotion: reduceMotion,
-                card: card,
-                track: track,
-                primaryText: primaryText,
-                secondaryText: secondaryText
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
-            .accessibilityHidden(true)
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(timer.state.title), \(timerDisplayText(for: timer.remaining))")
-        .accessibilityHint("Tap to show timer controls. The countdown keeps running.")
-        .accessibilityIdentifier("focus-countdown")
-    }
-
     private func timerControls(in size: CGSize) -> some View {
-        let dialSize = min(304, min(size.width - 48, size.height * 0.42))
+        let dialSize = max(0, min(304, min(size.width - 48, size.height * 0.42)))
         return VStack(spacing: 0) {
             header
                 .padding(.top, 7)
+                .opacity(controlsVisible ? 1 : 0)
+                .allowsHitTesting(controlsVisible)
+                .accessibilityHidden(!controlsVisible)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: controlsVisible)
 
             Spacer(minLength: 12)
 
@@ -160,16 +127,40 @@ struct TimerScreen: View {
                 primaryText: primaryText,
                 secondaryText: secondaryText
             )
+            .accessibilityIdentifier("timer-dial")
+            .accessibilityHidden(focusModeActive)
+            .overlay {
+                if focusModeActive {
+                    Button(action: registerInteraction) {
+                        Color.clear
+                            .frame(width: dialSize, height: dialSize)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(timer.state.title), \(timerDisplayText(for: timer.remaining))")
+                    .accessibilityHint("Tap to show timer controls. The countdown keeps running.")
+                    .accessibilityIdentifier("focus-countdown")
+                }
+            }
 
             Spacer(minLength: 16)
 
             if timer.state != .finished {
                 quickAddRow
                     .padding(.bottom, 14)
+                    .opacity(controlsVisible ? 1 : 0)
+                    .allowsHitTesting(controlsVisible)
+                    .accessibilityHidden(!controlsVisible)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: controlsVisible)
             }
 
             actionRows
                 .padding(.bottom, 10)
+                .opacity(controlsVisible ? 1 : 0)
+                .allowsHitTesting(controlsVisible)
+                .accessibilityHidden(!controlsVisible)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: controlsVisible)
         }
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -413,9 +404,7 @@ struct TimerScreen: View {
 
             if timer.isRunning && controlsVisible && activeSheet == nil && !voiceOverEnabled
                 && Date().timeIntervalSince(lastInteraction) >= 5 {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-                    controlsVisible = false
-                }
+                controlsVisible = false
             }
 
             do {

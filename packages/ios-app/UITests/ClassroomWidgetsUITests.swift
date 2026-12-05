@@ -10,9 +10,14 @@ final class ClassroomWidgetsUITests: XCTestCase {
         XCTAssertTrue(startButton.waitForExistence(timeout: 5))
         startButton.tap()
 
+        let dial = timerDial(in: app)
+        XCTAssertTrue(dial.waitForExistence(timeout: 3))
+        let dialWidth = dial.frame.width
+
         let focusCountdown = focusCountdownControl(in: app)
         XCTAssertTrue(focusCountdown.waitForExistence(timeout: 7))
         XCTAssertFalse(app.buttons["pause-button"].exists)
+        XCTAssertEqual(focusCountdown.frame.width, dialWidth, accuracy: 1)
 
         let countdownBeforeReveal = focusCountdown.label
         XCTAssertTrue(countdownBeforeReveal.hasPrefix("Running, "))
@@ -23,6 +28,7 @@ final class ClassroomWidgetsUITests: XCTestCase {
 
         let pauseButton = app.buttons["pause-button"]
         XCTAssertTrue(pauseButton.waitForExistence(timeout: 2))
+        XCTAssertEqual(timerDial(in: app).frame.width, dialWidth, accuracy: 1)
         let countdownAfterReveal = app.staticTexts["timer-countdown"].label
         XCTAssertNotEqual(countdownAfterReveal, "01:00")
         XCTAssertFalse(focusCountdownControl(in: app).exists)
@@ -64,24 +70,80 @@ final class ClassroomWidgetsUITests: XCTestCase {
         XCTAssertTrue(setTimeButton.waitForExistence(timeout: 5))
         setTimeButton.tap()
 
-        let durationWheels = app.pickerWheels
-        let hoursWheel = durationWheels.element(boundBy: 0)
-        let minutesWheel = durationWheels.element(boundBy: 1)
-        let secondsWheel = durationWheels.element(boundBy: 2)
-        XCTAssertTrue(secondsWheel.waitForExistence(timeout: 3))
-        hoursWheel.adjust(toPickerWheelValue: "00")
-        minutesWheel.adjust(toPickerWheelValue: "00")
-        secondsWheel.adjust(toPickerWheelValue: "05")
-        app.buttons["apply-duration-button"].tap()
+        let hoursField = app.textFields["duration-hours"]
+        let minutesField = app.textFields["duration-minutes"]
+        let secondsField = app.textFields["duration-seconds"]
+        XCTAssertTrue(secondsField.waitForExistence(timeout: 3))
+        let applyButton = app.buttons["apply-duration-button"]
+
+        hoursField.tap()
+        hoursField.typeText("99")
+        minutesField.tap()
+        minutesField.typeText("59")
+        secondsField.tap()
+        secondsField.typeText("59")
+        XCTAssertTrue(applyButton.isEnabled)
+
+        minutesField.tap()
+        minutesField.typeText("60")
+        XCTAssertFalse(applyButton.isEnabled)
+
+        hoursField.tap()
+        hoursField.typeText("00")
+        minutesField.tap()
+        minutesField.typeText("00")
+        secondsField.tap()
+        secondsField.typeText("05")
+
+        XCTAssertTrue(applyButton.isHittable)
+        applyButton.tap()
         app.buttons["start-button"].tap()
 
         XCTAssertTrue(app.staticTexts["timer-finished"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["restart-button"].exists)
     }
 
+    func testEndAtAcceptsTypedTimeAndValidatesRanges() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing"]
+        app.launch()
+
+        app.buttons["set-time-button"].tap()
+        let endAtTab = app.segmentedControls["timer-setup-mode"].buttons["End at"]
+        XCTAssertTrue(endAtTab.waitForExistence(timeout: 3))
+        endAtTab.tap()
+
+        let hourField = app.textFields["end-time-hour"]
+        let minuteField = app.textFields["end-time-minute"]
+        XCTAssertTrue(hourField.waitForExistence(timeout: 3))
+        hourField.tap()
+        hourField.typeText("13")
+        XCTAssertFalse(app.buttons["apply-end-at-button"].isEnabled)
+
+        hourField.tap()
+        hourField.typeText("09")
+        minuteField.tap()
+        minuteField.typeText("60")
+        XCTAssertFalse(app.buttons["apply-end-at-button"].isEnabled)
+
+        minuteField.tap()
+        minuteField.typeText("37")
+        let periodButton = app.buttons["end-time-period"]
+        let initialPeriod = periodButton.label
+        periodButton.tap()
+        XCTAssertNotEqual(periodButton.label, initialPeriod)
+        XCTAssertTrue(app.buttons["apply-end-at-button"].isHittable)
+    }
+
     private func focusCountdownControl(in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Running, "))
+            .firstMatch
+    }
+
+    private func timerDial(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(identifier: "timer-dial")
             .firstMatch
     }
 }
