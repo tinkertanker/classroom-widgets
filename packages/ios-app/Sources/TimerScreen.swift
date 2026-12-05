@@ -542,14 +542,10 @@ private struct HamsterRunner: View {
             let radians = (angle - 90) * .pi / 180
             let calm = isOnColoredArc(angle: angle, progress: progress)
             // The art is flipped so its feet point outward, like a hamster inside
-            // a wheel. Its feet (calm) or belly (shocked, which has no feet) touch
-            // the 9 pt track 1.5 pt in from its inner edge. Both offsets are from
-            // the art's centre to that contact point, at the scale `.scaledToFit()`
-            // gives each SVG in the 48 x 42 frame: calm 48/22 pt per unit with feet
-            // 6 units below its centre, shocked 42/22 with belly 4.9 units below.
-            let contactRadius = size / 2 - 3
-            let feetBelowCenter: CGFloat = calm ? 6 * 48 / 22 : 4.9 * 42 / 22
-            let radius = contactRadius - feetBelowCenter
+            // a wheel. Each pose's centre sits this far inside the dial's edge so
+            // its feet (calm) or belly (shocked, which has no feet) sink about
+            // 2 pt into the 9 pt track, as measured in the Simulator.
+            let radius = size / 2 - (calm ? 16 : 8.5)
             let centerX = size / 2 + CGFloat(cos(radians)) * radius
             let centerY = size / 2 + CGFloat(sin(radians)) * radius
 
