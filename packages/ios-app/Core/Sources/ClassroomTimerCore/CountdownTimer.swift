@@ -46,9 +46,11 @@ public final class CountdownTimer {
     public var isRunning: Bool { state == .running }
     public var isPaused: Bool { state == .paused }
     public var isFinished: Bool { state == .finished }
+    /// Whole seconds shown over the run's whole seconds, like the web timer, so
+    /// the ring steps with the countdown digits instead of between them.
     public var progress: Double {
         guard runDuration > 0 else { return 0 }
-        return min(1, max(0, remaining / runDuration))
+        return min(1, max(0, ceil(remaining) / ceil(runDuration)))
     }
 
     public var snapshot: CountdownSnapshot {
