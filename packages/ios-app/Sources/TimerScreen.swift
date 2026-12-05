@@ -137,6 +137,7 @@ struct TimerScreen: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .frame(width: dialSize, height: dialSize)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(timer.state.title), \(timerDisplayText(for: timer.remaining))")
                     .accessibilityHint("Tap to show timer controls. The countdown keeps running.")
@@ -194,6 +195,7 @@ struct TimerScreen: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Sound settings")
             .accessibilityIdentifier("sound-settings-button")
+            .accessibilityHidden(!controlsVisible)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -272,6 +274,7 @@ struct TimerScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
+        .accessibilityHidden(!controlsVisible)
     }
 
     private func secondaryButton(
@@ -291,6 +294,7 @@ struct TimerScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
+        .accessibilityHidden(!controlsVisible)
     }
 
     private func startTimer() {
