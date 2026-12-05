@@ -106,12 +106,14 @@ struct TimerScreen: View {
     private func timerControls(in size: CGSize) -> some View {
         let dialSize = max(0, min(304, min(size.width - 48, size.height * 0.42)))
         return VStack(spacing: 0) {
-            header
-                .padding(.top, 7)
-                .opacity(controlsVisible ? 1 : 0)
-                .allowsHitTesting(controlsVisible)
-                .accessibilityHidden(!controlsVisible)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: controlsVisible)
+            if controlsVisible {
+                header
+                    .padding(.top, 7)
+            } else {
+                Color.clear
+                    .frame(height: 55)
+                    .accessibilityHidden(true)
+            }
 
             Spacer(minLength: 12)
 
@@ -125,10 +127,10 @@ struct TimerScreen: View {
                 card: card,
                 track: track,
                 primaryText: primaryText,
-                secondaryText: secondaryText
+                secondaryText: secondaryText,
+                hidesAccessibility: focusModeActive
             )
             .accessibilityIdentifier("timer-dial")
-            .accessibilityHidden(focusModeActive)
             .overlay {
                 if focusModeActive {
                     Button(action: registerInteraction) {
@@ -148,20 +150,24 @@ struct TimerScreen: View {
             Spacer(minLength: 16)
 
             if timer.state != .finished {
-                quickAddRow
-                    .padding(.bottom, 14)
-                    .opacity(controlsVisible ? 1 : 0)
-                    .allowsHitTesting(controlsVisible)
-                    .accessibilityHidden(!controlsVisible)
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: controlsVisible)
+                if controlsVisible {
+                    quickAddRow
+                        .padding(.bottom, 14)
+                } else {
+                    Color.clear
+                        .frame(height: 62)
+                        .accessibilityHidden(true)
+                }
             }
 
-            actionRows
-                .padding(.bottom, 10)
-                .opacity(controlsVisible ? 1 : 0)
-                .allowsHitTesting(controlsVisible)
-                .accessibilityHidden(!controlsVisible)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: controlsVisible)
+            if controlsVisible {
+                actionRows
+                    .padding(.bottom, 10)
+            } else {
+                Color.clear
+                    .frame(height: 66)
+                    .accessibilityHidden(true)
+            }
         }
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -464,6 +470,7 @@ private struct TimerDial: View {
     let track: Color
     let primaryText: Color
     let secondaryText: Color
+    let hidesAccessibility: Bool
 
     var body: some View {
         ZStack {
@@ -520,6 +527,7 @@ private struct TimerDial: View {
         }
         .frame(width: size, height: size)
         .accessibilityElement(children: .contain)
+        .accessibilityHidden(hidesAccessibility)
     }
 }
 
