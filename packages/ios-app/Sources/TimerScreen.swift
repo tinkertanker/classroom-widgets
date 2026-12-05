@@ -540,15 +540,24 @@ private struct HamsterRunner: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { context in
             let angle = -context.date.timeIntervalSince(startedAt) * 120
             let radians = (angle - 90) * .pi / 180
-            let radius = size * 0.37
+            let calm = isOnColoredArc(angle: angle, progress: progress)
+            // The art is flipped so its feet point outward, like a hamster inside
+            // a wheel. Its feet (calm) or belly (shocked, which has no feet) touch
+            // the 9 pt track 1.5 pt in from its inner edge. Both offsets are from
+            // the art's centre to that contact point, at the scale `.scaledToFit()`
+            // gives each SVG in the 48 x 42 frame: calm 48/22 pt per unit with feet
+            // 6 units below its centre, shocked 42/22 with belly 4.9 units below.
+            let contactRadius = size / 2 - 3
+            let feetBelowCenter: CGFloat = calm ? 6 * 48 / 22 : 4.9 * 42 / 22
+            let radius = contactRadius - feetBelowCenter
             let centerX = size / 2 + CGFloat(cos(radians)) * radius
             let centerY = size / 2 + CGFloat(sin(radians)) * radius
-            let art = isOnColoredArc(angle: angle, progress: progress) ? "HamsterCalm" : "HamsterShocked"
 
-            Image(art)
+            Image(calm ? "HamsterCalm" : "HamsterShocked")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 48, height: 42)
+                .scaleEffect(x: 1, y: -1)
                 .rotationEffect(.degrees(angle))
                 .position(x: centerX, y: centerY)
                 .frame(width: size, height: size)
