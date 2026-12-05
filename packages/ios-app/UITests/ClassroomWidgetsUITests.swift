@@ -12,12 +12,12 @@ final class ClassroomWidgetsUITests: XCTestCase {
 
         let dial = timerDial(in: app)
         XCTAssertTrue(dial.waitForExistence(timeout: 3))
-        let dialWidth = dial.frame.width
+        let dialFrame = dial.frame
 
         let focusCountdown = focusCountdownControl(in: app)
         XCTAssertTrue(focusCountdown.waitForExistence(timeout: 7))
         XCTAssertFalse(app.buttons["pause-button"].exists)
-        XCTAssertEqual(focusCountdown.frame.width, dialWidth, accuracy: 1)
+        assertVisibleFaceUnchanged(timerDial(in: app).frame, matches: dialFrame)
 
         let countdownBeforeReveal = focusCountdown.label
         XCTAssertTrue(countdownBeforeReveal.hasPrefix("Running, "))
@@ -28,7 +28,7 @@ final class ClassroomWidgetsUITests: XCTestCase {
 
         let pauseButton = app.buttons["pause-button"]
         XCTAssertTrue(pauseButton.waitForExistence(timeout: 2))
-        XCTAssertEqual(timerDial(in: app).frame.width, dialWidth, accuracy: 1)
+        assertVisibleFaceUnchanged(timerDial(in: app).frame, matches: dialFrame)
         let countdownAfterReveal = app.staticTexts["timer-countdown"].label
         XCTAssertNotEqual(countdownAfterReveal, "01:00")
         XCTAssertFalse(focusCountdownControl(in: app).exists)
@@ -139,6 +139,13 @@ final class ClassroomWidgetsUITests: XCTestCase {
         app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Running, "))
             .firstMatch
+    }
+
+    private func assertVisibleFaceUnchanged(_ frame: CGRect, matches expected: CGRect, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(frame.width, expected.width, accuracy: 1, file: file, line: line)
+        XCTAssertEqual(frame.height, expected.height, accuracy: 1, file: file, line: line)
+        XCTAssertEqual(frame.minX, expected.minX, accuracy: 1, file: file, line: line)
+        XCTAssertEqual(frame.minY, expected.minY, accuracy: 1, file: file, line: line)
     }
 
     private func timerDial(in app: XCUIApplication) -> XCUIElement {
