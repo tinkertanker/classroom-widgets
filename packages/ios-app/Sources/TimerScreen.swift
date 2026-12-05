@@ -144,7 +144,6 @@ struct TimerScreen: View {
                     .accessibilityLabel("\(timer.state.title), \(timerDisplayText(for: timer.remaining))")
                     .accessibilityHint("Tap to show timer controls. The countdown keeps running.")
                     .accessibilityIdentifier("focus-countdown")
-                    .accessibilityFrame(CGRect(x: 0, y: 0, width: dialSize, height: dialSize))
                 }
             }
 
