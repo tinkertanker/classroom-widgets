@@ -75,10 +75,14 @@ final class UpdateController {
                 if manual { showMessage(title: "Classroom Widgets is up to date", detail: "Version \(currentVersion) is the latest version.") }
                 return
             }
-            let expectedName = "ClassroomWidgets-v\(availableVersion)-macos.zip"
-            guard let asset = release.assets.first(where: {
-                $0.name == expectedName && Self.hasUsableDigest($0.digest)
-            }) else {
+            // From the move to com.tinkertanker.ClassroomWidgets on, releases
+            // attach that build as `-mac.zip`, and keep `-macos.zip` on
+            // sg.tk.classroomwidgets for updaters that predate the move.
+            guard let asset = ["mac", "macos"].lazy.compactMap({ suffix in
+                release.assets.first(where: {
+                    $0.name == "ClassroomWidgets-v\(availableVersion)-\(suffix).zip" && Self.hasUsableDigest($0.digest)
+                })
+            }).first else {
                 updateAvailable(nil)
                 if manual {
                     showReleaseFallback(release.htmlURL, detail: "Version \(availableVersion) is available, but its macOS update is not attached yet.")

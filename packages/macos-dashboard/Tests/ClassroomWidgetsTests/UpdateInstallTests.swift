@@ -26,7 +26,32 @@ import XCTest
 ///   `sg.tk.classroomwidgets` must accept a release built as
 ///   `com.tinkertanker.ClassroomWidgets`, but must still refuse a release
 ///   with any other identifier, and must not move back the other way.
+/// - Skipped bridge (written before the change): releases from the move on
+///   attach `-macos.zip` on the old identifier for updaters that predate the
+///   move, and `-mac.zip` on the new one. This updater must prefer
+///   `-mac.zip`, so an old-identifier install moves and a new-identifier
+///   install stays put, rather than landing on the old identifier again.
 final class UpdateInstallTests: XCTestCase {
+    @MainActor
+    func testReleaseWithBothAssetsMovesOrKeepsInstallsOnTheNewIdentifier() async throws {
+        for installed in ["sg.tk.classroomwidgets", "com.tinkertanker.ClassroomWidgets"] {
+            let fixture = try InstallFixture(
+                installedIdentifier: installed,
+                updateIdentifier: "sg.tk.classroomwidgets",
+                macAssetIdentifier: "com.tinkertanker.ClassroomWidgets"
+            )
+            defer { fixture.remove() }
+
+            await fixture.makeController().check(manual: true)
+
+            XCTAssertNil(fixture.failureText, installed)
+            let helper = try XCTUnwrap(fixture.helperLaunches.first, installed)
+            try fixture.runHelper(try XCTUnwrap(helper.arguments))
+            XCTAssertEqual(try fixture.installedIdentifier(), "com.tinkertanker.ClassroomWidgets", installed)
+            try fixture.assertNothingLeftBehind()
+        }
+    }
+
     @MainActor
     func testInstallOnLegacyIdentifierAcceptsReleaseOnNewIdentifier() async throws {
         let fixture = try InstallFixture(
@@ -249,6 +274,7 @@ private final class InstallFixture {
     let stagingRoot: URL
     let downloadsDirectory: URL
     private let archive: URL
+    private let macArchive: (url: URL, digest: String)?
     private let bundle: Bundle
     var publishedDigest: String
     var downloadStatus = 200
@@ -265,7 +291,8 @@ private final class InstallFixture {
         updateVersion: String = "0.12.0",
         signUpdate: Bool = true,
         installedIdentifier: String = InstallFixture.bundleIdentifier,
-        updateIdentifier: String = InstallFixture.bundleIdentifier
+        updateIdentifier: String = InstallFixture.bundleIdentifier,
+        macAssetIdentifier: String? = nil
     ) throws {
         _ = NSApplication.shared
         let base = FileManager.default.temporaryDirectory
@@ -290,6 +317,16 @@ private final class InstallFixture {
         archive = build.appendingPathComponent("ClassroomWidgets-v0.12.0-macos.zip")
         try Self.command("/usr/bin/ditto", ["-c", "-k", "--keepParent", update.path, archive.path])
         publishedDigest = try Self.shasum(archive)
+        if let macAssetIdentifier {
+            let macBuild = root.appendingPathComponent("build-mac", isDirectory: true)
+            let macUpdate = macBuild.appendingPathComponent("Classroom Widgets Dashboard.app", isDirectory: true)
+            try Self.makeApplication(at: macUpdate, identifier: macAssetIdentifier, version: updateVersion, executable: executable, sign: signUpdate)
+            let macZip = macBuild.appendingPathComponent("ClassroomWidgets-v0.12.0-mac.zip")
+            try Self.command("/usr/bin/ditto", ["-c", "-k", "--keepParent", macUpdate.path, macZip.path])
+            macArchive = (macZip, try Self.shasum(macZip))
+        } else {
+            macArchive = nil
+        }
         bundle = try XCTUnwrap(Bundle(url: installed), "Fixture: expected the installed application bundle")
     }
 
@@ -379,11 +416,18 @@ private final class InstallFixture {
             cancelTermination: { self.cancelledTerminations += 1 },
             applicationBundle: bundle,
             loadRelease: { request in
+                let macAsset = self.macArchive.map {
+                    """
+                    ,{"name":"ClassroomWidgets-v0.12.0-mac.zip",
+                      "browser_download_url":"https://example.invalid/update-mac.zip",
+                      "digest":"\($0.digest)"}
+                    """
+                } ?? ""
                 let data = Data("""
                 {"tag_name":"v0.12.0","html_url":"https://example.invalid/releases/v0.12.0",
                  "assets":[{"name":"ClassroomWidgets-v0.12.0-macos.zip",
                             "browser_download_url":"https://example.invalid/update.zip",
-                            "digest":"\(self.publishedDigest)"}]}
+                            "digest":"\(self.publishedDigest)"}\(macAsset)]}
                 """.utf8)
                 return (data, try XCTUnwrap(HTTPURLResponse(
                     url: try XCTUnwrap(request.url), statusCode: 200, httpVersion: nil, headerFields: nil
@@ -399,7 +443,8 @@ private final class InstallFixture {
                 try self.duringDownload?()
                 // Like URLSession, hand back a temporary file the caller must move or delete.
                 let file = self.downloadsDirectory.appendingPathComponent("CFNetworkDownload_\(UUID().uuidString).tmp")
-                try FileManager.default.copyItem(at: self.archive, to: file)
+                let source = request.url?.lastPathComponent == "update-mac.zip" ? try XCTUnwrap(self.macArchive).url : self.archive
+                try FileManager.default.copyItem(at: source, to: file)
                 let response = try XCTUnwrap(HTTPURLResponse(
                     url: try XCTUnwrap(request.url), statusCode: self.downloadStatus, httpVersion: nil, headerFields: nil
                 ))
