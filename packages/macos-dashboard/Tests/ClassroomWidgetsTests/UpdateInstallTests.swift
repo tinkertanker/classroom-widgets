@@ -22,7 +22,45 @@ import XCTest
 ///   swaps the app and then removes staging and the backup.
 /// - The helper's copy fails: the previous app is restored and staging is
 ///   still removed.
+/// - Bundle identifier move (written before the change): an install on
+///   `sg.tk.classroomwidgets` must accept a release built as
+///   `com.tinkertanker.ClassroomWidgets`, but must still refuse a release
+///   with any other identifier, and must not move back the other way.
 final class UpdateInstallTests: XCTestCase {
+    @MainActor
+    func testInstallOnLegacyIdentifierAcceptsReleaseOnNewIdentifier() async throws {
+        let fixture = try InstallFixture(
+            installedIdentifier: "sg.tk.classroomwidgets", updateIdentifier: "com.tinkertanker.ClassroomWidgets"
+        )
+        defer { fixture.remove() }
+
+        await fixture.makeController().check(manual: true)
+
+        XCTAssertNil(fixture.failureText)
+        let helper = try XCTUnwrap(fixture.helperLaunches.first)
+        try fixture.runHelper(try XCTUnwrap(helper.arguments))
+        XCTAssertEqual(try fixture.installedIdentifier(), "com.tinkertanker.ClassroomWidgets")
+        try fixture.assertNothingLeftBehind()
+    }
+
+    @MainActor
+    func testReleaseWithAnUnrelatedOrReversedIdentifierIsRefused() async throws {
+        for (installed, update) in [
+            ("sg.tk.classroomwidgets", "com.tinkertanker.ClassroomWidgets.other"),
+            ("sg.tk.classroomwidgets", "com.tinkertanker.classroomwidgets"),
+            ("com.tinkertanker.ClassroomWidgets", "sg.tk.classroomwidgets")
+        ] {
+            let fixture = try InstallFixture(installedIdentifier: installed, updateIdentifier: update)
+            defer { fixture.remove() }
+
+            await fixture.makeController().check(manual: true)
+
+            XCTAssertEqual(fixture.failureText, UpdateError.invalidApplication.localizedDescription, "\(installed) -> \(update)")
+            XCTAssertTrue(fixture.helperLaunches.isEmpty, "\(installed) -> \(update)")
+            try fixture.assertNothingLeftBehind()
+        }
+    }
+
     @MainActor
     func testReadOnlyInstallFolderFailsBeforeDownloading() async throws {
         try XCTSkipIf(getuid() == 0, "root can write to read-only folders")
@@ -204,7 +242,7 @@ final class UpdateInstallTests: XCTestCase {
 
 @MainActor
 private final class InstallFixture {
-    static let bundleIdentifier = "sg.tk.classroomwidgets.update-install-test"
+    nonisolated static let bundleIdentifier = "sg.tk.classroomwidgets.update-install-test"
     let root: URL
     let applications: URL
     let installed: URL
@@ -223,7 +261,12 @@ private final class InstallFixture {
     private(set) var cancelledTerminations = 0
     private(set) var alerts: [NSAlert] = []
 
-    init(updateVersion: String = "0.12.0", signUpdate: Bool = true) throws {
+    init(
+        updateVersion: String = "0.12.0",
+        signUpdate: Bool = true,
+        installedIdentifier: String = InstallFixture.bundleIdentifier,
+        updateIdentifier: String = InstallFixture.bundleIdentifier
+    ) throws {
         _ = NSApplication.shared
         let base = FileManager.default.temporaryDirectory
             .appendingPathComponent("update-install-test-\(UUID().uuidString)", isDirectory: true)
@@ -241,9 +284,9 @@ private final class InstallFixture {
         let executable = root.appendingPathComponent("fixture-executable")
         try Self.compileExecutable(to: executable)
 
-        try Self.makeApplication(at: installed, version: "0.11.2", executable: executable, sign: true)
+        try Self.makeApplication(at: installed, identifier: installedIdentifier, version: "0.11.2", executable: executable, sign: true)
         let update = build.appendingPathComponent("Classroom Widgets Dashboard.app", isDirectory: true)
-        try Self.makeApplication(at: update, version: updateVersion, executable: executable, sign: signUpdate)
+        try Self.makeApplication(at: update, identifier: updateIdentifier, version: updateVersion, executable: executable, sign: signUpdate)
         archive = build.appendingPathComponent("ClassroomWidgets-v0.12.0-macos.zip")
         try Self.command("/usr/bin/ditto", ["-c", "-k", "--keepParent", update.path, archive.path])
         publishedDigest = try Self.shasum(archive)
@@ -298,9 +341,16 @@ private final class InstallFixture {
     }
 
     func installedVersion() throws -> String? {
+        try installedInfo()?["CFBundleShortVersionString"] as? String
+    }
+
+    func installedIdentifier() throws -> String? {
+        try installedInfo()?["CFBundleIdentifier"] as? String
+    }
+
+    private func installedInfo() throws -> [String: Any]? {
         let plist = try Data(contentsOf: installed.appendingPathComponent("Contents/Info.plist"))
-        let values = try PropertyListSerialization.propertyList(from: plist, format: nil) as? [String: Any]
-        return values?["CFBundleShortVersionString"] as? String
+        return try PropertyListSerialization.propertyList(from: plist, format: nil) as? [String: Any]
     }
 
     /// Runs the real helper script against a process that has already
@@ -364,14 +414,14 @@ private final class InstallFixture {
         )
     }
 
-    private static func makeApplication(at url: URL, version: String, executable: URL, sign: Bool) throws {
+    private static func makeApplication(at url: URL, identifier: String, version: String, executable: URL, sign: Bool) throws {
         let contents = url.appendingPathComponent("Contents", isDirectory: true)
         let macOS = contents.appendingPathComponent("MacOS", isDirectory: true)
         try FileManager.default.createDirectory(at: macOS, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: executable, to: macOS.appendingPathComponent("Fixture"))
         let plist = try PropertyListSerialization.data(fromPropertyList: [
             "CFBundleExecutable": "Fixture",
-            "CFBundleIdentifier": bundleIdentifier,
+            "CFBundleIdentifier": identifier,
             "CFBundlePackageType": "APPL",
             "CFBundleShortVersionString": version,
             "LSUIElement": true

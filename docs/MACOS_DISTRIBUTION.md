@@ -74,6 +74,8 @@ Short.io configuration and does not expose the provider picker or QR shortening.
 
 Finder and macOS display the app as `Classroom Widgets`. The on-disk bundle filename remains `Classroom Widgets Dashboard.app` for upgrade-path compatibility, and the canonical bundle identifier is `sg.tk.classroomwidgets`.
 
+The identifier is moving to `com.tinkertanker.ClassroomWidgets`, which the iOS app also uses. The in-app updater accepts a release built with that identifier when the installed app is still `sg.tk.classroomwidgets`, and refuses any other change of identifier. Ship at least one release with that updater before the first release built as `com.tinkertanker.ClassroomWidgets`, so existing installs can update across the move.
+
 Releases before 0.10.15 used `com.classroomwidgets.dashboard`. Preferences, login-item registration, and macOS permissions from those releases do not carry over automatically, so macOS may ask users to configure them again.
 
 ## Versioning
