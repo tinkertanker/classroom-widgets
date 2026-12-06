@@ -53,6 +53,21 @@ final class UpdateInstallTests: XCTestCase {
     }
 
     @MainActor
+    func testNewIdentifierInstallIgnoresALegacyOnlyRelease() async throws {
+        let fixture = try InstallFixture(
+            installedIdentifier: "com.tinkertanker.ClassroomWidgets", updateIdentifier: "sg.tk.classroomwidgets"
+        )
+        defer { fixture.remove() }
+
+        await fixture.makeController().check(manual: true)
+
+        XCTAssertEqual(fixture.downloads, 0, "A legacy -macos.zip can never install over the new identifier")
+        XCTAssertNil(fixture.failureText)
+        XCTAssertTrue(fixture.helperLaunches.isEmpty)
+        try fixture.assertNothingLeftBehind()
+    }
+
+    @MainActor
     func testInstallOnLegacyIdentifierAcceptsReleaseOnNewIdentifier() async throws {
         let fixture = try InstallFixture(
             installedIdentifier: "sg.tk.classroomwidgets", updateIdentifier: "com.tinkertanker.ClassroomWidgets"
@@ -75,7 +90,8 @@ final class UpdateInstallTests: XCTestCase {
             ("sg.tk.classroomwidgets", "com.tinkertanker.classroomwidgets"),
             ("com.tinkertanker.ClassroomWidgets", "sg.tk.classroomwidgets")
         ] {
-            let fixture = try InstallFixture(installedIdentifier: installed, updateIdentifier: update)
+            // Offered as -mac.zip, which every install considers, so the identifier check itself refuses it.
+            let fixture = try InstallFixture(installedIdentifier: installed, updateIdentifier: update, macAssetIdentifier: update)
             defer { fixture.remove() }
 
             await fixture.makeController().check(manual: true)

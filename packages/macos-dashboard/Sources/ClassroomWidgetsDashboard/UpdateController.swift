@@ -77,8 +77,10 @@ final class UpdateController {
             }
             // From the move to com.tinkertanker.ClassroomWidgets on, releases
             // attach that build as `-mac.zip`, and keep `-macos.zip` on
-            // sg.tk.classroomwidgets for updaters that predate the move.
-            guard let asset = ["mac", "macos"].lazy.compactMap({ suffix in
+            // sg.tk.classroomwidgets for updaters that predate the move. An
+            // install already on the new identifier can only use `-mac.zip`.
+            let suffixes = applicationBundle.bundleIdentifier == "com.tinkertanker.ClassroomWidgets" ? ["mac"] : ["mac", "macos"]
+            guard let asset = suffixes.lazy.compactMap({ suffix in
                 release.assets.first(where: {
                     $0.name == "ClassroomWidgets-v\(availableVersion)-\(suffix).zip" && Self.hasUsableDigest($0.digest)
                 })
