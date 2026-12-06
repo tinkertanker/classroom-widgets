@@ -6,6 +6,8 @@ The native iOS Classroom Widgets app targets iOS 17 and uses the bundle identifi
 
 Open `ClassroomWidgets.xcodeproj`, select the shared `ClassroomWidgets` scheme and an iPhone Simulator, then press Run. To install on a physical device, select a development team under **Signing & Capabilities**.
 
+Development builds made before the move to `com.tinkertanker.ClassroomWidgets` used `com.tinkertanker.classroomwidgets.timer` or `sg.tk.classroomwidgets`. They install as separate apps, so their saved timer and sound settings don't carry over. Delete them from the device or Simulator. No build on those IDs was released.
+
 ## Test
 
 ```sh
