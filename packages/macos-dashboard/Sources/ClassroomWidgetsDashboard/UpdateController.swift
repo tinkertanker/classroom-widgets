@@ -75,10 +75,16 @@ final class UpdateController {
                 if manual { showMessage(title: "Classroom Widgets is up to date", detail: "Version \(currentVersion) is the latest version.") }
                 return
             }
-            let expectedName = "ClassroomWidgets-v\(availableVersion)-macos.zip"
-            guard let asset = release.assets.first(where: {
-                $0.name == expectedName && Self.hasUsableDigest($0.digest)
-            }) else {
+            // From the move to com.tinkertanker.ClassroomWidgets on, releases
+            // attach that build as `-mac.zip`, and keep `-macos.zip` on
+            // sg.tk.classroomwidgets for updaters that predate the move. An
+            // install already on the new identifier can only use `-mac.zip`.
+            let suffixes = applicationBundle.bundleIdentifier == "com.tinkertanker.ClassroomWidgets" ? ["mac"] : ["mac", "macos"]
+            guard let asset = suffixes.lazy.compactMap({ suffix in
+                release.assets.first(where: {
+                    $0.name == "ClassroomWidgets-v\(availableVersion)-\(suffix).zip" && Self.hasUsableDigest($0.digest)
+                })
+            }).first else {
                 updateAvailable(nil)
                 if manual {
                     showReleaseFallback(release.htmlURL, detail: "Version \(availableVersion) is available, but its macOS update is not attached yet.")
@@ -154,7 +160,7 @@ final class UpdateController {
 
         let replacement = staging.appendingPathComponent("Classroom Widgets Dashboard.app", isDirectory: true)
         guard let replacementBundle = Bundle(url: replacement),
-              replacementBundle.bundleIdentifier == applicationBundle.bundleIdentifier,
+              Self.acceptsReplacement(replacementBundle.bundleIdentifier, for: applicationBundle.bundleIdentifier),
               replacementBundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String == version else {
             throw UpdateError.invalidApplication
         }
@@ -254,6 +260,15 @@ final class UpdateController {
         guard process.terminationStatus == 0 else { throw UpdateError.invalidApplication }
         let details = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         return details.split(separator: "\n").first(where: { $0.hasPrefix("TeamIdentifier=") }).map { String($0.dropFirst("TeamIdentifier=".count)) }
+    }
+
+    /// An update must keep the installed app's bundle identifier, except for
+    /// the one planned move from `sg.tk.classroomwidgets` to
+    /// `com.tinkertanker.ClassroomWidgets`, which only goes forward.
+    private static func acceptsReplacement(_ replacement: String?, for installed: String?) -> Bool {
+        guard let replacement, let installed else { return false }
+        return replacement == installed
+            || (installed == "sg.tk.classroomwidgets" && replacement == "com.tinkertanker.ClassroomWidgets")
     }
 
     private static func versionParts(_ version: String) -> [Int]? {
