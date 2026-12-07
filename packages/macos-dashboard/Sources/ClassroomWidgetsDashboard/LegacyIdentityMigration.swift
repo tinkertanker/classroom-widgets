@@ -32,7 +32,19 @@ enum LegacyIdentityMigration {
         let webKit = library.appendingPathComponent("WebKit", isDirectory: true)
         let source = webKit.appendingPathComponent(legacyIdentifier, isDirectory: true)
         let destination = webKit.appendingPathComponent(currentIdentifier, isDirectory: true)
-        if fileManager.fileExists(atPath: source.path), !fileManager.fileExists(atPath: destination.path) {
+        // Only a definite absence means there is nothing to copy. A folder
+        // that cannot be read must not be mistaken for a fresh install.
+        let legacyStoreExists: Bool
+        do {
+            _ = try fileManager.attributesOfItem(atPath: source.path)
+            legacyStoreExists = true
+        } catch CocoaError.fileReadNoSuchFile {
+            legacyStoreExists = false
+        } catch {
+            DashboardLog.app.error("Could not check for widgets from \(legacyIdentifier, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+        if legacyStoreExists, !fileManager.fileExists(atPath: destination.path) {
             // Copy beside the destination first, so an interrupted copy never
             // leaves a partial store that a later launch would keep.
             let partial = webKit.appendingPathComponent(".\(currentIdentifier).migrating-\(UUID().uuidString)", isDirectory: true)

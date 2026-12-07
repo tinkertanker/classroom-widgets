@@ -151,6 +151,29 @@ final class LegacyIdentityMigrationTests: XCTestCase {
         XCTAssertEqual(try readWebKitFile("com.tinkertanker.ClassroomWidgets"), "old layout")
     }
 
+    func testUnreadableOldStoreIsNotMistakenForNoOldData() throws {
+        try writeWebKitFile("sg.tk.classroomwidgets", "old layout")
+        let webKitFolder = library.appendingPathComponent("WebKit", isDirectory: true)
+        // Cannot even look inside: the old store's existence is unknown.
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: webKitFolder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: webKitFolder.path) }
+
+        let firstLaunchReady = LegacyIdentityMigration.run(
+            bundleIdentifier: "com.tinkertanker.ClassroomWidgets",
+            defaults: defaults,
+            legacyPreferences: legacyPreferences,
+            library: library
+        )
+
+        XCTAssertFalse(firstLaunchReady)
+        XCTAssertFalse(defaults.bool(forKey: LegacyIdentityMigration.completedKey))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: webKitFolder.path)
+        migrate()
+
+        XCTAssertEqual(try readWebKitFile("com.tinkertanker.ClassroomWidgets"), "old layout")
+    }
+
     func testFreshInstallWithoutOldDataIsMarkedDone() throws {
         migrate(legacy: [:])
 
