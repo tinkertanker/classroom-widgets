@@ -120,6 +120,37 @@ final class LegacyIdentityMigrationTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: webKit("com.tinkertanker.ClassroomWidgets").path))
     }
 
+    func testFailedWidgetCopyStaysPendingAndRecoversAtTheNextLaunch() throws {
+        try writeWebKitFile("sg.tk.classroomwidgets", "old layout")
+        let webKitFolder = library.appendingPathComponent("WebKit", isDirectory: true)
+        // A folder the copy cannot write into stands in for a full disk.
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: webKitFolder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: webKitFolder.path) }
+
+        let firstLaunchReady = LegacyIdentityMigration.run(
+            bundleIdentifier: "com.tinkertanker.ClassroomWidgets",
+            defaults: defaults,
+            legacyPreferences: legacyPreferences,
+            library: library
+        )
+
+        XCTAssertFalse(firstLaunchReady, "The app must not open the new persistent store over a failed copy")
+        XCTAssertFalse(defaults.bool(forKey: LegacyIdentityMigration.completedKey))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: webKit("com.tinkertanker.ClassroomWidgets").path))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: webKitFolder.path)
+        let secondLaunchReady = LegacyIdentityMigration.run(
+            bundleIdentifier: "com.tinkertanker.ClassroomWidgets",
+            defaults: defaults,
+            legacyPreferences: legacyPreferences,
+            library: library
+        )
+
+        XCTAssertTrue(secondLaunchReady)
+        XCTAssertTrue(defaults.bool(forKey: LegacyIdentityMigration.completedKey))
+        XCTAssertEqual(try readWebKitFile("com.tinkertanker.ClassroomWidgets"), "old layout")
+    }
+
     func testFreshInstallWithoutOldDataIsMarkedDone() throws {
         migrate(legacy: [:])
 

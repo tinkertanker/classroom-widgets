@@ -11,13 +11,18 @@ enum LegacyIdentityMigration {
     static let completedKey = "migratedFromLegacyBundleIdentifier"
 
     /// Must run before anything reads defaults or creates a web view.
+    /// Returns false when the widget store could not be copied. The
+    /// migration then stays pending, and the caller must not open the
+    /// persistent store, which would leave an empty one that later launches
+    /// keep instead of retrying the copy.
+    @discardableResult
     static func run(
         bundleIdentifier: String? = Bundle.main.bundleIdentifier,
         defaults: UserDefaults = .standard,
         legacyPreferences: [String: Any]? = UserDefaults.standard.persistentDomain(forName: legacyIdentifier),
         library: URL = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-    ) {
-        guard bundleIdentifier == currentIdentifier, !defaults.bool(forKey: completedKey) else { return }
+    ) -> Bool {
+        guard bundleIdentifier == currentIdentifier, !defaults.bool(forKey: completedKey) else { return true }
 
         for (key, value) in legacyPreferences ?? [:] where defaults.object(forKey: key) == nil {
             defaults.set(value, forKey: key)
@@ -37,9 +42,11 @@ enum LegacyIdentityMigration {
             } catch {
                 try? fileManager.removeItem(at: partial)
                 DashboardLog.app.error("Could not copy widgets from \(legacyIdentifier, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                return false
             }
         }
 
         defaults.set(true, forKey: completedKey)
+        return true
     }
 }

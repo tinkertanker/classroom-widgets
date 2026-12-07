@@ -1,6 +1,7 @@
 import AppKit
 import Carbon
 import SwiftUI
+import WebKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -108,9 +109,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         PerfProbe.mark("app.willFinishLaunching")
         // The host page's first load waits about a second for WebKit's helper
         // processes, so start it before AppKit finishes launching.
-        LegacyIdentityMigration.run()
+        // If the old widgets could not be copied, this launch keeps its
+        // widgets in memory so the next launch can retry the copy.
+        let widgetStoreReady = LegacyIdentityMigration.run()
         DashboardDefaults.register()
-        controller = WidgetHostController()
+        let widgetStore: WKWebsiteDataStore = widgetStoreReady ? .default() : .nonPersistent()
+        controller = WidgetHostController(websiteDataStore: widgetStore)
+        launcherWindowCoordinator.websiteDataStore = widgetStore
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {

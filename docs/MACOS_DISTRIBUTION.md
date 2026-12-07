@@ -59,8 +59,9 @@ The app must be run from a writable location such as `/Applications`; a copy sti
 running from a mounted DMG cannot replace itself.
 
 The DMG remains the first-install artifact. Each release also includes
-`ClassroomWidgets-v<version>-macos.zip`, which contains the signed app used only
-by automatic updates.
+`ClassroomWidgets-v<version>-mac.zip` and `ClassroomWidgets-v<version>-macos.zip`,
+which contain the signed app used only by automatic updates (see
+[the identifier move](#moving-to-comtinkertankerclassroomwidgets)).
 
 QR Code can optionally shorten a link before encoding it. If shortening fails or
 takes more than 15 seconds, it displays the original URL's QR code so the lesson
@@ -85,7 +86,7 @@ Current updaters prefer `-mac.zip` and accept the move from `sg.tk.classroomwidg
 
 Stop attaching `-macos.zip` only after deciding to stop supporting installs older than the first release with this change. Those Macs then fail to update and open the release page, where installing the DMG moves them. Say so in the release notes.
 
-On its first launch as `com.tinkertanker.ClassroomWidgets`, the app copies the `sg.tk.classroomwidgets` preferences (settings, shortcuts and widget window positions) and its WebKit storage in `~/Library/WebKit/sg.tk.classroomwidgets`, which holds the widgets and their contents. It keeps anything the new identifier already has and runs once. The login item and privacy permissions belong to the old identifier and are not copied, so teachers may need to turn on launch at login again, and macOS asks again for camera and screen recording access.
+On its first launch as `com.tinkertanker.ClassroomWidgets`, the app copies the `sg.tk.classroomwidgets` preferences (settings, shortcuts and widget window positions) and its WebKit storage in `~/Library/WebKit/sg.tk.classroomwidgets`, which holds the widgets and their contents. It keeps anything the new identifier already has and runs once. If the widget copy fails, for example on a full disk, that launch uses a temporary store and the copy is retried at the next launch. The login item and privacy permissions belong to the old identifier and are not copied, so teachers may need to turn on launch at login again, and macOS asks again for camera and screen recording access.
 
 Before publishing the first release with this change, smoke-test the update paths from its archives: a v0.15.9 install must reach the new version on `sg.tk.classroomwidgets`, and an install of that build and a `com.tinkertanker.ClassroomWidgets` install must reach a later version on `com.tinkertanker.ClassroomWidgets` with their widgets intact.
 
@@ -242,15 +243,17 @@ The full cross-platform process is in [Releasing](./RELEASING.md). The macOS-spe
 
 1. Once the `v<version>` tag is pushed and the Release workflow has created the GitHub release, check out that exact tag on an authorized Mac.
 2. Build and validate the signed, notarized DMG (sections above).
-3. Upload the DMG and update ZIP and add their SHA-256 values to the release description:
+3. Upload the DMG and both update ZIPs and add their SHA-256 values to the release description:
 
    ```bash
    VERSION="$(node -p "require('./version.json').version")"
    pnpm macos:dmg --distribution --notarise
    gh release upload "v${VERSION}" \
      "dist/ClassroomWidgets-v${VERSION}-macos.dmg" \
+     "dist/ClassroomWidgets-v${VERSION}-mac.zip" \
      "dist/ClassroomWidgets-v${VERSION}-macos.zip"
    shasum -a 256 "dist/ClassroomWidgets-v${VERSION}-macos.dmg" \
+     "dist/ClassroomWidgets-v${VERSION}-mac.zip" \
      "dist/ClassroomWidgets-v${VERSION}-macos.zip"
    ```
 
