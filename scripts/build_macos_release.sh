@@ -15,9 +15,15 @@ fi
 APP_NAME="Classroom Widgets"
 APP_BUNDLE_NAME="Classroom Widgets Dashboard"
 PRODUCT_NAME="ClassroomWidgets"
-BUNDLE_ID="sg.tk.classroomwidgets"
+BUNDLE_ID="com.tinkertanker.ClassroomWidgets"
+# Updaters up to v0.15.9 only install an archive with their own identifier, so
+# each release also ships the same app built as the old identifier. See
+# docs/MACOS_DISTRIBUTION.md, "Moving to com.tinkertanker.ClassroomWidgets".
+LEGACY_BUNDLE_ID="sg.tk.classroomwidgets"
 MACOS_DIR="${ROOT_DIR}/packages/macos-dashboard"
 APP_BUNDLE="${ROOT_DIR}/dist/${APP_BUNDLE_NAME}.app"
+LEGACY_APP_DIR="${ROOT_DIR}/dist/macos-legacy-identifier"
+LEGACY_APP_BUNDLE="${LEGACY_APP_DIR}/${APP_BUNDLE_NAME}.app"
 INSTALL_APP_BUNDLE="/Applications/${APP_BUNDLE_NAME}.app"
 APP_CONTENTS="${APP_BUNDLE}/Contents"
 APP_MACOS="${APP_CONTENTS}/MacOS"
@@ -29,7 +35,8 @@ APP_ICON_PATH="${MACOS_DIR}/Sources/ClassroomWidgetsDashboard/Resources/AppIcon.
 VERSION="$(node -p "require('./version.json').version")"
 BUILD_NUMBER="${BUILD_NUMBER:-$(date +%Y%m%d%H%M)}"
 DMG_PATH="${DMG_PATH:-}"
-ZIP_PATH="${ZIP_PATH:-${ROOT_DIR}/dist/${PRODUCT_NAME}-v${VERSION}-macos.zip}"
+ZIP_PATH="${ZIP_PATH:-${ROOT_DIR}/dist/${PRODUCT_NAME}-v${VERSION}-mac.zip}"
+LEGACY_ZIP_PATH="${LEGACY_ZIP_PATH:-${ROOT_DIR}/dist/${PRODUCT_NAME}-v${VERSION}-macos.zip}"
 SIGNING_IDENTITY="${APPLE_SIGNING_IDENTITY:-}"
 DEVELOPMENT_TEAM="${APPLE_TEAM_ID:-}"
 API_KEY_PATH="${APPLE_API_KEY_PATH:-}"
@@ -187,6 +194,8 @@ if [ "${BUILD_ONLY}" = "false" ]; then
   trash_path "${STAGING_DIR}"
   trash_path "${DMG_PATH}"
   trash_path "${ZIP_PATH}"
+  trash_path "${LEGACY_ZIP_PATH}"
+  trash_path "${LEGACY_APP_DIR}"
 fi
 
 echo "Building teacher web assets"
@@ -262,15 +271,20 @@ if [ "${BUILD_ONLY}" = "true" ]; then
   exit 0
 fi
 
-if [ "${USE_DISTRIBUTION_SIGNING}" = "true" ]; then
-  echo "Signing app with ${SIGNING_IDENTITY}"
-  codesign --force --options runtime --timestamp --entitlements "${ENTITLEMENTS_PATH}" --sign "${SIGNING_IDENTITY}" "${APP_BUNDLE}"
-  codesign --verify --deep --strict --verbose=2 "${APP_BUNDLE}"
-else
-  echo "Applying ad hoc app signature for local packaging"
-  codesign --force --deep --sign - "${APP_BUNDLE}"
-  codesign --verify --deep --strict --verbose=2 "${APP_BUNDLE}"
-fi
+mkdir -p "${LEGACY_APP_DIR}"
+cp -R "${APP_BUNDLE}" "${LEGACY_APP_BUNDLE}"
+plutil -replace CFBundleIdentifier -string "${LEGACY_BUNDLE_ID}" "${LEGACY_APP_BUNDLE}/Contents/Info.plist"
+
+for bundle in "${APP_BUNDLE}" "${LEGACY_APP_BUNDLE}"; do
+  if [ "${USE_DISTRIBUTION_SIGNING}" = "true" ]; then
+    echo "Signing ${bundle} with ${SIGNING_IDENTITY}"
+    codesign --force --options runtime --timestamp --entitlements "${ENTITLEMENTS_PATH}" --sign "${SIGNING_IDENTITY}" "${bundle}"
+  else
+    echo "Applying ad hoc signature to ${bundle} for local packaging"
+    codesign --force --deep --sign - "${bundle}"
+  fi
+  codesign --verify --deep --strict --verbose=2 "${bundle}"
+done
 
 echo "Installing app to ${INSTALL_APP_BUNDLE}"
 trash_path "${INSTALL_APP_BUNDLE}"
@@ -315,9 +329,9 @@ if [ "${USE_DISTRIBUTION_SIGNING}" = "true" ]; then
   codesign --verify --strict --verbose=2 "${DMG_PATH}"
 fi
 
-if [ "${USE_NOTARISATION}" = "true" ]; then
-  NOTARY_CMD=(
-    xcrun notarytool submit "${DMG_PATH}"
+notarise() {
+  local NOTARY_CMD=(
+    xcrun notarytool submit "$1"
     --key "${API_KEY_PATH}"
     --key-id "${API_KEY_ID}"
     --wait
@@ -327,20 +341,37 @@ if [ "${USE_NOTARISATION}" = "true" ]; then
     NOTARY_CMD+=(--issuer "${API_ISSUER_ID}")
   fi
 
-  echo "Submitting DMG for notarisation"
   "${NOTARY_CMD[@]}"
+}
+
+if [ "${USE_NOTARISATION}" = "true" ]; then
+  echo "Submitting DMG for notarisation"
+  notarise "${DMG_PATH}"
   xcrun stapler staple "${DMG_PATH}"
   xcrun stapler validate "${DMG_PATH}"
   xcrun stapler staple "${APP_BUNDLE}"
+
+  # The old-identifier copy has its own signature, so it needs its own ticket.
+  echo "Submitting ${LEGACY_BUNDLE_ID} app for notarisation"
+  LEGACY_NOTARY_ZIP="${LEGACY_APP_DIR}/notarise.zip"
+  ditto -c -k --sequesterRsrc --keepParent "${LEGACY_APP_BUNDLE}" "${LEGACY_NOTARY_ZIP}"
+  notarise "${LEGACY_NOTARY_ZIP}"
+  rm -f "${LEGACY_NOTARY_ZIP}"
+  xcrun stapler staple "${LEGACY_APP_BUNDLE}"
+  xcrun stapler validate "${LEGACY_APP_BUNDLE}"
 fi
 
 echo "Creating update archive at ${ZIP_PATH}"
 ditto -c -k --sequesterRsrc --keepParent "${APP_BUNDLE}" "${ZIP_PATH}"
+echo "Creating ${LEGACY_BUNDLE_ID} update archive at ${LEGACY_ZIP_PATH}"
+ditto -c -k --sequesterRsrc --keepParent "${LEGACY_APP_BUNDLE}" "${LEGACY_ZIP_PATH}"
 
 trash_path "${STAGING_DIR}"
+trash_path "${LEGACY_APP_DIR}"
 
 echo "Built:"
 echo "  - ${APP_BUNDLE}"
 echo "  - ${INSTALL_APP_BUNDLE}"
 echo "  - ${DMG_PATH}"
 echo "  - ${ZIP_PATH}"
+echo "  - ${LEGACY_ZIP_PATH}"

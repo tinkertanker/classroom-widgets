@@ -108,6 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         PerfProbe.mark("app.willFinishLaunching")
         // The host page's first load waits about a second for WebKit's helper
         // processes, so start it before AppKit finishes launching.
+        LegacyIdentityMigration.run()
         DashboardDefaults.register()
         controller = WidgetHostController()
     }

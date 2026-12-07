@@ -72,23 +72,22 @@ Short.io configuration and does not expose the provider picker or QR shortening.
 
 ## App identity and upgrades
 
-Finder and macOS display the app as `Classroom Widgets`. The on-disk bundle filename remains `Classroom Widgets Dashboard.app` for upgrade-path compatibility, and the canonical bundle identifier is `sg.tk.classroomwidgets`.
+Finder and macOS display the app as `Classroom Widgets`. The on-disk bundle filename remains `Classroom Widgets Dashboard.app` for upgrade-path compatibility. The bundle identifier is `com.tinkertanker.ClassroomWidgets`, which the iOS app also uses; releases up to v0.15.9 used `sg.tk.classroomwidgets`.
 
 ### Moving to `com.tinkertanker.ClassroomWidgets`
 
-The identifier is moving to `com.tinkertanker.ClassroomWidgets`, which the iOS app also uses. Every updater asks GitHub only for the latest release, and updaters up to v0.15.9 install only a `-macos.zip` with exactly their own identifier. A Mac that never installs an intermediate "bridge" release would therefore reject the new build. The rollout does not depend on Macs installing the bridge:
+Every updater asks GitHub only for the latest release, and updaters up to v0.15.9 install only a `-macos.zip` with exactly their own identifier. So `pnpm macos:dmg` builds the app twice over and every release attaches three macOS assets:
 
-1. **Bridge release** (still `sg.tk.classroomwidgets`). Its updater accepts a replacement built as `com.tinkertanker.ClassroomWidgets` when the installed app is `sg.tk.classroomwidgets`, and refuses every other change of identifier, including the move back. It prefers a `ClassroomWidgets-v<version>-mac.zip` asset over `-macos.zip` when a release has both.
-2. **Switch release and every release after it** attach two update archives:
-   - `ClassroomWidgets-v<version>-mac.zip`: the app built as `com.tinkertanker.ClassroomWidgets`. Bridge and later updaters install this.
-   - `ClassroomWidgets-v<version>-macos.zip`: the same version built as `sg.tk.classroomwidgets`. Older updaters install this, and it contains the bridge updater, so that Mac moves to the new identifier at the next release.
+- `ClassroomWidgets-v<version>-macos.dmg` and `ClassroomWidgets-v<version>-mac.zip`: the app as `com.tinkertanker.ClassroomWidgets`.
+- `ClassroomWidgets-v<version>-macos.zip`: the same app with its identifier set to `sg.tk.classroomwidgets`, signed and notarised on its own.
 
-   The DMG is built as `com.tinkertanker.ClassroomWidgets`.
-3. **Ending the transition.** Stop attaching the `-macos.zip` archive only after a decision to stop supporting installs older than the bridge. Those Macs then fail to update and open the release page, where installing the DMG moves them manually. Keep a note in the release notes saying so.
+Current updaters prefer `-mac.zip` and accept the move from `sg.tk.classroomwidgets` to `com.tinkertanker.ClassroomWidgets`, but refuse every other change of identifier, including the move back. An install on the new identifier only looks at `-mac.zip`. A Mac on v0.15.9 or earlier therefore installs the old-identifier `-macos.zip` from the first release with this change, and moves to the new identifier at the release after it. No separate bridge release is needed. A Mac that installs the DMG moves straight away.
 
-macOS stores preferences, the login item and privacy permissions under the bundle identifier. Unless the switch release copies preferences from the `sg.tk.classroomwidgets` domain, teachers set them up again after the move.
+Stop attaching `-macos.zip` only after deciding to stop supporting installs older than the first release with this change. Those Macs then fail to update and open the release page, where installing the DMG moves them. Say so in the release notes.
 
-Before publishing the switch release, smoke-test three update paths from the published archives: a v0.15.9 install, a bridge install, and a `com.tinkertanker.ClassroomWidgets` install. Each must reach the new version, and the bridge and new-identifier installs must end on `com.tinkertanker.ClassroomWidgets`.
+On its first launch as `com.tinkertanker.ClassroomWidgets`, the app copies the `sg.tk.classroomwidgets` preferences (settings, shortcuts and widget window positions) and its WebKit storage in `~/Library/WebKit/sg.tk.classroomwidgets`, which holds the widgets and their contents. It keeps anything the new identifier already has and runs once. The login item and privacy permissions belong to the old identifier and are not copied, so teachers may need to turn on launch at login again, and macOS asks again for camera and screen recording access.
+
+Before publishing the first release with this change, smoke-test the update paths from its archives: a v0.15.9 install must reach the new version on `sg.tk.classroomwidgets`, and an install of that build and a `com.tinkertanker.ClassroomWidgets` install must reach a later version on `com.tinkertanker.ClassroomWidgets` with their widgets intact.
 
 Releases before 0.10.15 used `com.classroomwidgets.dashboard`. Preferences, login-item registration, and macOS permissions from those releases do not carry over automatically, so macOS may ask users to configure them again.
 
