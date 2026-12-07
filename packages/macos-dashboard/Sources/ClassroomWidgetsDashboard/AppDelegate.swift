@@ -1,6 +1,7 @@
 import AppKit
 import Carbon
 import SwiftUI
+import WebKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -11,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var initialActivationPending = false
     private var terminationPending = false
     private var terminationApproved = false
+    private var widgetStoreReady = true
     var singleActionHotKeys: [ShortcutBindingState.Owner: (shortcut: DashboardShortcut, hotKey: AnyObject)] = [:]
     var widgetHotKeys: [ShortcutBindingState.Owner: (shortcut: DashboardShortcut, hotKey: AnyObject)] = [:]
     var widgetShortcutStatuses: [ShortcutBindingState.Owner: String] = [:]
@@ -108,8 +110,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         PerfProbe.mark("app.willFinishLaunching")
         // The host page's first load waits about a second for WebKit's helper
         // processes, so start it before AppKit finishes launching.
+        // If the old widgets could not be copied, this launch keeps its
+        // widgets in memory so the next launch can retry the copy.
+        widgetStoreReady = LegacyIdentityMigration.run()
         DashboardDefaults.register()
-        controller = WidgetHostController()
+        let widgetStore: WKWebsiteDataStore = widgetStoreReady ? .default() : .nonPersistent()
+        controller = WidgetHostController(websiteDataStore: widgetStore)
+        launcherWindowCoordinator.websiteDataStore = widgetStore
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -154,6 +161,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try? await Task.sleep(for: .seconds(10))
             await self?.updates.check()
         }
+        if !widgetStoreReady {
+            DispatchQueue.main.async { [weak self] in self?.warnWidgetsNotSaved() }
+        }
+    }
+
+    /// Shown when the widgets from `sg.tk.classroomwidgets` could not be
+    /// copied, so this launch keeps widgets only until the app quits.
+    private func warnWidgetsNotSaved() {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "Your widgets couldn't be brought over yet"
+        alert.informativeText = "Classroom Widgets couldn't copy your widgets from the previous version, so anything you change now won't be saved. Your widgets are still on this Mac. Check that your disk has free space, then quit and reopen Classroom Widgets to try again."
+        alert.addButton(withTitle: "Quit")
+        alert.addButton(withTitle: "Continue Without Saving")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        // Quit from the run loop, not this main-queue job: the deferred
+        // termination reply cannot arrive while it runs (see PerfScenario.quit).
+        NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0)
     }
 
     nonisolated static func shouldOpenLauncherOnInitialActivation(arguments: [String], launchedAsLoginItem: Bool) -> Bool {

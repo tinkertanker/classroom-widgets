@@ -141,6 +141,7 @@ jobs:
           name: macos
           path: |
             dist/ClassroomWidgets-v*-macos.dmg
+            dist/ClassroomWidgets-v*-mac.zip
             dist/ClassroomWidgets-v*-macos.zip
 
   release:
@@ -162,7 +163,8 @@ jobs:
           cd assets
           ls -l
           dmg="ClassroomWidgets-v$VERSION-macos.dmg"
-          mac_zip="ClassroomWidgets-v$VERSION-macos.zip"
+          mac_zip="ClassroomWidgets-v$VERSION-mac.zip"
+          legacy_mac_zip="ClassroomWidgets-v$VERSION-macos.zip"
           setup="ClassroomWidgets-v$VERSION-windows-x64-setup.exe"
           zip="ClassroomWidgets-v$VERSION-windows-x64.zip"
           appimage="ClassroomWidgets-v$VERSION-linux-x86_64.AppImage"
@@ -171,10 +173,10 @@ jobs:
 
           if [[ -f "$dmg" ]]; then
             mac_line="- **\`$dmg\`** — open and drag *Classroom Widgets Dashboard* to Applications. Signed and notarised."
-            mac_update_line="- **\`$mac_zip\`** — automatic-update payload for existing installations."
+            mac_update_line="- **\`$mac_zip\`** and **\`$legacy_mac_zip\`** — automatic-update payloads for existing installations."
           else
             mac_line="- **\`$dmg\`** — open and drag *Classroom Widgets Dashboard* to Applications. (Uploaded separately from a signed build; if it is not attached yet, it is on its way.)"
-            mac_update_line="- **\`$mac_zip\`** — automatic-update payload. Uploaded with the separately signed macOS build."
+            mac_update_line="- **\`$mac_zip\`** and **\`$legacy_mac_zip\`** — automatic-update payloads. Uploaded with the separately signed macOS build."
           fi
 
           {
@@ -210,7 +212,7 @@ jobs:
           ## Download verification
 
           EOF
-            for f in "$dmg" "$mac_zip" "$setup" "$zip" "$appimage" "$deb"; do
+            for f in "$dmg" "$mac_zip" "$legacy_mac_zip" "$setup" "$zip" "$appimage" "$deb"; do
               if [[ -f "$f" ]]; then
                 echo "SHA-256 (\`$f\`): \`$(sha256sum "$f" | cut -d' ' -f1)\`"
               fi

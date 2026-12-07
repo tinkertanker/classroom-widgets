@@ -12,6 +12,9 @@ final class LauncherWindowCoordinator: NSObject, WKNavigationDelegate, WKUIDeleg
     /// screen; the page is reloaded when the window next becomes visible.
     private var reloadWhenVisible = false
     private var recentTerminations: [TimeInterval] = []
+    /// The widget host's store, so the launcher never creates the persistent
+    /// one on a launch where the widget store migration failed.
+    var websiteDataStore: WKWebsiteDataStore = .default()
 
     init(onAddWidget: @escaping (Int) -> Void, onOpenDisplayPreview: @escaping () -> Void) {
         self.onAddWidget = onAddWidget
@@ -57,6 +60,7 @@ final class LauncherWindowCoordinator: NSObject, WKNavigationDelegate, WKUIDeleg
         let appVersionJSON = (try? JSONEncoder().encode(appVersion))
             .flatMap { String(data: $0, encoding: .utf8) } ?? "\"unknown\""
         let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = websiteDataStore
         configuration.setURLSchemeHandler(DashboardWebKitShared.schemeHandler, forURLScheme: dashboardURLScheme)
         configuration.userContentController.addUserScript(WKUserScript(
             source: DesktopHostScripts.macosFlag + DesktopHostScripts.macosVersion(version: appVersionJSON),
