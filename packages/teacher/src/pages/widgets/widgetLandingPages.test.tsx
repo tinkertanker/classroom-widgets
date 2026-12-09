@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { WidgetLandingPageRoute, widgetLandingPages } from './widgetLandingPages';
 
-const CONFIGS = Object.entries(widgetLandingPages).map(([key, config]) => ({ key, config }));
+const CONFIGS = Object.entries(widgetLandingPages).map(([slug, config]) => ({ slug, config }));
 
 const renderSlug = (slug: string) =>
   render(
@@ -20,21 +20,23 @@ const renderSlug = (slug: string) =>
   );
 
 describe('widget landing pages', () => {
-  it('assigns a unique slug to every configured page', () => {
-    expect(new Set(CONFIGS.map((entry) => entry.config.slug)).size).toBe(CONFIGS.length);
-  });
-
   it('renders nothing for an unknown slug', () => {
     const { container } = renderSlug('does-not-exist');
     expect(container.innerHTML).toBe('');
     cleanup();
   });
 
-  describe.each(CONFIGS)('$key', ({ config }) => {
-    it('publishes its own canonical URL and page title', async () => {
-      renderSlug(config.slug);
+  it('renders nothing for inherited Object prototype keys', () => {
+    const { container } = renderSlug('toString');
+    expect(container.innerHTML).toBe('');
+    cleanup();
+  });
 
-      const canonicalUrl = `https://widgets.tk.sg/widgets/${config.slug}`;
+  describe.each(CONFIGS)('$slug', ({ slug, config }) => {
+    it('publishes its own canonical URL and page title', async () => {
+      renderSlug(slug);
+
+      const canonicalUrl = `https://widgets.tk.sg/widgets/${slug}`;
       // react-helmet-async applies its head mutations on the next animation frame.
       await waitFor(() => expect(document.title).toBe(config.meta.title));
       expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(canonicalUrl);

@@ -101,8 +101,6 @@ export interface WidgetLandingCard {
 }
 
 export interface WidgetLandingPageConfig {
-  /** Path segment after `/widgets/`; drives both `og:url` and the canonical link. */
-  slug: string;
   meta: {
     title: string;
     description: string;
@@ -134,12 +132,12 @@ export interface WidgetLandingPageConfig {
   };
 }
 
-export const WidgetLandingPage: React.FC<{ config: WidgetLandingPageConfig }> = ({ config }) => {
+export const WidgetLandingPage: React.FC<{ slug: string; config: WidgetLandingPageConfig }> = ({ slug, config }) => {
   const accent = ACCENT_CLASS_NAMES[config.accent];
   const cardAccent = ACCENT_CLASS_NAMES[config.cards.accent];
   const HeroIcon = config.heroIcon;
   const CardsHeadingIcon = config.cards.headingIcon;
-  const canonicalUrl = `https://widgets.tk.sg/widgets/${config.slug}`;
+  const canonicalUrl = `https://widgets.tk.sg/widgets/${slug}`;
 
   return (
     <PageLayout>
@@ -227,7 +225,6 @@ export const WidgetLandingPage: React.FC<{ config: WidgetLandingPageConfig }> = 
 
 export const widgetLandingPages = {
   feedback: {
-    slug: 'feedback',
     meta: {
       title: 'Real-Time Student Feedback Widget — Gauge Difficulty Live | Classroom Widgets',
       description: 'See instantly if your class is keeping up. Students slide a difficulty gauge from Too Easy to Too Hard, and you see the live distribution. Free, no login.',
@@ -273,7 +270,6 @@ export const widgetLandingPages = {
   },
 
   handout: {
-    slug: 'handout',
     meta: {
       title: 'Digital Handout Widget — Share Links & Text with Students | Classroom Widgets',
       description: 'Push links, URLs, and text directly to students\' devices in real-time. No email, no typing long URLs. Free classroom handout tool, no login required.',
@@ -319,7 +315,6 @@ export const widgetLandingPages = {
   },
 
   list: {
-    slug: 'list',
     meta: {
       title: 'Classroom Task List Widget — Visual To-Do for Teachers | Classroom Widgets',
       description: 'A visual task list for your classroom. Add items, check them off as students complete them, and celebrate finishing with confetti. Free, no login required.',
@@ -362,7 +357,6 @@ export const widgetLandingPages = {
   },
 
   poll: {
-    slug: 'poll',
     meta: {
       title: 'Live Poll Widget for Classrooms — Classroom Widgets',
       description: 'Create instant classroom polls and see results in real-time as students vote from any device. Free, no login required. Works with any browser.',
@@ -407,8 +401,7 @@ export const widgetLandingPages = {
     },
   },
 
-  qrCode: {
-    slug: 'qr-code',
+  'qr-code': {
     meta: {
       title: 'QR Code Widget for Classrooms — Share Links Instantly | Classroom Widgets',
       description: 'Generate a QR code for any URL and display it on your classroom screen. Students scan and go — no typing, no typos. Free classroom QR code tool.',
@@ -452,7 +445,6 @@ export const widgetLandingPages = {
   },
 
   questions: {
-    slug: 'questions',
     meta: {
       title: 'Questions & Comments Widget — Anonymous Student Q&A for Class | Classroom Widgets',
       description: 'Let students submit questions or comments during class without classmates seeing who asked. Mark answered, delete, or clear all in real-time. Free classroom Q&A tool, no login required.',
@@ -498,7 +490,6 @@ export const widgetLandingPages = {
   },
 
   randomiser: {
-    slug: 'randomiser',
     meta: {
       title: 'Random Picker for Classrooms — Student Name Randomiser | Classroom Widgets',
       description: 'Fairly pick a student, team, or item at random with a satisfying animated spin. Add your list, click spin, and let fate decide. Free classroom randomiser tool.',
@@ -542,8 +533,7 @@ export const widgetLandingPages = {
     },
   },
 
-  soundEffects: {
-    slug: 'sound-effects',
+  'sound-effects': {
     meta: {
       title: 'Sound Effects Widget for Classrooms — Audio Cues for Teachers | Classroom Widgets',
       description: 'A grid of sound effect buttons for your classroom. Celebrate achievements, signal transitions, or just keep the energy up. Free classroom audio tool.',
@@ -584,8 +574,7 @@ export const widgetLandingPages = {
     },
   },
 
-  taskCue: {
-    slug: 'task-cue',
+  'task-cue': {
     meta: {
       title: 'Task Cue Widget — Visual Work Mode Indicator for Classrooms | Classroom Widgets',
       description: 'Show students what mode they should be in — silent work, pair discussion, group work, or free time — with a large visual indicator on your classroom screen. Free.',
@@ -627,8 +616,7 @@ export const widgetLandingPages = {
     },
   },
 
-  textBanner: {
-    slug: 'text-banner',
+  'text-banner': {
     meta: {
       title: 'Text Banner Widget — Big Screen Text for Classrooms | Classroom Widgets',
       description: 'Display large, readable text on your classroom screen. Announcements, instructions, shoutouts — anything you want the whole room to see at a glance. Free.',
@@ -672,7 +660,6 @@ export const widgetLandingPages = {
   },
 
   timer: {
-    slug: 'timer',
     meta: {
       title: 'Classroom Timer Widget — Countdown Timer for Teachers | Classroom Widgets',
       description: 'A visual countdown timer for your classroom. Quick-add controls, target clock time, sound alerts, and state that survives page reloads. Free, no login.',
@@ -715,8 +702,7 @@ export const widgetLandingPages = {
     },
   },
 
-  trafficLight: {
-    slug: 'traffic-light',
+  'traffic-light': {
     meta: {
       title: 'Traffic Light Widget for Classrooms — Red Amber Green Status | Classroom Widgets',
       description: 'A simple red, amber, green traffic light for your classroom screen. Signal go, slow down, or stop at a glance — no words needed. Free, no login required.',
@@ -757,12 +743,13 @@ export const widgetLandingPages = {
   },
 } satisfies Record<string, WidgetLandingPageConfig>;
 
-const widgetLandingPagesBySlug = new Map<string, WidgetLandingPageConfig>(
-  Object.values(widgetLandingPages).map((config) => [config.slug, config])
-);
+export type WidgetLandingSlug = keyof typeof widgetLandingPages;
+
+const isWidgetLandingSlug = (slug: string): slug is WidgetLandingSlug =>
+  Object.prototype.hasOwnProperty.call(widgetLandingPages, slug);
 
 export const WidgetLandingPageRoute: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const config = slug ? widgetLandingPagesBySlug.get(slug) : undefined;
-  return config ? <WidgetLandingPage config={config} /> : null;
+  if (!slug || !isWidgetLandingSlug(slug)) return null;
+  return <WidgetLandingPage slug={slug} config={widgetLandingPages[slug]} />;
 };
