@@ -1,4 +1,4 @@
-const { LIMITS } = require('../config/constants');
+const { EVENTS, LIMITS } = require('../config/constants');
 const { logger } = require('../utils/logger');
 const {
   createWindowCounter,
@@ -44,37 +44,37 @@ const EVENT_RATE_LIMITS = {
   // Session creation / host reclaim - 30 per minute per IP. Legitimate hosts
   // create one session (plus the odd reconnect); this stops a single client
   // from filling MAX_SESSIONS with orphan sessions.
-  'session:create': { windowMs: 60_000, max: 30, scope: 'ip' },
+  [EVENTS.SESSION.CREATE]: { windowMs: 60_000, max: 30, scope: 'ip' },
 
   // Session join - 10 per 10 seconds per connection (slows code guessing)
-  'session:join': { windowMs: 10_000, max: 10 },
+  [EVENTS.SESSION.JOIN]: { windowMs: 10_000, max: 10 },
 
   // Failed joins (unknown code) - 60 per minute per IP, so reconnecting does
   // not reset the guessing budget. Successful joins never consume it.
   [JOIN_MISS_EVENT]: { windowMs: 60_000, max: 60, scope: 'ip' },
 
   // Poll voting - 2 requests per second (prevent rapid vote changes)
-  'session:poll:vote': { windowMs: 1000, max: 2 },
+  [EVENTS.POLL.VOTE]: { windowMs: 1000, max: 2 },
 
   // Link submissions - 3 requests per 5 seconds
-  'session:linkShare:submit': { windowMs: 5000, max: 3 },
+  [EVENTS.LINK_SHARE.SUBMIT]: { windowMs: 5000, max: 3 },
 
   // RT Feedback - 5 requests per 500ms (allow smooth slider updates)
-  'session:rtfeedback:submit': { windowMs: 500, max: 5 },
+  [EVENTS.RT_FEEDBACK.SUBMIT]: { windowMs: 500, max: 5 },
 
   // Question submissions - 2 requests per 3 seconds
-  'session:questions:submit': { windowMs: 3000, max: 2 },
+  [EVENTS.QUESTIONS.SUBMIT]: { windowMs: 3000, max: 2 },
 
   // Activity answers - 3 per 2 seconds (each submit evaluates the payload)
-  'session:activity:submit': { windowMs: 2000, max: 3 },
+  [EVENTS.ACTIVITY.SUBMIT]: { windowMs: 2000, max: 3 },
 
   // Activity retry - 2 per 2 seconds
-  'session:activity:retry': { windowMs: 2000, max: 2 },
+  [EVENTS.ACTIVITY.RETRY]: { windowMs: 2000, max: 2 },
 
   // Teacher app usage events (app open, widget added) - 300 per minute per IP,
   // so reconnecting cannot reset the budget and pad counts. The budget is
   // shared by every teacher behind one school network address.
-  'usage:track': { windowMs: 60_000, max: 300, scope: 'ip' }
+  [EVENTS.USAGE.TRACK]: { windowMs: 60_000, max: 300, scope: 'ip' }
 };
 
 /**

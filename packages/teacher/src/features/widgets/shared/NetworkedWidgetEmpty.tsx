@@ -34,6 +34,7 @@ export const NetworkedWidgetEmpty: React.FC<NetworkedWidgetEmptyProps> = ({
           {description}
         </p>
         <button
+          type="button"
           onClick={onStart}
           disabled={disabled}
           className={`${buttons.primary} px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed`}

@@ -83,6 +83,7 @@ export const WorkspaceSwitcher: React.FC = () => {
     <div ref={dropdownRef} className="relative">
       {/* Trigger button */}
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={clsx(
           hudContainer.base,
@@ -135,6 +136,7 @@ export const WorkspaceSwitcher: React.FC = () => {
 
           {/* Create new workspace button */}
           <button
+            type="button"
             onClick={handleCreate}
             className={clsx(
               menuItem.base,

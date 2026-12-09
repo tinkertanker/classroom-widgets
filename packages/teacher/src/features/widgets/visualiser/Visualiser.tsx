@@ -222,6 +222,7 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
               {error}
             </p>
             <button
+              type="button"
               onClick={(_e) => {
                 retryPermission();
               }}
@@ -248,6 +249,7 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
           <div className="absolute top-2 right-2 flex gap-2">
             {/* Flip/Mirror button */}
             <button
+              type="button"
               onClick={() => setIsMirrored(!isMirrored)}
               className="p-2 bg-warm-gray-800/80 hover:bg-warm-gray-800/90 text-white rounded-lg transition-colors duration-200"
               title={isMirrored ? "Show normal view" : "Show mirrored view"}
@@ -261,6 +263,7 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
             {devices.length > 1 && (
               <div className="relative">
                 <button
+                  type="button"
                   onClick={(_e) => {
                     setShowDeviceMenu(!showDeviceMenu);
                   }}
@@ -278,6 +281,7 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
                   <div className="absolute top-12 right-0 bg-white dark:bg-warm-gray-800 border border-warm-gray-200 dark:border-warm-gray-700 rounded-lg shadow-lg py-2 min-w-[200px] z-10">
                     {devices.map(device => (
                       <button
+                        type="button"
                         key={device.deviceId}
                         onClick={(_e) => {
                           handleDeviceChange(device.deviceId);

@@ -98,20 +98,21 @@ try {
   await expectAggregate(4, [0, 0, 0, 0, 0, 0, 0, 0, 3], 3);
   step('PASS reconnected teacher receives replacement score without increasing participant count');
 
-  await teacher.getByText('RT Feedback ·', { exact: true }).hover();
+  const feedbackSurface = teacher.locator('.widget-surface', { hasText: 'RT Feedback ·' });
+  await feedbackSurface.hover();
   await teacher.getByTitle('Clear all').click();
   await expectAggregate(5, [0, 0, 0, 0, 0, 0, 0, 0, 0], 0);
   await submit(students[1], 1);
   await expectAggregate(6, [1, 0, 0, 0, 0, 0, 0, 0, 0], 1);
   step('PASS clear and subsequent submission reach the teacher');
 
-  await teacher.getByText('RT Feedback ·', { exact: true }).hover();
+  await feedbackSurface.hover();
   await teacher.getByTitle('Pause feedback').click();
   for (const { page } of students) {
     await page.getByRole('heading', { name: 'Feedback Paused' }).waitFor();
     assert.equal(await page.getByRole('slider').count(), 0);
   }
-  await teacher.getByText('RT Feedback ·', { exact: true }).hover();
+  await feedbackSurface.hover();
   await teacher.getByTitle('Start feedback').click();
   for (const { page } of students) await page.getByRole('slider').waitFor();
   await submit(students[0], 1);

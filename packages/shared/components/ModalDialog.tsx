@@ -57,6 +57,7 @@ const ModalDialog: React.FC<ModalDialogProps> = ({
             {title}
           </h2>
           <button
+            type="button"
             onClick={onClose}
             className="text-warm-gray-500 hover:text-warm-gray-700 dark:text-warm-gray-400 dark:hover:text-warm-gray-200 text-2xl leading-none"
             aria-label="Close dialog"

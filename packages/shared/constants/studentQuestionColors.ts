@@ -1,6 +1,16 @@
+import type { TailwindColorClass } from './questionColors';
+
 // Student question-card colors, one family per option index.
 // Values are complete literal Tailwind class strings (same contract as
 // studentPollColors.ts) so Tailwind's content scanner can extract them.
+export interface StudentQuestionColorToken {
+  readonly bg: TailwindColorClass<'bg'>;
+  readonly border: TailwindColorClass<'border'>;
+  readonly text: TailwindColorClass<'text'>;
+  readonly answeredBg: TailwindColorClass<'bg'>;
+  readonly answeredText: TailwindColorClass<'text'>;
+}
+
 export const studentQuestionColors = [
   {
     // Option A
@@ -42,7 +52,7 @@ export const studentQuestionColors = [
     answeredBg: 'bg-dusty-rose-100 dark:bg-dusty-rose-900/40',
     answeredText: 'text-dusty-rose-600 dark:text-dusty-rose-400'
   }
-];
+] as const satisfies readonly [StudentQuestionColorToken, ...StudentQuestionColorToken[]];
 
 export const getStudentQuestionColor = (index: number) => {
   return studentQuestionColors[index % studentQuestionColors.length];

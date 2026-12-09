@@ -163,6 +163,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ socket, onClose }) => {
             </div>
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={fetchSessions}
                 disabled={isLoading}
                 className="p-2 rounded-md bg-sage-100 dark:bg-sage-900/30 text-sage-700 dark:text-sage-300 hover:bg-sage-200 dark:hover:bg-sage-900/50 transition-colors disabled:opacity-50"
@@ -171,6 +172,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ socket, onClose }) => {
                 <FaArrowsRotate className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
               </button>
               <button
+                type="button"
                 onClick={onClose}
                 className="p-2 rounded-md bg-warm-gray-100 dark:bg-warm-gray-700 text-warm-gray-700 dark:text-warm-gray-300 hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600 transition-colors"
                 title="Close Admin Panel"

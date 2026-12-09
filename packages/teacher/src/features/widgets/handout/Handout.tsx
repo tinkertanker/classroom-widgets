@@ -182,6 +182,7 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
               className="flex-1 px-3 py-2 text-sm border border-warm-gray-300 dark:border-warm-gray-600 rounded-lg bg-white dark:bg-warm-gray-700 text-warm-gray-800 dark:text-warm-gray-200 placeholder-warm-gray-400 dark:placeholder-warm-gray-500 focus:outline-none focus:ring-2 focus:ring-sage-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
             />
             <button
+              type="button"
               onClick={handleAddItem}
               disabled={!session.isReady || !inputValue.trim()}
               className="flex items-center gap-1.5 px-3 py-2 bg-sage-500 hover:bg-sage-600 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -247,6 +248,7 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
 
                     {/* Delete */}
                     <button
+                      type="button"
                       onClick={() => handleDeleteItem(item.id)}
                       disabled={!session.isReady}
                       className="flex-shrink-0 text-warm-gray-400 hover:text-dusty-rose-500 dark:text-warm-gray-500 dark:hover:text-dusty-rose-400 transition-colors p-1"

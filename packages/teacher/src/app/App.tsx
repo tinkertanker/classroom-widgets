@@ -648,6 +648,7 @@ function App() {
                   Press <kbd className="bg-white/20 px-1 rounded">S</kbd> or <kbd className="bg-white/20 px-1 rounded">Esc</kbd> to exit
                 </div>
                 <button
+                  type="button"
                   onClick={() => {
                     updateStickerMode(false);
                   }}

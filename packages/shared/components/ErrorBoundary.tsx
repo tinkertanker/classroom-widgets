@@ -43,6 +43,7 @@ class ErrorBoundary extends Component<Props, State> {
               {this.props.widgetName ? `The ${this.props.widgetName} widget` : 'This widget'} encountered an error
             </p>
             <button
+              type="button"
               onClick={this.resetError}
               className="px-4 py-2 bg-sage-500 hover:bg-sage-600 text-white rounded-md transition-colors duration-200 text-sm"
             >

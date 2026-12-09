@@ -49,6 +49,7 @@ export const PlayPauseButton: React.FC<PlayPauseButtonProps> = ({
 
   return (
     <button
+      type="button"
       onClick={handleClick}
       disabled={disabled}
       className={cn(

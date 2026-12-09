@@ -85,18 +85,10 @@ async function renderApp() {
   const App = React.lazy(() => import('./app/App'));
   const About = React.lazy(() => import('./pages/About'));
   const WidgetsHub = React.lazy(() => import('./pages/WidgetsHub'));
-  const PollPage = React.lazy(() => import('./pages/widgets/PollPage'));
-  const QuestionsPage = React.lazy(() => import('./pages/widgets/QuestionsPage'));
-  const FeedbackPage = React.lazy(() => import('./pages/widgets/FeedbackPage'));
-  const HandoutPage = React.lazy(() => import('./pages/widgets/HandoutPage'));
-  const TimerPage = React.lazy(() => import('./pages/widgets/TimerPage'));
-  const RandomiserPage = React.lazy(() => import('./pages/widgets/RandomiserPage'));
-  const ListPage = React.lazy(() => import('./pages/widgets/ListPage'));
-  const TaskCuePage = React.lazy(() => import('./pages/widgets/TaskCuePage'));
-  const TrafficLightPage = React.lazy(() => import('./pages/widgets/TrafficLightPage'));
-  const TextBannerPage = React.lazy(() => import('./pages/widgets/TextBannerPage'));
-  const QrCodePage = React.lazy(() => import('./pages/widgets/QrCodePage'));
-  const SoundEffectsPage = React.lazy(() => import('./pages/widgets/SoundEffectsPage'));
+  const WidgetLandingPageRoute = React.lazy(async () => {
+    const { WidgetLandingPageRoute: Component } = await import('./pages/widgets/widgetLandingPages');
+    return { default: Component };
+  });
 
   // index.html's data-rh tags are crawler defaults. Re-declare them through Helmet so
   // page-level tags replace them instead of being appended after them.
@@ -115,18 +107,7 @@ async function renderApp() {
               <Route path="/" element={<App />} />
               <Route path="/about" element={<About />} />
               <Route path="/widgets" element={<WidgetsHub />} />
-              <Route path="/widgets/poll" element={<PollPage />} />
-              <Route path="/widgets/questions" element={<QuestionsPage />} />
-              <Route path="/widgets/feedback" element={<FeedbackPage />} />
-              <Route path="/widgets/handout" element={<HandoutPage />} />
-              <Route path="/widgets/timer" element={<TimerPage />} />
-              <Route path="/widgets/randomiser" element={<RandomiserPage />} />
-              <Route path="/widgets/list" element={<ListPage />} />
-              <Route path="/widgets/task-cue" element={<TaskCuePage />} />
-              <Route path="/widgets/traffic-light" element={<TrafficLightPage />} />
-              <Route path="/widgets/text-banner" element={<TextBannerPage />} />
-              <Route path="/widgets/qr-code" element={<QrCodePage />} />
-              <Route path="/widgets/sound-effects" element={<SoundEffectsPage />} />
+              <Route path="/widgets/:slug" element={<WidgetLandingPageRoute />} />
             </Routes>
           </React.Suspense>
         </BrowserRouter>

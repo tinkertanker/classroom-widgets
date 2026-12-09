@@ -110,7 +110,7 @@ try {
     await checkTraffic(student, events, `${name}: reload`, 2, 0, true, hiddenAnswer);
 
     events.length = 0;
-    await teacher.getByText(`${name} ·`, { exact: true }).hover();
+    await teacher.locator('.widget-surface', { hasText: `${name} ·` }).hover();
     await teacher.getByTitle('Pause activity').click();
     await student.getByText(pausedText, { exact: true }).waitFor();
     assert.equal(await student.getByRole('button', { name: 'Check Answers' }).count(), 0);
@@ -125,7 +125,7 @@ try {
     await checkTraffic(student, events, `${name}: paused reload`, 2, 0, false, hiddenAnswer);
 
     events.length = 0;
-    await teacher.getByText(`${name} ·`, { exact: true }).hover();
+    await teacher.locator('.widget-surface', { hasText: `${name} ·` }).hover();
     await teacher.getByTitle('Start activity').click();
     await student.getByRole('button', { name: 'Check Answers' }).waitFor();
     await student.getByText(pausedText, { exact: true }).waitFor({ state: 'hidden' });
@@ -135,7 +135,7 @@ try {
       // A wrong typed answer, then the teacher's reveal shows the real one
       await student.getByPlaceholder('___').fill('7');
       await student.getByRole('button', { name: 'Check Answers' }).click();
-      await teacher.getByText(`${name} ·`, { exact: true }).hover();
+      await teacher.locator('.widget-surface', { hasText: `${name} ·` }).hover();
       await teacher.getByTitle('Show answers').click();
       // Before this fix the student saw the item ID here, because items arrived empty
       const shown = (await student.getByText(/^Correct answer:/).textContent()).trim();

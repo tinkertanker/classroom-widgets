@@ -58,6 +58,7 @@ export function DropZoneBlock({ block }: DropZoneBlockProps) {
       >
         {filled && item ? (
           <button
+            type="button"
             onClick={handleRemoveItem}
             disabled={!isActive || !!results}
             className={`
@@ -109,6 +110,7 @@ export function DropZoneBlock({ block }: DropZoneBlockProps) {
 
       {filled && item ? (
         <button
+          type="button"
           onClick={handleRemoveItem}
           disabled={!isActive || !!results}
           className={`

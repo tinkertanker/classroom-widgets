@@ -11,10 +11,10 @@ export const FloatingWidgets: React.FC = () => {
           <div className="text-center">
             <div className="text-4xl font-bold text-terracotta-600 dark:text-terracotta-400 mb-2">05:00</div>
             <div className="flex justify-center gap-2">
-              <button className="p-2 bg-terracotta-500 text-white rounded-lg shadow-md">
+              <button type="button" className="p-2 bg-terracotta-500 text-white rounded-lg shadow-md">
                 <FaPlay className="w-4 h-4" />
               </button>
-              <button className="p-2 bg-dusty-rose-500 text-white rounded-lg shadow-md">
+              <button type="button" className="p-2 bg-dusty-rose-500 text-white rounded-lg shadow-md">
                 <FaPause className="w-4 h-4" />
               </button>
             </div>

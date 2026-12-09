@@ -54,7 +54,7 @@ vi.mock('../shared/components', () => ({
     disabled?: boolean;
     inactiveLabel?: string;
   }) => (
-    <button onClick={onToggleActive} disabled={disabled}>{inactiveLabel}</button>
+    <button type="button" onClick={onToggleActive} disabled={disabled}>{inactiveLabel}</button>
   ),
   NetworkedWidgetOverlays: () => null,
   NetworkedWidgetStats: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>

@@ -178,6 +178,7 @@ const SoundEffects: React.FC<SoundEffectsProps> = ({ isActive = false }) => {
           const keyNumber = index < 9 ? (index + 1).toString() : '0';
           return (
             <button
+              type="button"
               key={sound.name}
               id={`sound-${sound.name}`}
               onClick={(_e) => {

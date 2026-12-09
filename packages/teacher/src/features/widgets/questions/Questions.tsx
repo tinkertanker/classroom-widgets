@@ -86,6 +86,7 @@ const QuestionRow = React.memo(function QuestionRow({ question, isReady, onMarkA
         <div className="flex gap-1">
           {!question.answered && (
             <button
+              type="button"
               onClick={() => onMarkAnswered(question.id)}
               disabled={!isReady}
               className="p-1 text-sage-600 hover:text-sage-700 dark:text-sage-400 dark:hover:text-sage-300 transition-colors"
@@ -95,6 +96,7 @@ const QuestionRow = React.memo(function QuestionRow({ question, isReady, onMarkA
             </button>
           )}
           <button
+            type="button"
             onClick={() => onDelete(question.id)}
             disabled={!isReady}
             className="p-1 text-warm-gray-400 hover:text-dusty-rose-600 dark:hover:text-dusty-rose-400 transition-colors"

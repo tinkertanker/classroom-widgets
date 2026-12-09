@@ -84,6 +84,7 @@ function TaskCue({ isActive = false, savedState, onStateChange }: TaskCueProps) 
                             const Icon = mode.icon;
                             return (
                                 <button
+                                    type="button"
                                     key={i}
                                     onClick={() => handleChangeImage(i)}
                                     className={`p-2 rounded-lg transition-all duration-200 ${

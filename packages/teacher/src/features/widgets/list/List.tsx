@@ -100,6 +100,7 @@ const SortableItem: React.FC<SortableItemProps> = ({
       </div>
       
       <button
+        type="button"
         onClick={() => onCycleStatus(item.id)}
         aria-label="Cycle status"
         className={cn(
@@ -168,6 +169,7 @@ const SortableItem: React.FC<SortableItemProps> = ({
           </div>
         )}
         <button
+          type="button"
           className={cn(
             "absolute right-1 top-1/2 -translate-y-1/2 p-1.5 rounded",
             "hover:bg-dusty-rose-600 hover:text-white",

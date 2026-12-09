@@ -25,6 +25,7 @@ export const ListControlBar: React.FC<ListControlBarProps> = ({
   return (
     <WidgetControlBar className={className}>
       <button
+        type="button"
         className={cn(
           buttons.primary,
           "flex items-center gap-1.5",

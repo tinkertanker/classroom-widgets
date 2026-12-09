@@ -47,7 +47,7 @@ try {
   step(`teacher ${teacherUrl}, server ${serverUrl}, student ${studentUrl}`);
   step('PASS server, teacher app and student app started');
 
-  browser = await chromium.launch();
+  browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
   const teacherContext = await newTeacherContext(browser);
   teacherPage = await teacherContext.newPage();
   teacherPage.on('pageerror', (error) => step(`teacher page error: ${error.message}`));

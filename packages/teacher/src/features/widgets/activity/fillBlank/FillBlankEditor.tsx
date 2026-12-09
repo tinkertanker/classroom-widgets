@@ -142,6 +142,7 @@ function FillBlankEditor({ variant, initialData, onSave, onClose, editorScope }:
             className={`flex-1 px-3 py-2 rounded-lg border border-warm-gray-300 dark:border-warm-gray-600 bg-white dark:bg-warm-gray-800 text-warm-gray-800 dark:text-warm-gray-200${monoClass}`}
           />
           <button
+            type="button"
             onClick={handleAddDistractor}
             className={`${buttons.secondary} px-3 py-2`}
           >
@@ -158,6 +159,7 @@ function FillBlankEditor({ variant, initialData, onSave, onClose, editorScope }:
               >
                 {word}
                 <button
+                  type="button"
                   onClick={() => handleRemoveDistractor(index)}
                   className="text-warm-gray-500 hover:text-dusty-rose-500"
                 >
@@ -175,12 +177,14 @@ function FillBlankEditor({ variant, initialData, onSave, onClose, editorScope }:
       {/* Actions */}
       <div className="flex justify-end gap-2 pt-4 border-t border-warm-gray-200 dark:border-warm-gray-700">
         <button
+          type="button"
           onClick={onClose}
           className={`${buttons.secondary} px-4 py-2`}
         >
           Cancel
         </button>
         <button
+          type="button"
           onClick={handleSave}
           disabled={answers.length === 0 || !editor.canSave()}
           className={`${buttons.primary} px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed`}

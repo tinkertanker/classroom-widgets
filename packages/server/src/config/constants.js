@@ -141,6 +141,9 @@ module.exports = {
       REVEALED: 'activity:revealed',
       RESPONSE_RECEIVED: 'activity:responseReceived',
       RETRY_READY: 'activity:retryReady'
+    },
+    USAGE: {
+      TRACK: 'usage:track'
     }
   }
 };

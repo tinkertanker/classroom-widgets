@@ -99,7 +99,8 @@ const JoinForm: React.FC<JoinFormProps> = ({ onJoin, onLeaveSession, currentSess
     <div className={`max-w-full relative ${isCompact ? 'join-form-compact' : ''}`}>
       {/* Dark mode toggle - only visible when not in compact mode */}
       {onToggleDarkMode && !isCompact && (
-        <button 
+        <button
+          type="button"
           onClick={onToggleDarkMode}
           className={`bg-soft-white dark:bg-warm-gray-700 border border-warm-gray-200 dark:border-warm-gray-600 rounded-full w-9 h-9 flex items-center justify-center cursor-pointer transition-all duration-200 shadow-sm flex-shrink-0 text-warm-gray-700 dark:text-warm-gray-300 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600 hover:scale-105 absolute z-10 top-3 right-0`}
           aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}

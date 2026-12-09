@@ -79,6 +79,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
+        // oxlint-disable-next-line react/button-has-type -- defaults to 'button' (verified by Button.test.tsx)
         type={type}
         className={classes}
         disabled={disabled || loading}

@@ -1,8 +1,7 @@
 import { isDesktopDashboardMode } from '@shared/utils/dashboardMode';
+import { LEGACY_STORAGE_KEY, STORAGE_KEY } from '@shared/types/storageKeys';
 
-// Inlined from @shared/types/storage (STORAGE_KEY, LEGACY_STORAGE_KEY) to keep
-// the entry chunk small; the test checks they still match.
-export const WORKSPACE_STORAGE_KEYS = ['classroom-widgets-storage-v2', 'workspace-storage'];
+export const WORKSPACE_STORAGE_KEYS = [STORAGE_KEY, LEGACY_STORAGE_KEY];
 export const SEEN_LANDING_KEY = 'classroom-widgets:seen-landing';
 
 const CRAWLER_PATTERN = /bot|crawler|spider|crawling|slurp|bingpreview|facebookexternalhit|embedly|linkedinbot|twitterbot|whatsapp|slackbot/i;

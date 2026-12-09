@@ -95,6 +95,7 @@ export const ClearButton: React.FC<ClearButtonProps> = ({
 
   return (
     <button
+      type="button"
       onClick={handleClick}
       disabled={disabled}
       className={cn(

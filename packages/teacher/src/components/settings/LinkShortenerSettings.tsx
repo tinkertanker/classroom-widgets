@@ -131,12 +131,14 @@ const LinkShortenerSettings: React.FC<LinkShortenerSettingsProps> = ({ onClose }
 
       <div className="px-6 pb-4 flex justify-end gap-2">
         <button
+          type="button"
           onClick={onClose}
           className="px-3 py-1.5 text-sm text-warm-gray-700 dark:text-warm-gray-300 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-700 rounded transition-colors duration-200"
         >
           Cancel
         </button>
         <button
+          type="button"
           onClick={handleSave}
           className="px-3 py-1.5 bg-sage-500 hover:bg-sage-600 text-white text-sm rounded transition-colors duration-200"
         >

@@ -142,6 +142,7 @@ const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
           ) : (
             /* Regular WiFi button when no session */
             <button
+              type="button"
               className={clsx(hudContainer.button, 'px-3')}
               title={connected ? 'Connected to server' : 'Disconnected from server'}
             >
@@ -165,6 +166,7 @@ const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
             />
 
             <button
+              type="button"
               onClick={handleZoomReset}
               className="px-2 py-1 text-xs font-mono text-warm-gray-700 dark:text-warm-gray-300 hover:bg-warm-gray-200 dark:hover:bg-warm-gray-700 rounded transition-colors max-[540px]:hidden"
               title="Reset zoom"

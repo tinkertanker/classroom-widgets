@@ -32,6 +32,7 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
     return (
       <WidgetControlBar className={className}>
         <button
+          type="button"
           className={cn(buttons.primary, "px-3 py-1.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5")}
           onClick={onRandomise}
           disabled={isLoading}
@@ -41,6 +42,7 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
         </button>
 
         <button
+          type="button"
           className="p-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-700 rounded transition-colors duration-200"
           onClick={onSettings}
           title="Settings"
@@ -56,6 +58,7 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
       <WidgetControlBar className={className}>
         <div className="flex items-center gap-2">
           <button
+            type="button"
             className={cn(buttons.danger, "px-3 py-1.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed")}
             onClick={onRemoveResult}
             disabled={removedChoices.includes(result)}
@@ -64,6 +67,7 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
           </button>
 
           <button
+            type="button"
             disabled={isLoading}
             className={cn(buttons.primary, "px-3 py-1.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5")}
             onClick={onRandomise}
@@ -74,6 +78,7 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
         </div>
 
         <button
+          type="button"
           className="p-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-700 rounded transition-colors duration-200"
           onClick={onSettings}
           title="Settings"

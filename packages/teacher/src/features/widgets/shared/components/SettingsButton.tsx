@@ -51,6 +51,7 @@ export const SettingsButton: React.FC<SettingsButtonProps> = ({
 
   return (
     <button
+      type="button"
       onClick={handleClick}
       disabled={disabled}
       className={cn(

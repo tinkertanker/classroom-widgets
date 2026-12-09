@@ -65,8 +65,7 @@ export interface SavedCollections {
 // CURRENT FORMAT (Version 2) - Multi-workspace support
 // =============================================================================
 
-export const STORAGE_KEY = 'classroom-widgets-storage-v2';
-export const LEGACY_STORAGE_KEY = 'workspace-storage';  // Zustand's old key
+export { STORAGE_KEY, LEGACY_STORAGE_KEY } from './storageKeys';
 
 /**
  * Individual workspace data

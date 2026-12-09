@@ -162,6 +162,7 @@ const AudioVolumeMonitor: React.FC<AudioVolumeMonitorProps> = ({ savedState, onS
                         } transition-colors duration-300`} />
                         
                         <button
+                            type="button"
                             onClick={(_e) => {
                                 updateState({ isEnabled: !isEnabled });
                             }}
