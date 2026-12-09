@@ -1,5 +1,6 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
+import { useParams } from 'react-router-dom';
 import type { IconType } from 'react-icons';
 import {
   FaArrowRight,
@@ -755,3 +756,13 @@ export const widgetLandingPages = {
     },
   },
 } satisfies Record<string, WidgetLandingPageConfig>;
+
+const widgetLandingPagesBySlug = new Map<string, WidgetLandingPageConfig>(
+  Object.values(widgetLandingPages).map((config) => [config.slug, config])
+);
+
+export const WidgetLandingPageRoute: React.FC = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const config = slug ? widgetLandingPagesBySlug.get(slug) : undefined;
+  return config ? <WidgetLandingPage config={config} /> : null;
+};

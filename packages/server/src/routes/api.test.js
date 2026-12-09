@@ -1,34 +1,25 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const express = require('express');
 const apiRoutes = require('./api');
 const SessionManager = require('../services/SessionManager');
 const { stopRateLimiterCleanup } = require('../middleware/rateLimit');
 
-function dispatchRequest(sessionManager, method, url, headers = {}) {
-  return new Promise((resolve, reject) => {
-    const req = {
-      method,
-      url,
-      headers,
-      socket: { remoteAddress: '127.0.0.1' }
-    };
-    const res = {
-      statusCode: 200,
-      status(statusCode) {
-        this.statusCode = statusCode;
-        return this;
-      },
-      json(body) {
-        resolve({ statusCode: this.statusCode, body });
-      }
-    };
-
-    apiRoutes(sessionManager).handle(req, res, reject);
+async function withApiServer(t, sessionManager, callback) {
+  const app = express();
+  app.use(express.json());
+  app.use('/api', apiRoutes(sessionManager));
+  const server = await new Promise((resolve) => {
+    const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
   });
-}
+  t.after(() => stopRateLimiterCleanup());
 
-function dispatchCleanupRequest(sessionManager, headers = {}) {
-  return dispatchRequest(sessionManager, 'POST', '/admin/cleanup', headers);
+  try {
+    const { port } = server.address();
+    return await callback(`http://127.0.0.1:${port}`);
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  }
 }
 
 function createSessionManager() {
@@ -56,13 +47,17 @@ test('POST /api/admin/cleanup rejects forged Bearer undefined when ADMIN_TOKEN i
   delete process.env.ADMIN_TOKEN;
   const sessionManager = createSessionManager();
 
-  const response = await dispatchCleanupRequest(sessionManager, {
-    authorization: 'Bearer undefined'
-  });
+  await withApiServer(t, sessionManager, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/admin/cleanup`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer undefined' }
+    });
+    const body = await response.json();
 
-  assert.equal(response.statusCode, 401);
-  assert.equal(response.body.success, false);
-  assert.equal(sessionManager.cleanupCalls, 0);
+    assert.equal(response.status, 401);
+    assert.equal(body.success, false);
+    assert.equal(sessionManager.cleanupCalls, 0);
+  });
 });
 
 test('POST /api/admin/cleanup accepts a configured ADMIN_TOKEN', async (t) => {
@@ -78,28 +73,34 @@ test('POST /api/admin/cleanup accepts a configured ADMIN_TOKEN', async (t) => {
   process.env.ADMIN_TOKEN = 'test-admin-token';
   const sessionManager = createSessionManager();
 
-  const response = await dispatchCleanupRequest(sessionManager, {
-    authorization: 'Bearer test-admin-token'
-  });
+  await withApiServer(t, sessionManager, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/admin/cleanup`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer test-admin-token' }
+    });
+    const body = await response.json();
 
-  assert.equal(response.statusCode, 200);
-  assert.equal(response.body.success, true);
-  assert.equal(sessionManager.cleanupCalls, 1);
+    assert.equal(response.status, 200);
+    assert.equal(body.success, true);
+    assert.equal(sessionManager.cleanupCalls, 1);
+  });
 });
 
 test('GET /api/sessions/:code/exists reports live sessions only', async (t) => {
   const sessionManager = new SessionManager();
   t.after(() => {
     sessionManager.stopCleanupInterval();
-    stopRateLimiterCleanup();
   });
 
-  const session = sessionManager.createSession();
-  const live = await dispatchRequest(sessionManager, 'GET', `/sessions/${session.code}/exists`);
-  assert.equal(live.statusCode, 200);
-  assert.equal(live.body.exists, true);
+  await withApiServer(t, sessionManager, async (baseUrl) => {
+    const session = sessionManager.createSession();
+    const live = await fetch(`${baseUrl}/api/sessions/${session.code}/exists`);
+    assert.equal(live.status, 200);
+    assert.equal((await live.json()).exists, true);
 
-  sessionManager.deleteSession(session.code);
-  const gone = await dispatchRequest(sessionManager, 'GET', `/sessions/${session.code}/exists`);
-  assert.equal(gone.body.exists, false);
+    sessionManager.deleteSession(session.code);
+    const gone = await fetch(`${baseUrl}/api/sessions/${session.code}/exists`);
+    assert.equal(gone.status, 200);
+    assert.equal((await gone.json()).exists, false);
+  });
 });

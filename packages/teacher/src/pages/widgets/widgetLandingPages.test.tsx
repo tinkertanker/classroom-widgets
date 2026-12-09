@@ -2,67 +2,37 @@ import { describe, expect, it } from 'vitest';
 import React from 'react';
 import { render, cleanup, waitFor } from '@testing-library/react';
 import { HelmetProvider } from 'react-helmet-async';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-import { widgetLandingPages, type WidgetLandingPageConfig } from './widgetLandingPages';
-import FeedbackPage from './FeedbackPage';
-import HandoutPage from './HandoutPage';
-import ListPage from './ListPage';
-import PollPage from './PollPage';
-import QrCodePage from './QrCodePage';
-import QuestionsPage from './QuestionsPage';
-import RandomiserPage from './RandomiserPage';
-import SoundEffectsPage from './SoundEffectsPage';
-import TaskCuePage from './TaskCuePage';
-import TextBannerPage from './TextBannerPage';
-import TimerPage from './TimerPage';
-import TrafficLightPage from './TrafficLightPage';
+import { WidgetLandingPageRoute, widgetLandingPages } from './widgetLandingPages';
 
-/**
- * Each entry pairs the routed page component with the config entry it is supposed
- * to render, so a page wired to the wrong config fails here rather than in production.
- */
-const ROUTED_PAGES: Array<{
-  name: string;
-  route: string;
-  Page: React.FC;
-  config: WidgetLandingPageConfig;
-}> = [
-  { name: 'FeedbackPage', route: '/widgets/feedback', Page: FeedbackPage, config: widgetLandingPages.feedback },
-  { name: 'HandoutPage', route: '/widgets/handout', Page: HandoutPage, config: widgetLandingPages.handout },
-  { name: 'ListPage', route: '/widgets/list', Page: ListPage, config: widgetLandingPages.list },
-  { name: 'PollPage', route: '/widgets/poll', Page: PollPage, config: widgetLandingPages.poll },
-  { name: 'QrCodePage', route: '/widgets/qr-code', Page: QrCodePage, config: widgetLandingPages.qrCode },
-  { name: 'QuestionsPage', route: '/widgets/questions', Page: QuestionsPage, config: widgetLandingPages.questions },
-  { name: 'RandomiserPage', route: '/widgets/randomiser', Page: RandomiserPage, config: widgetLandingPages.randomiser },
-  { name: 'SoundEffectsPage', route: '/widgets/sound-effects', Page: SoundEffectsPage, config: widgetLandingPages.soundEffects },
-  { name: 'TaskCuePage', route: '/widgets/task-cue', Page: TaskCuePage, config: widgetLandingPages.taskCue },
-  { name: 'TextBannerPage', route: '/widgets/text-banner', Page: TextBannerPage, config: widgetLandingPages.textBanner },
-  { name: 'TimerPage', route: '/widgets/timer', Page: TimerPage, config: widgetLandingPages.timer },
-  { name: 'TrafficLightPage', route: '/widgets/traffic-light', Page: TrafficLightPage, config: widgetLandingPages.trafficLight },
-];
+const CONFIGS = Object.entries(widgetLandingPages).map(([key, config]) => ({ key, config }));
 
-const renderPage = (Page: React.FC) => {
-  const { container } = render(
+const renderSlug = (slug: string) =>
+  render(
     <HelmetProvider>
-      <Page />
+      <MemoryRouter initialEntries={[`/widgets/${slug}`]}>
+        <Routes>
+          <Route path="/widgets/:slug" element={<WidgetLandingPageRoute />} />
+        </Routes>
+      </MemoryRouter>
     </HelmetProvider>
   );
-  return container;
-};
 
 describe('widget landing pages', () => {
-  it('covers every configured page exactly once', () => {
-    expect(ROUTED_PAGES).toHaveLength(Object.keys(widgetLandingPages).length);
-    expect(new Set(ROUTED_PAGES.map((p) => p.config.slug)).size).toBe(ROUTED_PAGES.length);
-    // Slugs drive og:url/canonical, so they must stay in step with the routes in index.tsx.
-    for (const { route, config } of ROUTED_PAGES) {
-      expect(route).toBe(`/widgets/${config.slug}`);
-    }
+  it('assigns a unique slug to every configured page', () => {
+    expect(new Set(CONFIGS.map((entry) => entry.config.slug)).size).toBe(CONFIGS.length);
   });
 
-  describe.each(ROUTED_PAGES)('$name', ({ Page, config }) => {
+  it('renders nothing for an unknown slug', () => {
+    const { container } = renderSlug('does-not-exist');
+    expect(container.innerHTML).toBe('');
+    cleanup();
+  });
+
+  describe.each(CONFIGS)('$key', ({ config }) => {
     it('publishes its own canonical URL and page title', async () => {
-      renderPage(Page);
+      renderSlug(config.slug);
 
       const canonicalUrl = `https://widgets.tk.sg/widgets/${config.slug}`;
       // react-helmet-async applies its head mutations on the next animation frame.

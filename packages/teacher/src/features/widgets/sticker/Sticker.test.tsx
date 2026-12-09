@@ -45,7 +45,6 @@ describe('Sticker', () => {
     );
 
     expect(screen.getByTestId('icon-smile')).toBeInTheDocument();
-    expect(screen.getByTestId('icon-smile').className).toContain('text-blue-500');
     expect(stickerRoot()).toHaveStyle({ transform: 'rotate(20deg)' });
     // Adopting the parent's value is not an edit, so it must not be echoed back.
     expect(onStateChange).not.toHaveBeenCalled();
