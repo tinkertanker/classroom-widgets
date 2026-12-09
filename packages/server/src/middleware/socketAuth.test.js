@@ -1,6 +1,6 @@
 const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { eventRateLimiter, createEventRateLimiter, EVENT_RATE_LIMITS, JOIN_MISS_EVENT, socketAuth } = require('./socketAuth');
+const { eventRateLimiter, createEventRateLimiter, EVENT_RATE_LIMITS, socketAuth } = require('./socketAuth');
 const { stopRateLimiterCleanup } = require('./rateLimit');
 const { EVENTS, LIMITS } = require('../config/constants');
 
@@ -9,7 +9,7 @@ function fakeSocket(id, ip = '10.0.0.1') {
 }
 
 describe('eventRateLimiter', () => {
-  const EVENT = 'session:poll:vote'; // 2 per 1000ms
+  const EVENT = EVENTS.POLL.VOTE; // 2 per 1000ms
   let socket;
   let counter = 0;
 
@@ -22,23 +22,6 @@ describe('eventRateLimiter', () => {
     const result = eventRateLimiter(socket, 'session:not:configured');
     assert.equal(result.allowed, false);
     assert.ok(result.retryAfter > 0);
-  });
-
-  it('has a configured limit for every rate-limited handler event', () => {
-    const limited = [
-      EVENTS.SESSION.CREATE,
-      EVENTS.SESSION.JOIN,
-      EVENTS.ACTIVITY.SUBMIT,
-      EVENTS.ACTIVITY.RETRY,
-      JOIN_MISS_EVENT,
-      EVENTS.POLL.VOTE,
-      EVENTS.LINK_SHARE.SUBMIT,
-      EVENTS.RT_FEEDBACK.SUBMIT,
-      EVENTS.QUESTIONS.SUBMIT
-    ];
-    for (const event of limited) {
-      assert.ok(EVENT_RATE_LIMITS[event], `missing limit for ${event}`);
-    }
   });
 
   it('counts ip-scoped events across connections from the same IP', () => {

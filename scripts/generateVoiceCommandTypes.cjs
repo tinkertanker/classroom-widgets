@@ -8,16 +8,22 @@
 const fs = require('fs');
 const path = require('path');
 
-const SRC_DIR = path.join(__dirname, '../packages/shared/constants');
-const SERVER_DIR = path.join(__dirname, '../packages/server/src/shared/constants');
+const ROOT = path.join(__dirname, '..');
+const OUTPUTS = {
+  ts: 'packages/shared/constants/voiceCommandDefinitions.ts',
+  js: 'packages/server/src/shared/constants/voiceCommandDefinitions.js'
+};
 
 // Read the shared definitions
-const definitionsPath = path.join(__dirname, '../packages/shared/voiceCommandDefinitions.json');
+const definitionsPath = path.join(ROOT, 'packages/shared/voiceCommandDefinitions.json');
 const definitions = JSON.parse(fs.readFileSync(definitionsPath, 'utf8'));
+const check = process.argv.includes('--check');
 
-console.log('📖 Reading voice command definitions...');
-console.log(`   Version: ${definitions.version}`);
-console.log(`   Widgets: ${Object.keys(definitions.widgets).length}`);
+if (!check) {
+  console.log('📖 Reading voice command definitions...');
+  console.log(`   Version: ${definitions.version}`);
+  console.log(`   Widgets: ${Object.keys(definitions.widgets).length}`);
+}
 
 // Generate TypeScript constants for frontend
 function generateTypeScriptFile() {
@@ -218,21 +224,33 @@ module.exports = {
   return content;
 }
 
-// Write the files
-console.log('\\n📝 Generating TypeScript file for frontend...');
-const tsContent = generateTypeScriptFile();
-const tsPath = path.join(SRC_DIR, 'voiceCommandDefinitions.ts');
-fs.mkdirSync(path.dirname(tsPath), { recursive: true });
-fs.writeFileSync(tsPath, tsContent);
-console.log(`   ✅ Written: ${tsPath}`);
+const contents = {
+  [OUTPUTS.ts]: generateTypeScriptFile(),
+  [OUTPUTS.js]: generateJavaScriptFile()
+};
 
-console.log('\\n📝 Generating JavaScript file for backend...');
-const jsContent = generateJavaScriptFile();
-const jsPath = path.join(SERVER_DIR, 'voiceCommandDefinitions.js');
-fs.mkdirSync(path.dirname(jsPath), { recursive: true });
-fs.writeFileSync(jsPath, jsContent);
-console.log(`   ✅ Written: ${jsPath}`);
+const stale = [];
+for (const [relative, content] of Object.entries(contents)) {
+  const file = path.join(ROOT, relative);
+  // A Windows checkout with core.autocrlf turns LF into CRLF; that is not a change.
+  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null;
+  if (current === content) continue;
+  if (check) {
+    stale.push(relative);
+  } else {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
+    console.log(`Wrote ${relative}`);
+  }
+}
 
-console.log('\\n✨ Voice command types generated successfully!');
-console.log('   Frontend: packages/shared/constants/voiceCommandDefinitions.ts');
-console.log('   Backend:  packages/server/src/shared/constants/voiceCommandDefinitions.js');
+if (stale.length > 0) {
+  console.error(`Voice command definitions are out of date; run 'pnpm generate:voice-types':\n  ${stale.join('\n  ')}`);
+  process.exit(1);
+}
+
+if (!check) {
+  console.log('\n✨ Voice command types generated successfully!');
+  console.log(`   Frontend: ${OUTPUTS.ts}`);
+  console.log(`   Backend:  ${OUTPUTS.js}`);
+}

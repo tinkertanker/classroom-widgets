@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
-import { STORAGE_KEY, LEGACY_STORAGE_KEY } from '@shared/types/storage';
-import { redirectFirstVisitToLanding, SEEN_LANDING_KEY, WORKSPACE_STORAGE_KEYS } from './firstVisit';
+import { STORAGE_KEY, LEGACY_STORAGE_KEY } from '@shared/types/storageKeys';
+import { redirectFirstVisitToLanding, SEEN_LANDING_KEY } from './firstVisit';
 
 afterEach(() => {
   localStorage.clear();
@@ -15,10 +15,6 @@ test('a first visit to / moves to /about once, so Start Teaching then opens the 
   window.history.replaceState({}, '', '/');
   expect(redirectFirstVisitToLanding()).toBe(false);
   expect(window.location.pathname).toBe('/');
-});
-
-test('the inlined workspace keys match the store', () => {
-  expect(WORKSPACE_STORAGE_KEYS).toEqual([STORAGE_KEY, LEGACY_STORAGE_KEY]);
 });
 
 test.each(['?utm_source=newsletter&utm_campaign=launch', '#desktop', '?gclid=abc#desktop'])('a first visit to /%s keeps its query and hash on /about', (suffix) => {

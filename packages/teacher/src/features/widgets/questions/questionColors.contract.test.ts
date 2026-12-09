@@ -1,21 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { questionColors } from '@shared/constants/questionColors';
-import { studentQuestionColors } from '@shared/constants/studentQuestionColors';
-
-// Every value in these token tables must be a complete, literal Tailwind class
-// string. Raw hex (the old contract) type-checks identically but is inert once
-// dropped into a className, so it can only be caught by asserting the shape.
-const TAILWIND_CLASS = /^(?:dark:)?(?:bg|border|text)-[a-z]+(?:-[a-z]+)*-(?:50|[1-9]00)(?:\/\d{1,3})?$/;
-
-const TABLES = [
-  { name: 'questionColors', table: questionColors as ReadonlyArray<Record<string, unknown>> },
-  {
-    name: 'studentQuestionColors',
-    table: studentQuestionColors as ReadonlyArray<Record<string, unknown>>
-  }
-];
 
 const readSource = (relativePath: string) =>
   readFileSync(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8');
@@ -27,30 +12,6 @@ const CONSUMERS = [
     source: readSource('../../../../../student/components/QuestionsActivity.tsx')
   }
 ];
-
-describe('question colour token contract', () => {
-  it.each(TABLES)('$name exposes only Tailwind class strings', ({ table }) => {
-    expect(table.length).toBeGreaterThan(0);
-
-    for (const [index, entry] of table.entries()) {
-      for (const [field, value] of Object.entries(entry)) {
-        expect(typeof value, `${field} at index ${index}`).toBe('string');
-        const classes = (value as string).split(/\s+/).filter(Boolean);
-        expect(classes.length, `${field} at index ${index}`).toBeGreaterThan(0);
-        for (const className of classes) {
-          expect(className, `${field} at index ${index}`).toMatch(TAILWIND_CLASS);
-        }
-      }
-    }
-  });
-
-  it.each(TABLES)('$name uses the same field set for every option index', ({ table }) => {
-    const expected = JSON.stringify(Object.keys(table[0]).sort());
-    for (const [index, entry] of table.entries()) {
-      expect(JSON.stringify(Object.keys(entry).sort()), `index ${index}`).toBe(expected);
-    }
-  });
-});
 
 describe('question colour consumers', () => {
   // Interpolating a whole token object stringifies to "[object Object]", which

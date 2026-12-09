@@ -1,3 +1,4 @@
+const { EVENTS } = require('../../config/constants');
 const { eventRateLimiter } = require('../../middleware/socketAuth');
 const { usageLog, normaliseClientEvent } = require('../../services/usageLog');
 
@@ -7,8 +8,8 @@ const { usageLog, normaliseClientEvent } = require('../../services/usageLog');
  * rate-limited events are dropped silently.
  */
 module.exports = function usageHandler(io, socket) {
-  socket.on('usage:track', (data) => {
-    if (!eventRateLimiter(socket, 'usage:track').allowed) return;
+  socket.on(EVENTS.USAGE.TRACK, (data) => {
+    if (!eventRateLimiter(socket, EVENTS.USAGE.TRACK).allowed) return;
     const event = normaliseClientEvent(data);
     if (!event) return;
     // Marks this connection as an open teacher app for the live figures,
