@@ -31,6 +31,7 @@ const HudButton = forwardRef<HTMLButtonElement, HudButtonProps>(
     return (
       <button
         ref={ref}
+        // oxlint-disable-next-line react/button-has-type -- defaults to 'button' (verified by Button.test.tsx)
         type={type}
         className={clsx(
           hudContainer.button,
@@ -72,6 +73,7 @@ export const HudGroupButton = forwardRef<HTMLButtonElement, HudGroupButtonProps>
   ({ icon: Icon, children, className, type = 'button', ...props }, ref) => (
     <button
       ref={ref}
+      // oxlint-disable-next-line react/button-has-type -- defaults to 'button' (verified by Button.test.tsx)
       type={type}
       className={clsx(
         "p-1.5 rounded",

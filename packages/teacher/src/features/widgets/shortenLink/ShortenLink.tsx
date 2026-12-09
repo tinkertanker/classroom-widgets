@@ -154,6 +154,7 @@ const ShortenLink: React.FC<ShortenLinkProps> = () => {
                   {shortenedLink}
                 </a>
                 <button
+                  type="button"
                   onClick={(_e) => {
                     copyToClipboard();
                   }}
@@ -175,6 +176,7 @@ const ShortenLink: React.FC<ShortenLinkProps> = () => {
           </div>
           
           <button
+            type="button"
             onClick={(e) => {
               resetForm();
             }}

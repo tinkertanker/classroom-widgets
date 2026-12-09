@@ -67,6 +67,7 @@ const PollSettings: React.FC<PollSettingsProps> = ({
           {/* Saved Polls button */}
           <div className="flex justify-end">
             <button
+              type="button"
               onClick={() => setShowSavedDialog(true)}
               className="px-3 py-1.5 text-sm bg-warm-gray-100 hover:bg-warm-gray-200 dark:bg-warm-gray-700 dark:hover:bg-warm-gray-600 text-warm-gray-700 dark:text-warm-gray-300 rounded-md transition-colors"
             >
@@ -101,6 +102,7 @@ const PollSettings: React.FC<PollSettingsProps> = ({
                 />
                 {options.length > 2 && (
                   <button
+                    type="button"
                     onClick={() => removeOption(index)}
                     className="px-3 py-2 bg-dusty-rose-500 hover:bg-dusty-rose-600 text-white rounded-md text-sm"
                   >
@@ -110,6 +112,7 @@ const PollSettings: React.FC<PollSettingsProps> = ({
               </div>
             ))}
             <button
+              type="button"
               onClick={addOption}
               className="px-3 py-1.5 bg-sage-500 hover:bg-sage-600 text-white text-sm rounded transition-colors duration-200"
             >
@@ -127,6 +130,7 @@ const PollSettings: React.FC<PollSettingsProps> = ({
       </div>
       <div className="px-6 pb-4 flex justify-center">
         <button
+          type="button"
           onClick={() => {
             if (!editor.canSave()) return;
             if (updatePoll?.({ question, options }) === false) return;

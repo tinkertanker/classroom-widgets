@@ -201,6 +201,7 @@ const Clock: React.FC = () => {
     <div ref={dropdownRef} className="relative">
       {/* Clock Display - Clickable */}
       <button
+        type="button"
         onClick={() => {
           if (isDropdownOpen) {
             setIsDropdownOpen(false);
@@ -235,6 +236,7 @@ const Clock: React.FC = () => {
             </span>
             {/* Clear button */}
             <button
+              type="button"
               onClick={handleClearEndTime}
               className="p-0.5 rounded hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600 transition-colors"
               title="Clear end time"
@@ -261,6 +263,7 @@ const Clock: React.FC = () => {
               <span>Set Class End Time</span>
             </div>
             <button
+              type="button"
               onClick={() => setIsDropdownOpen(false)}
               className="p-1 rounded hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600 transition-colors"
             >
@@ -272,6 +275,7 @@ const Clock: React.FC = () => {
           <div className="grid grid-cols-3 gap-1.5 mb-4">
             {getQuickPicks.map((pickTime, index) => (
               <button
+                type="button"
                 key={index}
                 onClick={() => handleQuickPick(pickTime)}
                 className={clsx(
@@ -338,6 +342,7 @@ const Clock: React.FC = () => {
             {/* AM/PM Toggle */}
             <div className="flex flex-col gap-0.5">
               <button
+                type="button"
                 onClick={() => setSelectedPeriod('AM')}
                 className={clsx(
                   'px-2 py-1 text-xs font-medium rounded-t-md transition-colors',
@@ -349,6 +354,7 @@ const Clock: React.FC = () => {
                 AM
               </button>
               <button
+                type="button"
                 onClick={() => setSelectedPeriod('PM')}
                 className={clsx(
                   'px-2 py-1 text-xs font-medium rounded-b-md transition-colors',
@@ -364,6 +370,7 @@ const Clock: React.FC = () => {
 
           {/* Set Button */}
           <button
+            type="button"
             onClick={handleSetTime}
             className={clsx(
               'w-full py-2 text-sm font-medium rounded-lg',
@@ -384,6 +391,7 @@ const Clock: React.FC = () => {
                   Currently set: {endTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                 </span>
                 <button
+                  type="button"
                   onClick={handleClearEndTime}
                   className="text-dusty-rose-600 dark:text-dusty-rose-400 hover:underline"
                 >

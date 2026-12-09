@@ -29,6 +29,7 @@ const MenuItem = forwardRef<HTMLButtonElement, MenuItemProps>(
     return (
       <button
         ref={ref}
+        // oxlint-disable-next-line react/button-has-type -- defaults to 'button' (verified by Button.test.tsx)
         type={type}
         className={clsx(
           variant === 'danger' ? menuItem.danger : menuItem.base,

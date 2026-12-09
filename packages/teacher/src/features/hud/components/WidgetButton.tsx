@@ -15,6 +15,7 @@ const WidgetButton: React.FC<WidgetButtonProps> = ({ config, onSelect, className
 
   return (
     <button
+      type="button"
       onClick={() => onSelect(config.type)}
       className={clsx(
         'px-3 py-2 max-[540px]:px-2 max-[540px]:py-1.5 rounded-lg text-warm-gray-700',

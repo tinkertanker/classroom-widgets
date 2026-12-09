@@ -211,6 +211,7 @@ const Snake: React.FC = () => {
         <div className="flex gap-2">
           {!gameOver && (
             <button
+              type="button"
               onClick={togglePause}
               className={`${buttons.primary} ${transitions.all} px-3 py-1`}
             >
@@ -218,6 +219,7 @@ const Snake: React.FC = () => {
             </button>
           )}
           <button
+            type="button"
             onClick={resetGame}
             className={`${buttons.secondary} ${transitions.all} px-3 py-1`}
           >

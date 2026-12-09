@@ -75,6 +75,7 @@ const SubmissionRow = React.memo(function SubmissionRow({ submission, isReady, o
           )}
         </div>
         <button
+          type="button"
           onClick={() => onDelete(submission.id)}
           disabled={!isReady}
           className="text-warm-gray-400 hover:text-dusty-rose-600 dark:hover:text-dusty-rose-400 transition-colors p-1"
@@ -360,6 +361,7 @@ function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
               <FaDownload className="text-base" />
             </button>
             <button
+              type="button"
               onClick={handleToggleAcceptMode}
               disabled={!session.isReady}
               className={`px-2 py-1 text-xs font-medium rounded transition-colors inline-flex items-center gap-1.5 ${

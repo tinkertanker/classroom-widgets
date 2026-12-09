@@ -335,6 +335,7 @@ function FillBlankWidget({ variant, widgetId, savedState, onStateChange }: Widge
         clearVariant="reset"
         rightContent={
           <button
+            type="button"
             onClick={toggleRevealAnswers}
             disabled={!session.isReady}
             className={`p-2 rounded-lg transition-colors ${

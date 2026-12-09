@@ -49,6 +49,7 @@ const StickerPalette: React.FC<StickerPaletteProps> = ({
       <div className="grid grid-cols-4 gap-4 mb-6">
         {stickerTypes.map(({ type, icon: Icon, label }) => (
           <button
+            type="button"
             key={type}
             onClick={() => {
               setSelectedStickerType(type);
@@ -89,6 +90,7 @@ const StickerPalette: React.FC<StickerPaletteProps> = ({
           </div>
           {stickerMode && (
             <button
+              type="button"
               onClick={() => {
                 setStickerMode(false);
                 if (onClose) onClose();

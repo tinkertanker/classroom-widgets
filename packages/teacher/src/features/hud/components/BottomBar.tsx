@@ -269,6 +269,7 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
 
             {/* More widgets button */}
             <button
+            type="button"
             onClick={handleShowMoreWidgets}
             className={clsx(
               'w-16 h-16 p-2 rounded-lg',
@@ -321,6 +322,7 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
 
             {/* Stickers button (hidden on narrow screens) */}
           <button
+            type="button"
             onClick={handleShowStickers}
             className={clsx(
               'w-16 h-16 rounded-lg transition-all duration-200 group',
@@ -346,6 +348,7 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
             {/* Voice Control button (Alpha feature) */}
             {voiceControlEnabled && (
               <button
+                type="button"
                 onClick={handleActivateVoiceControl}
                 className={clsx(
                   'w-16 h-16 rounded-lg transition-all duration-200 group',
@@ -372,6 +375,7 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
             {/* Debug button - only in development */}
             {process.env.NODE_ENV === 'development' && (
               <button
+              type="button"
               onClick={handleDebugLaunchAll}
               className={clsx(
                 'w-16 h-16 rounded-lg transition-all duration-200',
@@ -397,6 +401,7 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
             {/* Menu button */}
             <div className="relative">
               <button
+              type="button"
               onClick={() => setShowMenu(!showMenu)}
               className="w-16 h-16 rounded-lg text-warm-gray-700 bg-white/50 dark:bg-warm-gray-700/50 dark:text-warm-gray-300 hover:bg-white/70 dark:hover:bg-warm-gray-600/70 transition-all duration-200 flex flex-col items-center justify-center gap-1"
               title="Menu"

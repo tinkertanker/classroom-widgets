@@ -84,6 +84,7 @@ function ActivityActions({
     <div className="flex gap-2 mt-4">
       {submitAction && !results && (
         <button
+          type="button"
           onClick={handleSubmit}
           disabled={!submitAction.enabled || !hasAnswers()}
           className={`
@@ -101,6 +102,7 @@ function ActivityActions({
 
       {retryAction && retryAction.enabled && results && (
         <button
+          type="button"
           onClick={handleRetry}
           className="flex-1 px-4 py-2 rounded-lg font-medium bg-warm-gray-200 dark:bg-warm-gray-700 hover:bg-warm-gray-300 dark:hover:bg-warm-gray-600 text-warm-gray-700 dark:text-warm-gray-300 transition-all duration-150"
         >

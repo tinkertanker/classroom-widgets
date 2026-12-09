@@ -115,6 +115,7 @@ export const WorkspaceItem: React.FC<WorkspaceItemProps> = ({
       {!isEditing && (
         <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
           <button
+            type="button"
             onClick={handleStartEdit}
             className="p-1 rounded hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600 transition-colors"
             title="Rename workspace"
@@ -123,6 +124,7 @@ export const WorkspaceItem: React.FC<WorkspaceItemProps> = ({
           </button>
           {canDelete && (
             <button
+              type="button"
               onClick={handleDelete}
               className="p-1 rounded hover:bg-dusty-rose-100 dark:hover:bg-dusty-rose-900/30 transition-colors"
               title="Delete workspace"

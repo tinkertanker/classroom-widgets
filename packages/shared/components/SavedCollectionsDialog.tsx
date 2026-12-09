@@ -86,6 +86,7 @@ function SavedCollectionsDialog<T extends SavedItem>({
       <div className="flex gap-2">
         {mode === 'list' ? (
           <button
+            type="button"
             onClick={() => setMode('save')}
             disabled={currentItemCount === 0}
             className="px-4 py-2 bg-blue-500 hover:bg-blue-600 disabled:bg-warm-gray-300 disabled:cursor-not-allowed text-white rounded-md text-sm font-medium transition-colors"
@@ -95,12 +96,14 @@ function SavedCollectionsDialog<T extends SavedItem>({
         ) : (
           <>
             <button
+              type="button"
               onClick={() => setMode('list')}
               className="px-4 py-2 bg-warm-gray-200 hover:bg-warm-gray-300 dark:bg-warm-gray-700 dark:hover:bg-warm-gray-600 text-warm-gray-700 dark:text-warm-gray-200 rounded-md text-sm font-medium transition-colors"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleSave}
               disabled={!saveName.trim()}
               className="px-4 py-2 bg-blue-500 hover:bg-blue-600 disabled:bg-warm-gray-300 disabled:cursor-not-allowed text-white rounded-md text-sm font-medium transition-colors"
@@ -162,12 +165,14 @@ function SavedCollectionsDialog<T extends SavedItem>({
                     </span>
                     <div className="flex gap-2">
                       <button
+                        type="button"
                         onClick={() => setDeleteConfirmId(null)}
                         className="px-3 py-1 text-sm text-warm-gray-600 dark:text-warm-gray-400 hover:text-warm-gray-800 dark:hover:text-warm-gray-200"
                       >
                         Cancel
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleDelete(item.id)}
                         className="px-3 py-1 text-sm bg-red-500 hover:bg-red-600 text-white rounded"
                       >
@@ -187,12 +192,14 @@ function SavedCollectionsDialog<T extends SavedItem>({
                     </div>
                     <div className="flex gap-2">
                       <button
+                        type="button"
                         onClick={() => onLoad(item)}
                         className="px-3 py-1.5 text-sm bg-blue-500 hover:bg-blue-600 text-white rounded transition-colors"
                       >
                         Load
                       </button>
                       <button
+                        type="button"
                         onClick={() => setDeleteConfirmId(item.id)}
                         className="px-3 py-1.5 text-sm text-warm-gray-500 hover:text-red-500 dark:text-warm-gray-400 dark:hover:text-red-400 transition-colors"
                         aria-label="Delete"

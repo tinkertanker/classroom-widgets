@@ -142,6 +142,7 @@ const TicTacToe: React.FC<TicTacToeProps> = ({ savedState, onStateChange }) => {
           <div className="grid grid-cols-3 gap-1 w-full max-w-[200px] aspect-square">
             {gameState.board.map((value, index) => (
               <button
+                type="button"
                 key={index}
                 onClick={() => handleCellClick(index)}
                 className={`
@@ -166,12 +167,14 @@ const TicTacToe: React.FC<TicTacToeProps> = ({ savedState, onStateChange }) => {
       {/* Control Buttons */}
       <div data-widget-controls className={cn(widgetControls, "gap-2", "justify-between")}>
         <button
+          type="button"
           onClick={resetGame}
           className={cn(buttons.primary, "px-3 py-1.5 text-sm")}
         >
           New Game
         </button>
         <button
+          type="button"
           onClick={resetScore}
           className={cn(buttons.primary, "px-3 py-1.5 text-sm")}
         >

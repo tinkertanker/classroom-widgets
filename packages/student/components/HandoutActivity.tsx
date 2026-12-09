@@ -143,6 +143,7 @@ const HandoutActivity: React.FC<HandoutActivityProps> = ({
                       </div>
                       <div className="flex items-center gap-1 flex-shrink-0">
                         <button
+                          type="button"
                           onClick={() => handleCopy(item)}
                           className={`p-1.5 rounded transition-colors ${
                             copiedId === item.id

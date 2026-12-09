@@ -169,6 +169,7 @@ const ActiveSessionBanner: React.FC<ActiveSessionBannerProps> = ({
               <>
                 <div className="w-px h-3 min-[540px]:h-4 bg-warm-gray-300 dark:bg-warm-gray-600" />
                 <button
+                  type="button"
                   onClick={handleCloseSession}
                   className="text-dusty-rose-600 dark:text-dusty-rose-400 hover:text-dusty-rose-700 dark:hover:text-dusty-rose-300 transition-colors p-1 rounded hover:bg-dusty-rose-100 dark:hover:bg-dusty-rose-900/20"
                   title="End session for all students"
@@ -209,6 +210,7 @@ const ActiveSessionBanner: React.FC<ActiveSessionBannerProps> = ({
             <>
               <div className="w-px h-3 bg-warm-gray-300 dark:bg-warm-gray-600" />
               <button
+                type="button"
                 onClick={handleCloseSession}
                 className="text-dusty-rose-600 dark:text-dusty-rose-400 hover:text-dusty-rose-700 dark:hover:text-dusty-rose-300 transition-colors p-1 rounded hover:bg-dusty-rose-100 dark:hover:bg-dusty-rose-900/20"
                 title="End session for all students"

@@ -430,6 +430,7 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
             Voice Control
           </h2>
           <button
+            type="button"
             onClick={handleClose}
             className={cn(
               text.secondary,
@@ -453,6 +454,7 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
           <div className="flex gap-2">
             {isGathering && voiceState !== 'processing' && (
               <button
+                type="button"
                 onClick={stopRecording}
                 className={cn(
                   buttons.danger,
@@ -470,6 +472,7 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
             {voiceState === 'error' && (
               <>
                 <button
+                  type="button"
                   onClick={handleRetry}
                   className={cn(
                     buttons.primary,
@@ -481,6 +484,7 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
                   <kbd className="ml-1 px-1.5 py-0.5 bg-black/10 dark:bg-white/10 rounded text-xs font-mono">R</kbd>
                 </button>
                 <button
+                  type="button"
                   onClick={handleClose}
                   className={cn(
                     buttons.secondary,
@@ -495,6 +499,7 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
 
             {voiceState === 'success' && (
               <button
+                type="button"
                 onClick={handleClose}
                 className={cn(
                   buttons.primary,

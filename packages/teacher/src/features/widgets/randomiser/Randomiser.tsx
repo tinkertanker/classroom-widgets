@@ -219,6 +219,7 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
                   </p>
                   {result === "Enter a list to randomise!" && (
                     <button
+                      type="button"
                       className="px-3 py-1.5 bg-gradient-to-r from-terracotta-500 to-transparent hover:from-terracotta-600 hover:to-terracotta-100 dark:from-terracotta-600 dark:to-transparent dark:hover:from-terracotta-700 dark:hover:to-terracotta-900/20 border border-terracotta-500 dark:border-terracotta-400 text-terracotta-700 dark:text-terracotta-300 font-medium text-sm rounded transition-all duration-200 flex items-center gap-1.5"
                       onClick={openSettings}
                     >

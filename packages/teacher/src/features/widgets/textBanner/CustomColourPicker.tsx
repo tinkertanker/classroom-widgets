@@ -51,9 +51,9 @@ export const CustomColourPicker: React.FC<CustomColourPickerProps> = ({ color, s
   return (
     <>
       <button
+        type="button"
         ref={refs.setReference}
         {...getReferenceProps({
-          type: 'button',
           'aria-label': 'Choose custom banner colour',
           'aria-pressed': selected,
           title: 'Custom colour',

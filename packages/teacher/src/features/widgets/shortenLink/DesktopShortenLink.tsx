@@ -131,6 +131,7 @@ const ShortenLink: React.FC<ShortenLinkProps> = () => {
             {setupMessage}
           </p>
           <button
+            type="button"
             onClick={openSettings}
             className="px-3 py-1.5 bg-sage-500 hover:bg-sage-600 text-white text-sm rounded transition-colors duration-200"
           >
@@ -237,6 +238,7 @@ const ShortenLink: React.FC<ShortenLinkProps> = () => {
                   {shortenedLink}
                 </a>
                 <button
+                  type="button"
                   onClick={(_e) => {
                     copyToClipboard();
                   }}
@@ -258,6 +260,7 @@ const ShortenLink: React.FC<ShortenLinkProps> = () => {
           </div>
 
           <button
+            type="button"
             onClick={(e) => {
               resetForm();
             }}

@@ -94,6 +94,7 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
             <h3 className="text-base font-semibold text-warm-gray-800 dark:text-warm-gray-200">Randomiser Lists</h3>
             <div className="flex flex-wrap gap-2">
               <button
+                type="button"
                 className="px-3 py-1.5 bg-sage-500 hover:bg-sage-600 dark:bg-sage-600 dark:hover:bg-sage-700 text-white text-sm rounded transition-colors duration-200 inline-flex items-center whitespace-nowrap"
                 onClick={() => setShowSavedDialog(true)}
               >
@@ -104,6 +105,7 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
               </button>
               <div className="relative">
                 <button
+                  type="button"
                   className="px-3 py-1.5 bg-terracotta-500 hover:bg-terracotta-600 dark:bg-terracotta-600 dark:hover:bg-terracotta-700 text-white text-sm rounded transition-colors duration-200 inline-flex items-center whitespace-nowrap"
                   onClick={() => setMenuOpen(!menuOpen)}
                 >
@@ -115,6 +117,7 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
                 {menuOpen && (
                   <div className="absolute mt-1 w-full bg-soft-white dark:bg-warm-gray-700 rounded-md shadow-lg z-10">
                     <button
+                      type="button"
                       className="w-full text-left px-4 py-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600 text-warm-gray-800 dark:text-warm-gray-200 text-sm"
                       onClick={() => {
                         const numbers = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30";
@@ -125,6 +128,7 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
                       Generate numbers 1 to 30
                     </button>
                     <button
+                      type="button"
                       className="w-full text-left px-4 py-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600 text-warm-gray-800 dark:text-warm-gray-200 text-sm"
                       onClick={() => {
                         const alphabet = "A\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK\nL\nM\nN\nO\nP\nQ\nR\nS\nT\nU\nV\nW\nX\nY\nZ";
@@ -135,6 +139,7 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
                       Generate the alphabet
                     </button>
                     <button
+                      type="button"
                       className="w-full text-left px-4 py-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600 text-warm-gray-800 dark:text-warm-gray-200 text-sm"
                       onClick={() => {
                         const fruits = "Apple\nBanana\nOrange\nMango\nStrawberry\nGrapes\nWatermelon\nPineapple\nPeach\nCherry";
@@ -148,6 +153,7 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
                 )}
               </div>
               <button
+                type="button"
                 className="px-3 py-1.5 bg-dusty-rose-500 hover:bg-dusty-rose-600 dark:bg-dusty-rose-600 dark:hover:bg-dusty-rose-700 text-white text-sm rounded transition-colors duration-200 whitespace-nowrap"
                 onClick={() => {
                   setInput("");
@@ -176,6 +182,7 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
             
             <div className="flex flex-col justify-center self-center">
               <button
+                type="button"
                 onClick={handleRestoreAll}
                 disabled={!removedInput.trim()}
                 className="px-3 py-2 bg-sage-500 hover:bg-sage-600 dark:bg-sage-600 dark:hover:bg-sage-700 text-white rounded transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -207,12 +214,14 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
 
           <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-warm-gray-200 dark:border-warm-gray-600">
             <button
+              type="button"
               onClick={onClose}
               className="px-4 py-2 text-sm text-warm-gray-700 dark:text-warm-gray-300 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-700 rounded transition-colors duration-200"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleSave}
               className="px-4 py-2 text-sm bg-sage-500 hover:bg-sage-600 dark:bg-sage-600 dark:hover:bg-sage-700 text-white rounded transition-colors duration-200"
             >
