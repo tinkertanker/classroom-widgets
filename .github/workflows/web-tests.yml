@@ -14,6 +14,7 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - '.oxlintrc.json'
       - '.github/actions/install-pnpm/**'
       - '.github/workflows/web-tests.yml'
   push:
@@ -28,6 +29,7 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - '.oxlintrc.json'
       - '.github/actions/install-pnpm/**'
       - '.github/workflows/web-tests.yml'
   workflow_dispatch:
@@ -68,10 +70,13 @@ jobs:
         run: |
           checks=("pnpm test --run" "pnpm --filter @classroom-widgets/server test")
           names=teacher,server
-          # Type errors do not depend on the Node version.
+          # Type and generated-file checks do not depend on the Node version.
           if [[ "$NODE_VERSION" == 22 ]]; then
-            checks+=("pnpm typecheck")
-            names+=,types
+            checks+=(
+              "pnpm typecheck"
+              "pnpm lint && node scripts/generateVoiceCommandTypes.cjs --check && node scripts/generateDesktopHostScripts.cjs --check && pnpm test:build-config"
+            )
+            names+=,types,static
           fi
           pnpm exec concurrently --success all --names "$names" --timings "${checks[@]}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -79,4 +84,36 @@ jobs:
         with:
           name: server-test-evidence-node-${{ matrix.node }}
           path: ${{ runner.temp }}/server-test-evidence
+          if-no-files-found: ignore
+
+  e2e:
+    name: Browser E2E checks (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - uses: ./.github/actions/install-pnpm
+      - name: Install Playwright Chromium
+        run: pnpm --filter @classroom-widgets/teacher exec playwright-core install --with-deps chromium
+      - name: Run browser E2E checks
+        run: |
+          CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/room-lifecycle" \
+            pnpm --filter @classroom-widgets/teacher e2e:rooms
+          CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/activity-state" \
+            pnpm --filter @classroom-widgets/teacher e2e:activity-state
+          CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/feedback-delivery" \
+            pnpm --filter @classroom-widgets/teacher e2e:feedback-delivery
+          CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/dropbox-export" \
+            pnpm --filter @classroom-widgets/teacher e2e:dropbox
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: teacher-e2e-evidence
+          path: ${{ runner.temp }}/teacher-e2e-evidence
           if-no-files-found: ignore
