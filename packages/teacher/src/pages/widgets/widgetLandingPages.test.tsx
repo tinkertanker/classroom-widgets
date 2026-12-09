@@ -32,6 +32,17 @@ describe('widget landing pages', () => {
     cleanup();
   });
 
+  it('matches slugs case-insensitively with a lowercase canonical URL', async () => {
+    renderSlug('Timer');
+
+    const canonicalUrl = 'https://widgets.tk.sg/widgets/timer';
+    await waitFor(() => expect(document.title).toBe(widgetLandingPages.timer.meta.title));
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(canonicalUrl);
+    expect(document.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(canonicalUrl);
+
+    cleanup();
+  });
+
   describe.each(CONFIGS)('$slug', ({ slug, config }) => {
     it('publishes its own canonical URL and page title', async () => {
       renderSlug(slug);

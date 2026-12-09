@@ -74,9 +74,12 @@ jobs:
           if [[ "$NODE_VERSION" == 22 ]]; then
             checks+=(
               "pnpm typecheck"
-              "pnpm lint && node scripts/generateVoiceCommandTypes.cjs --check && node scripts/generateDesktopHostScripts.cjs --check && pnpm test:build-config"
+              "pnpm lint"
+              "node scripts/generateVoiceCommandTypes.cjs --check"
+              "node scripts/generateDesktopHostScripts.cjs --check"
+              "pnpm test:build-config"
             )
-            names+=,types,static
+            names+=,types,lint,voice-types,desktop-scripts,build-config
           fi
           pnpm exec concurrently --success all --names "$names" --timings "${checks[@]}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -102,14 +105,23 @@ jobs:
       - uses: ./.github/actions/install-pnpm
       - name: Install Playwright Chromium
         run: pnpm --filter @classroom-widgets/teacher exec playwright-core install --with-deps chromium
-      - name: Run browser E2E checks
+      - name: Run room lifecycle E2E
         run: |
           CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/room-lifecycle" \
             pnpm --filter @classroom-widgets/teacher e2e:rooms
+      - name: Run activity state E2E
+        if: ${{ !cancelled() }}
+        run: |
           CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/activity-state" \
             pnpm --filter @classroom-widgets/teacher e2e:activity-state
+      - name: Run feedback delivery E2E
+        if: ${{ !cancelled() }}
+        run: |
           CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/feedback-delivery" \
             pnpm --filter @classroom-widgets/teacher e2e:feedback-delivery
+      - name: Run dropbox export E2E
+        if: ${{ !cancelled() }}
+        run: |
           CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/dropbox-export" \
             pnpm --filter @classroom-widgets/teacher e2e:dropbox
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

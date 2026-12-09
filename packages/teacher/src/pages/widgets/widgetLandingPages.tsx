@@ -750,6 +750,7 @@ const isWidgetLandingSlug = (slug: string): slug is WidgetLandingSlug =>
 
 export const WidgetLandingPageRoute: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  if (!slug || !isWidgetLandingSlug(slug)) return null;
-  return <WidgetLandingPage slug={slug} config={widgetLandingPages[slug]} />;
+  const normalizedSlug = slug?.toLowerCase();
+  if (!normalizedSlug || !isWidgetLandingSlug(normalizedSlug)) return null;
+  return <WidgetLandingPage slug={normalizedSlug} config={widgetLandingPages[normalizedSlug]} />;
 };
