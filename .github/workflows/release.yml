@@ -66,6 +66,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows
+          retention-days: 3
           path: |
             ClassroomWidgets-v*-windows-x64.zip
             ClassroomWidgets-v*-windows-x64-setup.exe
@@ -94,6 +95,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: linux
+          retention-days: 3
           path: |
             packages/linux-dashboard/dist/*.AppImage
             packages/linux-dashboard/dist/*.deb
@@ -139,6 +141,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: macos
+          retention-days: 3
           path: |
             dist/ClassroomWidgets-v*-macos.dmg
             dist/ClassroomWidgets-v*-mac.zip

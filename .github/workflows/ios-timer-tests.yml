@@ -44,5 +44,6 @@ jobs:
         if: always()
         with:
           name: classroom-timer-xcode-results
+          retention-days: 7
           path: ${{ runner.temp }}/ClassroomTimer.xcresult
           if-no-files-found: warn
