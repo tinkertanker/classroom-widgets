@@ -5,12 +5,6 @@ import {
   FaRotateLeft,
   FaMoon,
   FaSun,
-  FaCircle,
-  FaShapes,
-  FaBrush,
-  FaGripLines,
-  FaMountain,
-  FaWater,
   FaCircleInfo,
   FaLaptop,
   FaMicrophone,
@@ -32,15 +26,17 @@ import { MenuItem, MenuDivider, MenuSectionHeader } from '../../../components/ui
 import { useModal } from '../../../contexts/ModalContext';
 import LinkShortenerSettings from '../../../components/settings/LinkShortenerSettings';
 import { getReleaseLabel } from '../../../version';
-import { scenes } from '../../board/scenes';
+import { backgroundMotion, scenes } from '../../board/scenes';
+import Background from '../../board/components/Background';
 
-const patterns = [
-  { type: BackgroundType.GEOMETRIC, name: 'Geometric', icon: FaShapes },
-  { type: BackgroundType.GRADIENT, name: 'Gradient', icon: FaBrush },
-  { type: BackgroundType.LINES, name: 'Lines', icon: FaGripLines },
-  { type: BackgroundType.DOTS, name: 'Dots', icon: FaCircle },
-  { type: BackgroundType.LOWPOLY, name: 'Low Poly', icon: FaMountain },
-  { type: BackgroundType.SEAWAVE, name: 'Sea Wave', icon: FaWater },
+const backgrounds = [
+  ...scenes,
+  { type: BackgroundType.GRADIENT, name: 'Gradient' },
+  { type: BackgroundType.LOWPOLY, name: 'Low Poly' },
+  { type: BackgroundType.SEAWAVE, name: 'Sea Wave' },
+  { type: BackgroundType.GEOMETRIC, name: 'Geometric' },
+  { type: BackgroundType.LINES, name: 'Lines' },
+  { type: BackgroundType.DOTS, name: 'Dots' },
 ];
 
 interface BottomBarMenuProps {
@@ -56,6 +52,7 @@ const BottomBarMenu: React.FC<BottomBarMenuProps> = ({ onClose, onToggleLayout }
   const { showModal, hideModal } = useModal();
   const bottomBar = useWorkspaceStore((state) => state.bottomBar);
   const updateBottomBar = useWorkspaceStore((state) => state.updateBottomBar);
+  const motion = backgroundMotion(background, bottomBar);
 
   const layoutFormat = useWorkspaceStore((state) => state.layoutFormat);
   const voiceControlEnabled = bottomBar.voiceControlEnabled ?? false;
@@ -198,7 +195,7 @@ const BottomBarMenu: React.FC<BottomBarMenuProps> = ({ onClose, onToggleLayout }
       {showBackgrounds && (
         <div className="text-warm-gray-700 dark:text-warm-gray-200">
           <div className="grid grid-cols-3 gap-3 px-4 pt-2">
-            {scenes.map(({ type, name, light, dark }) => (
+            {backgrounds.map(({ type, name }) => (
               <button
                 key={type}
                 type="button"
@@ -206,32 +203,23 @@ const BottomBarMenu: React.FC<BottomBarMenuProps> = ({ onClose, onToggleLayout }
                 onClick={() => handleBackgroundChange(type)}
                 className="group text-xs font-medium aria-pressed:font-bold"
               >
-                <span className={clsx(
-                  'block overflow-hidden rounded-md mb-1 group-hover:ring-2 ring-sage-500',
+                <div aria-hidden="true" className={clsx(
+                  'relative aspect-video overflow-hidden rounded-md mb-1 group-hover:ring-2 ring-sage-500',
                   background === type && 'ring-2 ring-offset-2 dark:ring-offset-warm-gray-800'
                 )}>
-                  <img src={light.thumbnail} alt="" className="w-full aspect-video dark:hidden" />
-                  <img src={dark.thumbnail} alt="" className="w-full aspect-video hidden dark:block" />
-                </span>
+                  <div className="background-preview">
+                    <Background type={type} preview />
+                  </div>
+                </div>
                 {name}
               </button>
             ))}
           </div>
           <label className="flex items-center gap-2 px-4 py-2 text-sm cursor-pointer motion-reduce:hidden">
-            <input type="checkbox" className="accent-sage-600 w-4 h-4" checked={bottomBar.sceneMotion ?? false}
-              onChange={event => updateBottomBar({ sceneMotion: event.target.checked })} />
-            Animate scenes
+            <input type="checkbox" className="accent-sage-600 w-4 h-4" checked={motion.enabled}
+              onChange={event => updateBottomBar({ [motion.key]: event.target.checked })} />
+            {motion.key === 'sceneMotion' ? 'Animate scenes' : 'Animate patterns'}
           </label>
-          <MenuDivider />
-          <div className="grid grid-cols-2">
-            {patterns.map(({ type, name, icon }) => (
-              <MenuItem key={type} icon={icon} aria-pressed={background === type}
-                className="aria-pressed:font-bold aria-pressed:bg-sage-100 dark:aria-pressed:bg-warm-gray-700"
-                onClick={() => handleBackgroundChange(type)}>
-                {name}
-              </MenuItem>
-            ))}
-          </div>
         </div>
       )}
 

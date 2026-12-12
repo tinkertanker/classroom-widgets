@@ -1,17 +1,21 @@
 import React from 'react';
 import lowpolyBg from '../assets/backgrounds/lowpoly-bg.jpg';
 import seawaveBg from '../assets/backgrounds/seawave-bg.jpg';
+import lowpolyThumb from '../assets/backgrounds/lowpoly-thumb.webp';
+import seawaveThumb from '../assets/backgrounds/seawave-thumb.webp';
 import { BackgroundType } from '@shared/types';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
-import { scenes } from '../scenes';
+import { backgroundMotion, scenes } from '../scenes';
 import './Scene.css';
 
 interface BackgroundProps {
   type: BackgroundType;
+  preview?: boolean;
 }
 
-const Background: React.FC<BackgroundProps> = ({ type }) => {
-  const motion = useWorkspaceStore(state => state.bottomBar.sceneMotion);
+const Background: React.FC<BackgroundProps> = ({ type, preview = false }) => {
+  const motion = useWorkspaceStore(state => !preview && backgroundMotion(type, state.bottomBar).enabled);
+  const patternId = React.useId();
   // Use state to track dark mode changes
   const [isDarkMode, setIsDarkMode] = React.useState(
     document.documentElement.classList.contains('dark')
@@ -37,7 +41,7 @@ const Background: React.FC<BackgroundProps> = ({ type }) => {
       <div
         aria-hidden="true"
         className={`scene scene-${type}`}
-        style={{ backgroundImage: `url(${scene.image}), url(${scene.thumbnail})` }}
+        style={{ backgroundImage: preview ? `url(${scene.thumbnail})` : `url(${scene.image}), url(${scene.thumbnail})` }}
       >
         {motion && type === BackgroundType.COAST && !isDarkMode && (
           <svg className="scene-gulls" viewBox="0 0 90 36" fill="#28495b">
@@ -55,9 +59,9 @@ const Background: React.FC<BackgroundProps> = ({ type }) => {
     case 'geometric':
       return (
         <div className="absolute inset-0 overflow-hidden" style={{ zIndex: 0 }}>
-          <svg className="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <svg className="absolute inset-0 w-full h-full" data-motion={motion && type} xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <pattern id="hexagons" x="0" y="0" width="60" height="70" patternUnits="userSpaceOnUse">
+              <pattern id={patternId} x="0" y="0" width="60" height="70" patternUnits="userSpaceOnUse">
                 <polygon points="30,0 60,17.5 60,52.5 30,70 0,52.5 0,17.5" 
                   fill="none" 
                   stroke="var(--pattern-sage)" 
@@ -67,7 +71,7 @@ const Background: React.FC<BackgroundProps> = ({ type }) => {
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="var(--bg-main)" />
-            <rect width="100%" height="100%" fill="url(#hexagons)" />
+            <rect width="100%" height="100%" fill={`url(#${patternId})`} />
           </svg>
         </div>
       );
@@ -107,8 +111,8 @@ const Background: React.FC<BackgroundProps> = ({ type }) => {
             }}
           />
           
-          {/* Layer 4: Purple accent - NEW VIBRANT COLOR */}
-          <div 
+          <div
+            data-motion={motion && type}
             className="absolute top-[30%] left-[30%] w-[50%] h-[50%] blur-xl opacity-50"
             style={{
               background: isDarkMode
@@ -133,9 +137,9 @@ const Background: React.FC<BackgroundProps> = ({ type }) => {
       return (
         <div className="absolute inset-0 overflow-hidden" style={{ zIndex: 0 }}>
           <div className="absolute inset-0" style={{ backgroundColor: 'var(--bg-main)' }} />
-          <svg className="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <svg className="absolute inset-0 w-full h-full" data-motion={motion && type} xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <pattern id="waves" x="0" y="0" width="400" height="400" patternUnits="userSpaceOnUse">
+              <pattern id={patternId} x="0" y="0" width="400" height="400" patternUnits="userSpaceOnUse">
                 <path d="M0,50 Q100,25 200,50 T400,50" 
                   stroke="var(--pattern-sage)" 
                   strokeWidth="2" 
@@ -192,17 +196,17 @@ const Background: React.FC<BackgroundProps> = ({ type }) => {
                 />
               </pattern>
             </defs>
-            <rect width="100%" height="100%" fill="url(#waves)" />
+            <rect width="100%" height="100%" fill={`url(#${patternId})`} />
           </svg>
         </div>
       );
 
     case 'dots':
       return (
-        <div className="absolute inset-0" style={{ zIndex: 0 }}>
-          <svg className="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <div className="absolute inset-0 overflow-hidden" style={{ zIndex: 0 }}>
+          <svg className="absolute inset-0 w-full h-full" data-motion={motion && type} xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <pattern id="dots" x="0" y="0" width="30" height="30" patternUnits="userSpaceOnUse">
+              <pattern id={patternId} x="0" y="0" width="30" height="30" patternUnits="userSpaceOnUse">
                 <circle cx="15" cy="15" r="3" fill="var(--pattern-sage)" opacity={isDarkMode ? "0.4" : "0.6"} />
                 <circle cx="0" cy="0" r="2" fill="var(--pattern-terracotta)" opacity={isDarkMode ? "0.3" : "0.5"} />
                 <circle cx="30" cy="0" r="2" fill="var(--pattern-terracotta)" opacity={isDarkMode ? "0.3" : "0.5"} />
@@ -211,18 +215,19 @@ const Background: React.FC<BackgroundProps> = ({ type }) => {
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="var(--bg-main)" />
-            <rect width="100%" height="100%" fill="url(#dots)" />
+            <rect width="100%" height="100%" fill={`url(#${patternId})`} />
           </svg>
         </div>
       );
 
     case 'lowpoly':
       return (
-        <div className="absolute inset-0" style={{ zIndex: 0 }}>
-          <div 
+        <div className="absolute inset-0 overflow-hidden" style={{ zIndex: 0 }}>
+          <div
+            data-motion={motion && type}
             className="absolute inset-0 bg-cover bg-center bg-no-repeat" 
             style={{ 
-              backgroundImage: `url(${lowpolyBg})`,
+              backgroundImage: `url(${preview ? lowpolyThumb : lowpolyBg})`,
               filter: isDarkMode ? 'brightness(0.7)' : 'brightness(1)'
             }} 
           />
@@ -237,11 +242,12 @@ const Background: React.FC<BackgroundProps> = ({ type }) => {
 
     case 'seawave':
       return (
-        <div className="absolute inset-0" style={{ zIndex: 0 }}>
-          <div 
+        <div className="absolute inset-0 overflow-hidden" style={{ zIndex: 0 }}>
+          <div
+            data-motion={motion && type}
             className="absolute inset-0 bg-cover bg-center bg-no-repeat" 
             style={{ 
-              backgroundImage: `url(${seawaveBg})`,
+              backgroundImage: `url(${preview ? seawaveThumb : seawaveBg})`,
               filter: isDarkMode ? 'brightness(0.6) contrast(0.9)' : 'brightness(1)'
             }} 
           />

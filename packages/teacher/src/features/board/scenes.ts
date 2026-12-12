@@ -1,4 +1,5 @@
 import { BackgroundType } from '@shared/types';
+import type { BottomBarConfig } from '../../store/workspaceTypes';
 import coast from './assets/backgrounds/coast.webp';
 import coastThumb from './assets/backgrounds/coast-thumb.webp';
 import coastNight from './assets/backgrounds/coast-night.webp';
@@ -29,3 +30,9 @@ export const scenes = [
     dark: { image: spaceNight, thumbnail: spaceNightThumb },
   },
 ];
+
+export function backgroundMotion(type: BackgroundType, settings: BottomBarConfig) {
+  return scenes.some(scene => scene.type === type)
+    ? { key: 'sceneMotion', enabled: settings.sceneMotion ?? true }
+    : { key: 'patternMotion', enabled: settings.patternMotion ?? false };
+}

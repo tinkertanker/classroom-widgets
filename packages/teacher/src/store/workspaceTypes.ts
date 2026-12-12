@@ -9,6 +9,7 @@ export interface BottomBarConfig {
   showConnectionStatus: boolean;
   voiceControlEnabled?: boolean;  // Alpha feature
   sceneMotion?: boolean;
+  patternMotion?: boolean;
   recentWidgets?: WidgetType[];  // Recently launched widget types (most recent first)
   recentWidgetsLimit?: number;  // Max number of recent widgets to show (default: 5)
 }
