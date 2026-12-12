@@ -102,7 +102,10 @@ export enum BackgroundType {
   LINES = 'lines',
   DOTS = 'dots',
   LOWPOLY = 'lowpoly',
-  SEAWAVE = 'seawave'
+  SEAWAVE = 'seawave',
+  COAST = 'coast',
+  FOREST = 'forest',
+  SPACE = 'space'
 }
 
 // Error Types

@@ -2,12 +2,16 @@ import React from 'react';
 import lowpolyBg from '../assets/backgrounds/lowpoly-bg.jpg';
 import seawaveBg from '../assets/backgrounds/seawave-bg.jpg';
 import { BackgroundType } from '@shared/types';
+import { useWorkspaceStore } from '../../../store/workspaceStore';
+import { scenes } from '../scenes';
+import './Scene.css';
 
 interface BackgroundProps {
   type: BackgroundType;
 }
 
 const Background: React.FC<BackgroundProps> = ({ type }) => {
+  const motion = useWorkspaceStore(state => state.bottomBar.sceneMotion);
   // Use state to track dark mode changes
   const [isDarkMode, setIsDarkMode] = React.useState(
     document.documentElement.classList.contains('dark')
@@ -26,6 +30,26 @@ const Background: React.FC<BackgroundProps> = ({ type }) => {
 
     return () => observer.disconnect();
   }, []);
+
+  const scene = scenes.find(item => item.type === type)?.[isDarkMode ? 'dark' : 'light'];
+  if (scene) {
+    return (
+      <div
+        aria-hidden="true"
+        className={`scene scene-${type}`}
+        style={{ backgroundImage: `url(${scene.image}), url(${scene.thumbnail})` }}
+      >
+        {motion && type === BackgroundType.COAST && !isDarkMode && (
+          <svg className="scene-gulls" viewBox="0 0 90 36" fill="#28495b">
+            <path d="M0 12Q7 10 12 15Q16 9 25 9Q17 11 12 18Q8 13 0 12M40 4Q45 3 49 7Q53 2 60 2Q53 4 49 10Q45 5 40 4M67 28Q71 26 76 29Q79 25 85 25Q80 26 76 32Q72 28 67 28" />
+          </svg>
+        )}
+        {motion && type === BackgroundType.COAST && isDarkMode && <span className="scene-twinkle" />}
+        {motion && type === BackgroundType.SPACE && <span className="scene-meteor" />}
+        {motion && type === BackgroundType.FOREST && <span className="scene-pollen" />}
+      </div>
+    );
+  }
   
   switch (type) {
     case 'geometric':

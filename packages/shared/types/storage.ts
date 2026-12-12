@@ -106,6 +106,7 @@ export interface StoredBottomBarConfig {
   showClock: boolean;
   showConnectionStatus: boolean;
   voiceControlEnabled?: boolean;
+  sceneMotion?: boolean;
   recentWidgets?: WidgetType[];
   recentWidgetsLimit?: number;
 }

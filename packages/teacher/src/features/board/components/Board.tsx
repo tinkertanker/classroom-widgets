@@ -2,6 +2,7 @@ import React, { useRef, memo } from 'react';
 import { useWorkspace } from '@shared/hooks/useWorkspace';
 import { useZoomWithScroll } from '../hooks/useZoomWithScroll';
 import Background from './Background';
+import { scenes } from '../scenes';
 import { useWorkspaceUiStore } from '../../../store/workspaceUiStore';
 
 interface BoardProps {
@@ -12,6 +13,7 @@ interface BoardProps {
 
 const Board: React.FC<BoardProps> = ({ children, onBoardClick, stickerMode }) => {
   const { scale, background } = useWorkspace();
+  const isScene = scenes.some(scene => scene.type === background);
   const setFocusedWidget = useWorkspaceUiStore((state) => state.setFocusedWidget);
 
   const boardContainerRef = useRef<HTMLDivElement>(null);
@@ -38,6 +40,9 @@ const Board: React.FC<BoardProps> = ({ children, onBoardClick, stickerMode }) =>
       }}
     >
       
+      {/* Keep the whole landscape in view when the canvas pans or zooms. */}
+      {isScene && <div className="fixed inset-0 pointer-events-none"><Background type={background} /></div>}
+
       {/* Size wrapper to ensure correct scroll area */}
       <div style={{
         width: `${3000 * scale}px`,
@@ -69,7 +74,7 @@ const Board: React.FC<BoardProps> = ({ children, onBoardClick, stickerMode }) =>
           }}
         >
           {/* Background Pattern */}
-          <Background type={background} />
+          {!isScene && <Background type={background} />}
 
           {children}
           

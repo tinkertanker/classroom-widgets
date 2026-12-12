@@ -254,8 +254,8 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
       <div
         ref={bottomRef}
         className={clsx(
-          "toolbar-content inline-flex flex-col space-y-4 px-2 min-[540px]:px-4 pt-3 min-[540px]:pt-4 pb-2 max-w-full",
-          hudProximity.peekWrapper(isNear.bottom)
+          "toolbar-content relative inline-flex flex-col space-y-4 px-2 min-[540px]:px-4 pt-3 min-[540px]:pt-4 pb-2 max-w-full",
+          hudProximity.peekWrapper(isNear.bottom || showMenu)
         )}
       >
         {/* Main widget buttons */}
@@ -399,7 +399,7 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
             )}
 
             {/* Menu button */}
-            <div className="relative">
+            <div className="min-[540px]:relative">
               <button
               type="button"
               onClick={() => setShowMenu(!showMenu)}

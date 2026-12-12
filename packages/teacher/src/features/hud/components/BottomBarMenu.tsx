@@ -32,6 +32,16 @@ import { MenuItem, MenuDivider, MenuSectionHeader } from '../../../components/ui
 import { useModal } from '../../../contexts/ModalContext';
 import LinkShortenerSettings from '../../../components/settings/LinkShortenerSettings';
 import { getReleaseLabel } from '../../../version';
+import { scenes } from '../../board/scenes';
+
+const patterns = [
+  { type: BackgroundType.GEOMETRIC, name: 'Geometric', icon: FaShapes },
+  { type: BackgroundType.GRADIENT, name: 'Gradient', icon: FaBrush },
+  { type: BackgroundType.LINES, name: 'Lines', icon: FaGripLines },
+  { type: BackgroundType.DOTS, name: 'Dots', icon: FaCircle },
+  { type: BackgroundType.LOWPOLY, name: 'Low Poly', icon: FaMountain },
+  { type: BackgroundType.SEAWAVE, name: 'Sea Wave', icon: FaWater },
+];
 
 interface BottomBarMenuProps {
   onClose: () => void;
@@ -39,7 +49,7 @@ interface BottomBarMenuProps {
 }
 
 const BottomBarMenu: React.FC<BottomBarMenuProps> = ({ onClose, onToggleLayout }) => {
-  const { setBackground } = useWorkspace();
+  const { background, setBackground } = useWorkspace();
   const { theme, toggleTheme } = useTheme();
   const { removeAll } = useWidgets();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -130,7 +140,10 @@ const BottomBarMenu: React.FC<BottomBarMenuProps> = ({ onClose, onToggleLayout }
       ref={menuRef}
       role="menu"
       className={clsx(
-        'absolute right-4 bottom-16 min-w-[200px] py-2',
+        'absolute right-4 bottom-16 min-w-[200px] py-2 pointer-events-auto',
+        'max-[540px]:right-1/2 max-[540px]:translate-x-1/2 max-[540px]:bottom-[72px]',
+        'max-h-[calc(100dvh-5rem)] !overflow-y-auto overscroll-contain',
+        showBackgrounds && 'w-[min(300px,calc(100vw-2rem))]',
         dropdownContainer,
         zIndex.hudDropdown
       )}
@@ -175,6 +188,7 @@ const BottomBarMenu: React.FC<BottomBarMenuProps> = ({ onClose, onToggleLayout }
       {/* Background Options (collapsible) */}
       <MenuItem
         onClick={() => setShowBackgrounds(!showBackgrounds)}
+        aria-expanded={showBackgrounds}
         icon={FaPalette}
         rightContent={showBackgrounds ? <FaChevronDown className="w-3 h-3 text-warm-gray-400" /> : <FaChevronRight className="w-3 h-3 text-warm-gray-400" />}
       >
@@ -182,48 +196,42 @@ const BottomBarMenu: React.FC<BottomBarMenuProps> = ({ onClose, onToggleLayout }
       </MenuItem>
 
       {showBackgrounds && (
-        <div className="pl-4">
-          <MenuItem
-            onClick={() => handleBackgroundChange(BackgroundType.GEOMETRIC)}
-            icon={FaShapes}
-          >
-            Geometric
-          </MenuItem>
-
-          <MenuItem
-            onClick={() => handleBackgroundChange(BackgroundType.GRADIENT)}
-            icon={FaBrush}
-          >
-            Gradient
-          </MenuItem>
-
-          <MenuItem
-            onClick={() => handleBackgroundChange(BackgroundType.LINES)}
-            icon={FaGripLines}
-          >
-            Lines
-          </MenuItem>
-
-          <MenuItem
-            onClick={() => handleBackgroundChange(BackgroundType.DOTS)}
-            icon={FaCircle}
-          >
-            Dots
-          </MenuItem>
-
-          <MenuItem
-            onClick={() => handleBackgroundChange(BackgroundType.LOWPOLY)}
-            icon={FaMountain}
-          >
-            Low Poly
-          </MenuItem>
-
-          <MenuItem
-            onClick={() => handleBackgroundChange(BackgroundType.SEAWAVE)}
-            icon={FaWater}
-          >
-            Sea Wave
-          </MenuItem>
+        <div className="text-warm-gray-700 dark:text-warm-gray-200">
+          <div className="grid grid-cols-3 gap-3 px-4 pt-2">
+            {scenes.map(({ type, name, light, dark }) => (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={background === type}
+                onClick={() => handleBackgroundChange(type)}
+                className="group text-xs font-medium aria-pressed:font-bold"
+              >
+                <span className={clsx(
+                  'block overflow-hidden rounded-md mb-1 group-hover:ring-2 ring-sage-500',
+                  background === type && 'ring-2 ring-offset-2 dark:ring-offset-warm-gray-800'
+                )}>
+                  <img src={light.thumbnail} alt="" className="w-full aspect-video dark:hidden" />
+                  <img src={dark.thumbnail} alt="" className="w-full aspect-video hidden dark:block" />
+                </span>
+                {name}
+              </button>
+            ))}
+          </div>
+          <label className="flex items-center gap-2 px-4 py-2 text-sm cursor-pointer motion-reduce:hidden">
+            <input type="checkbox" className="accent-sage-600 w-4 h-4" checked={bottomBar.sceneMotion ?? false}
+              onChange={event => updateBottomBar({ sceneMotion: event.target.checked })} />
+            Animate scenes
+          </label>
+          <MenuDivider />
+          <div className="grid grid-cols-2">
+            {patterns.map(({ type, name, icon }) => (
+              <MenuItem key={type} icon={icon} aria-pressed={background === type}
+                className="aria-pressed:font-bold aria-pressed:bg-sage-100 dark:aria-pressed:bg-warm-gray-700"
+                onClick={() => handleBackgroundChange(type)}>
+                {name}
+              </MenuItem>
+            ))}
+          </div>
         </div>
       )}
 
