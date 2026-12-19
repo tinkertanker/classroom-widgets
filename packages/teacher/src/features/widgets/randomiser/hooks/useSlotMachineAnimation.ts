@@ -14,7 +14,6 @@ export function useSlotMachineAnimation({
 }: UseSlotMachineAnimationOptions = {}) {
   const [selectedItemIndex, setSelectedItemIndex] = useState(0);
   const [isSpinning, setIsSpinning] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [displayChoices, setDisplayChoices] = useState<string[]>([]);
   // Callers pass an inline callback; keeping it out of the effect's deps stops
   // every re-render mid-spin from re-picking the winner and restarting the timer.
@@ -23,10 +22,7 @@ export function useSlotMachineAnimation({
 
   // Start the slot machine animation
   const startAnimation = useCallback((choices: string[]) => {
-    if (choices.length === 0) return null;
-
-    setIsLoading(true);
-    setDisplayChoices(choices);
+    if (choices.length === 0) return;
 
     // Randomize the order using Fisher-Yates shuffle
     const shuffledChoices = [...choices];
@@ -35,54 +31,32 @@ export function useSlotMachineAnimation({
       [shuffledChoices[i], shuffledChoices[j]] = [shuffledChoices[j], shuffledChoices[i]];
     }
 
-    // Select a random index
-    const randomIndex = Math.floor(Math.random() * shuffledChoices.length);
-    const selectedItem = shuffledChoices[randomIndex];
-
-    return { selectedItem, selectedIndex: randomIndex, shuffledChoices };
+    setDisplayChoices(shuffledChoices);
+    setSelectedItemIndex(Math.floor(Math.random() * shuffledChoices.length));
+    setIsSpinning(true);
   }, []);
 
   // Handle animation lifecycle
   useEffect(() => {
-    if (isLoading && displayChoices.length > 0) {
-      // Select random index for animation
-      const randomIndex = Math.floor(Math.random() * displayChoices.length);
-      setSelectedItemIndex(randomIndex);
-      setIsSpinning(true);
+    if (!isSpinning) return;
+    const timer = setTimeout(() => {
+      setIsSpinning(false);
+      onAnimationCompleteRef.current?.(displayChoices[selectedItemIndex], selectedItemIndex);
+    }, duration);
+    return () => clearTimeout(timer);
+  }, [isSpinning, displayChoices, selectedItemIndex, duration]);
 
-      // Complete animation after duration
-      const timer = setTimeout(() => {
-        const selectedItem = displayChoices[randomIndex];
-        setIsLoading(false);
-        setIsSpinning(false);
-        onAnimationCompleteRef.current?.(selectedItem, randomIndex);
-      }, duration);
-
-      return () => clearTimeout(timer);
-    }
-  }, [isLoading, displayChoices, duration]);
-
-  // Reset animation state
-  const resetAnimation = useCallback(() => {
+  const replaceChoices = useCallback((choices: string[]) => {
+    setDisplayChoices(choices);
     setIsSpinning(false);
     setSelectedItemIndex(0);
   }, []);
 
-  // Clear display choices
-  const clearDisplay = useCallback(() => {
-    setDisplayChoices([]);
-    resetAnimation();
-  }, [resetAnimation]);
-
   return {
     selectedItemIndex,
     isSpinning,
-    isLoading,
     displayChoices,
     startAnimation,
-    resetAnimation,
-    clearDisplay,
-    setDisplayChoices,
-    setIsLoading
+    replaceChoices
   };
 }

@@ -210,7 +210,13 @@ const SlotMachine: React.FC<SlotMachineProps> = ({
   }, [itemLayouts]);
 
   useEffect(() => {
-    if (isSpinning && items.length > 0) {
+    // Saving the same list can stop the reel between frames without remounting it.
+    if (!isSpinning) {
+      setDisplayIndex(selectedIndex);
+      setDisplayOffset(0);
+      return;
+    }
+    if (items.length > 0) {
       // Cancel any ongoing animation
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);

@@ -51,12 +51,9 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
   const {
     selectedItemIndex,
     isSpinning,
-    isLoading,
     displayChoices,
     startAnimation,
-    resetAnimation,
-    setDisplayChoices,
-    setIsLoading
+    replaceChoices
   } = useSlotMachineAnimation({
     onAnimationComplete: (selectedItem) => {
       setResult(selectedItem);
@@ -88,20 +85,9 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
             updateRemovedChoices(newRemovedChoices);
           }}
           onSave={(activeChoices) => {
-            // Update displayChoices to show items immediately if there are active choices
-            if (activeChoices.length > 0) {
-              setDisplayChoices(activeChoices);
-              setResult("Ready to randomise!");
-              // Reset animation state to prepare for next randomisation
-              resetAnimation();
-              setButtonSettings("normal");
-            } else {
-              // Clear display choices if no active choices
-              setDisplayChoices([]);
-              setResult("Enter a list to randomise!");
-              setButtonSettings("normal");
-            }
-            // Close the modal
+            replaceChoices(activeChoices);
+            setResult(activeChoices.length ? "Ready to randomise!" : "Enter a list to randomise!");
+            setButtonSettings("normal");
             hideModal();
           }}
           onClose={() => {
@@ -131,12 +117,7 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
         return;
       }
 
-      // Start the animation
-      const animationData = startAnimation(activeChoices);
-      if (animationData) {
-        setIsLoading(true);
-        setDisplayChoices(animationData.shuffledChoices);
-      }
+      startAnimation(activeChoices);
     } else {
       setResult("Nothing to randomise! Click me to enter a list to randomise!");
       setInput("");
@@ -151,11 +132,8 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
     if (result && !removedChoices.includes(result)) {
       const removalResult = removeChoice(result);
       if (removalResult) {
-        // Update display choices
-        if (removalResult.activeChoices.length > 0) {
-          setDisplayChoices(removalResult.activeChoices);
-        } else {
-          setDisplayChoices([]);
+        replaceChoices(removalResult.activeChoices);
+        if (removalResult.activeChoices.length === 0) {
           setResult("Enter a list to randomise!");
         }
         setButtonSettings("normal");
@@ -168,7 +146,7 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
     if (savedState?.choices && savedState.choices.length > 0) {
       const activeChoices = getActiveChoices();
       if (activeChoices.length > 0) {
-        setDisplayChoices(activeChoices);
+        replaceChoices(activeChoices);
         setResult("Ready to randomise!");
       }
     }
@@ -186,7 +164,7 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
                 : 'hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600'
             }`}
             onDoubleClick={() => {
-              if (!isLoading) {
+              if (!isSpinning) {
                 openSettings();
               }
             }}
@@ -235,7 +213,7 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
       </div>
       <RandomiserControlBar
         buttonSettings={buttonSettings}
-        isLoading={isLoading}
+        isLoading={isSpinning}
         result={result}
         removedChoices={removedChoices}
         onRandomise={handleRandomise}

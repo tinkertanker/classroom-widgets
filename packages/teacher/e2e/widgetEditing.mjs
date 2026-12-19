@@ -10,7 +10,7 @@ import { chromium } from 'playwright-core';
 import { createStepLog, newTeacherContext, prepareEvidence, startStack } from './harness.mjs';
 
 const evidence = prepareEvidence('widget-editing', [
-  'widget-editing.txt', 'randomiser-cancel.png', 'qr-normal.png',
+  'widget-editing.txt', 'randomiser-cancel.png', 'randomiser-retry.png', 'qr-normal.png',
   'qr-error.png', 'qr-error-narrow.png', 'qr-recovered.png',
   'qr-dense.png', 'qr-dense-narrow.png', 'qr-dense-long-title.png',
   'randomiser-failure.png', 'qr-failure.png',
@@ -81,6 +81,34 @@ async function randomiser(page) {
   await openRandomiserSettings(page);
   await checkLists(page, 'Dina\nEvan\nFaye', 'Evan');
   step('Randomiser: Save normalises and persists both lists; the reel excludes removed choices');
+
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  const spin = page.getByRole('button', { name: 'Randomise!!' });
+  const again = page.getByRole('button', { name: 'Again!' });
+  const remove = page.getByRole('button', { name: 'Remove option' });
+  await save.click();
+  await spin.click();
+  await openRandomiserSettings(page);
+  await active.fill('');
+  await save.click();
+  await page.getByText('Enter a list to randomise!', { exact: true }).waitFor();
+  assert.ok(await spin.isEnabled(), 'saving an empty list cancels the spin');
+
+  await openRandomiserSettings(page);
+  await active.fill('Dina');
+  await save.click();
+  await spin.click();
+  await openRandomiserSettings(page);
+  await save.click();
+  assert.ok(await spin.isEnabled(), 'saving a nonempty list also stops the spin');
+  await spin.click();
+  await again.click();
+  assert.ok(await remove.isDisabled(), 'cannot remove the previous winner during a retry');
+  await page.locator('.react-draggable').screenshot({ path: join(evidence, 'randomiser-retry.png') });
+  await remove.click();
+  await openRandomiserSettings(page);
+  await checkLists(page, '', 'Evan\nDina');
+  step('Randomiser: clearing mid-spin cancels the draw; Again locks removal until the new draw finishes');
 }
 
 async function waitForPaintedQR(page) {
