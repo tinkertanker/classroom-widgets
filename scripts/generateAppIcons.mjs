@@ -14,6 +14,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
+import { PNG } from 'pngjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -92,8 +93,8 @@ const PALETTE = {
 
 // ---------- colour icon ----------
 // variant: 'large' (64px and up) or 'small' (hand-tuned flat master for 16–32px)
-// plate: true draws the macOS-style amber plate; false leaves only the sticker (Icon Composer layer, Linux tray)
-function colourIcon({ id, variant = 'large', dark = false, plate = true }) {
+// plate: inset for desktop, full for iOS, or false for the sticker alone.
+function colourIcon({ id, variant = 'large', dark = false, plate = 'inset' }) {
   const small = variant === 'small';
   const ring = small ? SMALL : LARGE;
   const c = PALETTE[dark ? 'dark' : 'light'];
@@ -112,13 +113,16 @@ function colourIcon({ id, variant = 'large', dark = false, plate = true }) {
       : `<g transform="${hT}">${hamsterSilhouette(fill, ring.hamster.outline / ring.hamster.scale)}</g>`)
     + `</g>`;
 
-  const plateSvg = !plate ? '' : small
+  const amber = `<rect x="100" y="100" width="824" height="824" fill="url(#${id}-plate)"/>`
+    + `<path d="M470 100L924 100L924 600Z" fill="${c.facetHi[0]}" fill-opacity="${c.facetHi[1]}"/>`
+    + `<path d="M100 470L100 924L660 924Z" fill="${c.facetLo[0]}" fill-opacity="${c.facetLo[1]}"/>`;
+  const shadow = sticker(c.shadow[0], `opacity="${c.shadow[1]}" transform="translate(10 18)" filter="url(#${id}-blur)"`);
+  const plateSvg = !plate ? '' : plate === 'full'
+    ? `<svg width="1024" height="1024" viewBox="100 100 824 824">${amber}</svg>${shadow}`
+    : small
     ? `<rect x="100" y="100" width="824" height="824" rx="185" fill="${c.plate[1]}"/>`
     : `<rect x="108" y="114" width="808" height="814" rx="182" fill="#3b2410" fill-opacity="0.3" filter="url(#${id}-drop)"/>`
-      + `<g clip-path="url(#${id}-clip)"><rect x="100" y="100" width="824" height="824" fill="url(#${id}-plate)"/>`
-      + `<path d="M470 100L924 100L924 600Z" fill="${c.facetHi[0]}" fill-opacity="${c.facetHi[1]}"/>`
-      + `<path d="M100 470L100 924L660 924Z" fill="${c.facetLo[0]}" fill-opacity="${c.facetLo[1]}"/>`
-      + sticker(c.shadow[0], `opacity="${c.shadow[1]}" transform="translate(10 18)" filter="url(#${id}-blur)"`)
+      + `<g clip-path="url(#${id}-clip)">${amber}${shadow}`
       + `</g><rect x="104" y="104" width="816" height="816" rx="181" fill="none" stroke="${c.rim[0]}" stroke-opacity="${c.rim[1]}" stroke-width="8"/>`;
 
   const outline = ` stroke="#8B4513" stroke-width="${r1(ring.dots ? ring.dots.body * 0.14 : 0)}"`;
@@ -266,6 +270,11 @@ write('assets/app-icon/app-icon-small.svg', svg.iconSmall);
 write('assets/app-icon/app-icon-maskable.svg', svg.maskable);
 write('assets/app-icon/menu-bar-glyph.svg', svg.glyph);
 write('assets/app-icon/preview.png', png(svg.icon, 512));
+
+// iOS masks the square itself. Export RGB without an alpha channel for App Store validation.
+const ios = new Resvg(colourIcon({ id: 'ios', plate: 'full' })).render();
+write('packages/ios-app/Assets.xcassets/AppIcon.appiconset/AppIcon.png',
+  PNG.sync.write({ width: ios.width, height: ios.height, data: ios.pixels }, { colorType: 2 }));
 
 // macOS
 const MAC = 'packages/macos-dashboard';
