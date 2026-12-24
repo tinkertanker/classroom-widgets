@@ -192,6 +192,36 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
       // also pile up across repeated invocations and outlive unmount
       addWidget(config.type, { x, y });
     });
+
+    const totalWidth = MARGIN * 2 + COLUMNS * (350 + SPACING);
+    const totalHeight = currentY + rowMaxHeight + MARGIN;
+
+    showModal({
+      title: 'Debug: All Widgets Launched',
+      content: (
+        <div className="p-4">
+          <p className="text-warm-gray-700 dark:text-warm-gray-300">
+            Launched {sortedWidgets.length} widgets in a grid layout.
+          </p>
+          <p className="text-sm text-warm-gray-600 dark:text-warm-gray-400 mt-2">
+            Widgets are arranged in {COLUMNS} columns with {SPACING}px spacing.
+          </p>
+          <p className="text-sm text-warm-gray-600 dark:text-warm-gray-400 mt-1">
+            Total area: {totalWidth} × {totalHeight} pixels
+          </p>
+          <div className="mt-3 text-xs text-warm-gray-500 dark:text-warm-gray-400">
+            <p className="font-semibold">Widgets by category:</p>
+            <ul className="mt-1 space-y-1">
+              <li>• Teaching Tools: {sortedWidgets.filter(w => w.category === 'teaching_tools').length}</li>
+              <li>• Interactive: {sortedWidgets.filter(w => w.category === 'interactive').length}</li>
+              <li>• Fun: {sortedWidgets.filter(w => w.category === 'fun').length}</li>
+              <li>• Networked: {sortedWidgets.filter(w => w.category === 'networked').length}</li>
+            </ul>
+          </div>
+        </div>
+      ),
+      className: 'max-w-md bg-soft-white dark:bg-warm-gray-800 rounded-lg shadow-xl'
+    });
   };
 
   // Use recent widgets for the toolbar, fallback to visible defaults

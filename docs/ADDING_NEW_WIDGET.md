@@ -242,7 +242,6 @@ function MyWidget({ widgetId, savedState, onStateChange }: WidgetProps) {
         clearLabel="Clear all"
         activeLabel="Pause widget"
         inactiveLabel="Start widget"
-        showSettings={false}
         clearVariant="clear"
       />
     </div>

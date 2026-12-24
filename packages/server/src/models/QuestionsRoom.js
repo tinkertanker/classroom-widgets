@@ -95,7 +95,8 @@ class QuestionsRoom extends Room {
     return {
       ...super.toJSON(),
       questions: this.questions,
-      questionCount: this.getQuestionCount()
+      questionCount: this.getQuestionCount(),
+      unansweredCount: this.questions.filter(q => !q.answered).length
     };
   }
 

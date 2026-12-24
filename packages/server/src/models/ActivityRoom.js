@@ -25,6 +25,7 @@ function collectRecipeIds(blocks, type, property, ids = new Set()) {
 class ActivityRoom extends Room {
   constructor(code, widgetId = null) {
     super(code, widgetId);
+    this.activityType = null; // 'fill-blank' | 'sorting' | 'sequencing' | 'matching'
     this.activity = null; // Full activity definition with UI recipe
     this.responses = new Map(); // socketId -> { answers, results, submittedAt }
     this.showImmediateFeedback = true;
@@ -40,6 +41,7 @@ class ActivityRoom extends Room {
    * Set activity data from teacher
    */
   setActivity(activityData) {
+    this.activityType = activityData.type;
     this.activity = {
       id: activityData.id || `activity-${Date.now()}`,
       type: activityData.type,
@@ -417,6 +419,7 @@ class ActivityRoom extends Room {
   toJSON() {
     return {
       ...super.toJSON(),
+      activityType: this.activityType,
       activity: this.activity,
       responseCount: this.getResponseCount(),
       answersRevealed: this.answersRevealed,

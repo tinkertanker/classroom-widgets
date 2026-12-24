@@ -53,7 +53,8 @@ class HandoutRoom extends Room {
   toJSON() {
     return {
       ...super.toJSON(),
-      items: this.items
+      items: this.items,
+      itemCount: this.items.length
     };
   }
 }

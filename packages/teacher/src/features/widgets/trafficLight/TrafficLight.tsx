@@ -102,8 +102,8 @@ function TrafficLight({ savedState, onStateChange }: TrafficLightProps) {
                       })`,
                   boxShadow: activeLight === color
                     ? `0 0 20px 5px ${
-                        color === "#ffa500" ? "rgba(255, 165, 0, 0.5)" : 
-                        color === "#008000" ? "rgba(34, 139, 34, 0.5)" : 
+                        color === "#ffa500" ? "rgba(255, 165, 0, 0.5)" :
+                        color === "#008000" ? "rgba(34, 139, 34, 0.5)" :
                         "rgba(220, 20, 20, 0.5)"
                       }, inset -2px -2px 8px rgba(0, 0, 0, 0.3), inset 2px 2px 8px rgba(255, 255, 255, 0.2)`
                     : "inset -2px -2px 8px rgba(0, 0, 0, 0.5), inset 1px 1px 4px rgba(255, 255, 255, 0.1)",
@@ -113,7 +113,7 @@ function TrafficLight({ savedState, onStateChange }: TrafficLightProps) {
                 onClick={() => handleLightClick(color)}
               >
                 {/* Glass reflection effect */}
-                <div 
+                <div
                   className="absolute rounded-full pointer-events-none"
                   style={{
                     top: '10%',
