@@ -141,7 +141,8 @@ function buildVoiceCommandPatterns() {
 
     // POLL WIDGET COMMANDS
     {
-      pattern: /(?:create|start|make).*poll/i,
+      // "start a poll" creates one; "start the poll" falls through to START_POLL.
+      pattern: /(?:create|make|start\s+(?:up\s+)?(?:a|an|another|new)\b).*poll/i,
       action: 'CREATE_POLL',
       target: 'poll',
       parameters: () => ({ options: ['Option 1', 'Option 2'] }),

@@ -147,3 +147,28 @@ test('a client failure falls back to an UNKNOWN command with alternatives', asyn
     ['CREATE_TIMER', 'CREATE_LIST', 'RANDOMISE']
   );
 });
+
+// Failure mode: a broken generated client or native module is reported as a
+// missing tsx install, so the operator chases the wrong fix.
+test('reports the real reason the BAML client failed to load', async (t) => {
+  require('tsx/cjs');
+  const clientPath = require.resolve('../../baml_client');
+  const saved = require.cache[clientPath];
+  require.cache[clientPath] = {
+    id: clientPath, filename: clientPath, loaded: true,
+    get exports() { throw new Error('generated client is out of date: regenerate it'); }
+  };
+  t.after(() => {
+    if (saved) require.cache[clientPath] = saved;
+    else delete require.cache[clientPath];
+  });
+  const errors = [];
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'error', (...args) => errors.push(require('node:util').format(...args)));
+
+  await new BAMLVoiceCommandService().processVoiceCommand('start a snake game');
+
+  const logged = errors.join('\n');
+  assert.match(logged, /generated client is out of date/);
+  assert.doesNotMatch(logged, /requires tsx/);
+});

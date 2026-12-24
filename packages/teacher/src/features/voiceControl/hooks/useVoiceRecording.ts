@@ -163,10 +163,13 @@ export const useVoiceRecording = (): UseVoiceRecordingReturn => {
           error: null // Clear any errors
         }));
       } else {
+        // Nothing was said; clear the processing flag stopRecording set.
         setState(prev => ({
           ...prev,
           isListening: false,
-          isGathering: false
+          isGathering: false,
+          isProcessing: false,
+          error: prev.error ?? 'No speech detected. Please try speaking more clearly or check your microphone.'
         }));
       }
     };

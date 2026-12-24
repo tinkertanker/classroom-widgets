@@ -12,15 +12,33 @@ namespace ClassroomWidgets;
 public sealed class UpdateController
 {
     private const string LatestReleaseApi = "https://api.github.com/repos/tinkertanker/classroom-widgets/releases/latest";
-    private static readonly HttpClient Client = CreateClient();
+    private readonly HttpClient _client;
     private readonly Func<Task> _quit;
+    private readonly Func<string, string, MessageBoxButton, MessageBoxImage, MessageBoxResult> _showMessage;
+    private readonly Action<string> _openUrl;
     private bool _checking;
+    private bool _manual;
 
-    public UpdateController(Func<Task> quit) => _quit = quit;
+    public UpdateController(
+        Func<Task> quit,
+        HttpMessageHandler? network = null,
+        Func<string, string, MessageBoxButton, MessageBoxImage, MessageBoxResult>? showMessage = null,
+        Action<string>? openUrl = null)
+    {
+        _quit = quit;
+        _client = CreateClient(network ?? new HttpClientHandler());
+        _showMessage = showMessage ?? MessageBox.Show;
+        _openUrl = openUrl ?? (url => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }));
+    }
+
     public event Action<string?>? UpdateAvailable;
 
     public async Task CheckAsync(bool manual = false)
     {
+        // A click during the startup check turns that check into a manual one.
+        // The automatic path only awaits before it first reads _manual, so a
+        // click while it waits is always seen and answered by that check.
+        _manual |= manual;
         if (_checking) return;
         _checking = true;
         var installApproved = false;
@@ -28,7 +46,7 @@ public sealed class UpdateController
         string? downloadPath = null;
         try
         {
-            using var response = await Client.GetAsync(LatestReleaseApi);
+            using var response = await _client.GetAsync(LatestReleaseApi);
             response.EnsureSuccessStatusCode();
             await using var content = await response.Content.ReadAsStreamAsync();
             var release = await JsonSerializer.DeserializeAsync<GitHubRelease>(content);
@@ -39,7 +57,7 @@ public sealed class UpdateController
             if (available <= current)
             {
                 UpdateAvailable?.Invoke(null);
-                if (manual) MessageBox.Show($"Version {App.AppVersion} is the latest version.", "Classroom Widgets is up to date", MessageBoxButton.OK, MessageBoxImage.Information);
+                if (_manual) _showMessage($"Version {App.AppVersion} is the latest version.", "Classroom Widgets is up to date", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             var availableVersion = available.ToString(3);
@@ -51,16 +69,16 @@ public sealed class UpdateController
             if (asset is null)
             {
                 UpdateAvailable?.Invoke(null);
-                if (manual) OpenReleasePage(release.HtmlUrl, $"Version {availableVersion} is available, but its Windows installer is not attached yet.");
+                if (_manual) OpenReleasePage(release.HtmlUrl, $"Version {availableVersion} is available, but its Windows installer is not attached yet.");
                 return;
             }
             UpdateAvailable?.Invoke(availableVersion);
-            if (!manual) return;
+            if (!_manual) return;
 
             if (!CanWriteToInstallDirectory())
             {
                 var location = Path.GetFullPath(AppContext.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar);
-                MessageBox.Show(
+                _showMessage(
                     $"Classroom Widgets is installed in\n{location}\nwhich this account cannot modify, so the automatic update would fail and roll back.\n\nReinstall to the default per-user location (no administrator rights needed), or run the new installer manually as administrator.",
                     "Unable to update Classroom Widgets",
                     MessageBoxButton.OK,
@@ -68,7 +86,7 @@ public sealed class UpdateController
                 return;
             }
 
-            var choice = MessageBox.Show(
+            var choice = _showMessage(
                 $"Classroom Widgets {availableVersion} is available.\n\nYou are using version {App.AppVersion}. The update will be downloaded and the app will restart.",
                 "Update available",
                 MessageBoxButton.OKCancel,
@@ -77,7 +95,7 @@ public sealed class UpdateController
             installApproved = true;
 
             downloadPath = Path.Combine(Path.GetTempPath(), expectedName);
-            using (var download = await Client.GetAsync(asset.DownloadUrl, HttpCompletionOption.ResponseHeadersRead))
+            using (var download = await _client.GetAsync(asset.DownloadUrl, HttpCompletionOption.ResponseHeadersRead))
             {
                 download.EnsureSuccessStatusCode();
                 await using var source = await download.Content.ReadAsStreamAsync();
@@ -101,18 +119,27 @@ public sealed class UpdateController
         {
             if (!handoffStarted && downloadPath is not null) TryDeleteFile(downloadPath);
             DashboardLog.Warn($"Update check failed: {error.Message}");
-            if (manual || installApproved) MessageBox.Show("The update could not be installed. The existing app has not been changed. Check your connection and try again.", "Unable to update Classroom Widgets", MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (_manual || installApproved) _showMessage("The update could not be installed. The existing app has not been changed. Check your connection and try again.", "Unable to update Classroom Widgets", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
             _checking = false;
+            _manual = false;
         }
     }
 
-    private static void OpenReleasePage(string url, string message)
+    private void OpenReleasePage(string url, string message)
     {
-        if (MessageBox.Show(message, "Update available", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
-        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        if (_showMessage(message, "Update available", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
+        try
+        {
+            _openUrl(url);
+        }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            DashboardLog.Warn($"Unable to open the release page: {error.Message}");
+            _showMessage($"Your browser could not be opened. Download the update from:\n{url}", "Update available", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private static void StartPortableUpdate(string archive)
@@ -237,9 +264,9 @@ public sealed class UpdateController
         Process.Start(start);
     }
 
-    private static HttpClient CreateClient()
+    private static HttpClient CreateClient(HttpMessageHandler network)
     {
-        var client = new HttpClient();
+        var client = new HttpClient(network);
         client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ClassroomWidgets", App.AppVersion));
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         return client;
