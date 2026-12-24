@@ -101,6 +101,7 @@ final class WidgetMovementTests: XCTestCase {
             let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
             view.cacheDisplay(in: view.bounds, to: bitmap)
             let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+            try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
             try png.write(to: URL(fileURLWithPath: directory).appendingPathComponent("display-moved-onto-source.png"))
         }
         previous()
