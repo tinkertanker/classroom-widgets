@@ -38,10 +38,16 @@ jobs:
       - name: Boot the iPhone simulator in the background
         id: simulator
         run: |
-          udid=$(xcrun simctl list devices available -j | jq -r '
-            [.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS"))
-              | .value[] | select(.name == "iPhone 16")] | last | .udid // empty')
-          [[ -n "$udid" ]] || { echo "::error::No available iPhone 16 simulator"; exit 1; }
+          # CoreSimulator can be slow to answer on a fresh runner, which made
+          # xcodebuild's own destination lookup fail with an empty device list.
+          for attempt in 1 2 3 4 5 6; do
+            udid=$(xcrun simctl list devices available -j | jq -r '
+              [.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS"))
+                | .value[] | select(.name == "iPhone 16")] | last | .udid // empty') || udid=
+            [[ -n "$udid" ]] && break
+            echo "No iPhone 16 simulator listed yet (attempt $attempt)"; sleep 10
+          done
+          [[ -n "$udid" ]] || { xcrun simctl list devices available; echo "::error::No available iPhone 16 simulator"; exit 1; }
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
           (xcrun simctl bootstatus "$udid" -b
             echo $? > "$RUNNER_TEMP/simulator.status") > "$RUNNER_TEMP/simulator.log" 2>&1 &
