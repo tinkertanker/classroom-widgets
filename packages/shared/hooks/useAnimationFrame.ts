@@ -34,8 +34,11 @@ export function useAnimationFrame(
 
     const deltaTime = timestamp - previousTimeRef.current;
     
-    // If FPS is specified, only update at the target frame rate
-    const targetFrameTime = fps ? 1000 / fps : 0;
+    // If FPS is specified, only update at the target frame rate. Frame
+    // timestamps jitter around the display's interval, so a 60 Hz frame can
+    // arrive at 16.6 ms; accept frames up to 10% early or half of them are
+    // skipped.
+    const targetFrameTime = fps ? (1000 / fps) * 0.9 : 0;
     
     if (!fps || deltaTime >= targetFrameTime) {
       callbackRef.current(deltaTime, timestamp);
