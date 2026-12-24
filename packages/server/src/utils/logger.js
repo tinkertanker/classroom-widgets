@@ -3,13 +3,14 @@ const path = require('path');
 const util = require('util');
 
 class Logger {
-  constructor() {
+  constructor(options = {}) {
     this.options = {
       level: process.env.LOG_LEVEL || 'info',
       writeToFile: process.env.NODE_ENV === 'production',
       logDir: path.join(__dirname, '../../logs'),
       maxFileSize: 10 * 1024 * 1024, // 10MB
-      rotationCheckIntervalMs: 60 * 1000
+      rotationCheckIntervalMs: 60 * 1000,
+      ...options
     };
 
     this.levels = {
@@ -29,29 +30,44 @@ class Logger {
 
     this.lastRotationCheck = new Map();
 
+    // Ensure log directory exists
     if (this.options.writeToFile) {
       this.ensureLogDirectory();
     }
   }
 
+  /**
+   * Ensure log directory exists
+   */
   ensureLogDirectory() {
     if (!fs.existsSync(this.options.logDir)) {
       fs.mkdirSync(this.options.logDir, { recursive: true });
     }
   }
 
+  /**
+   * Get current log file path
+   */
   getLogFilePath(level) {
     const date = new Date().toISOString().split('T')[0];
     return path.join(this.options.logDir, `${level}-${date}.log`);
   }
 
-  formatMessage(level, message, meta = {}) {
+  /**
+   * Format log message
+   */
+  formatMessage(level, args) {
     const timestamp = new Date().toISOString();
-    const formattedMeta = Object.keys(meta).length > 0 
-      ? ` ${util.inspect(meta, { depth: 3, colors: false })}` 
-      : '';
-    
-    return `[${timestamp}] [${level.toUpperCase()}] ${message}${formattedMeta}`;
+    // Quote strings with control characters, which may come from clients,
+    // so they cannot start a forged log line.
+    const text = args
+      .map((arg) => {
+        if (typeof arg !== 'string') return util.inspect(arg, { depth: 3, colors: false, breakLength: Infinity, compact: true });
+        return /[\x00-\x1f\x7f-\x9f]/.test(arg) ? util.inspect(arg, { breakLength: Infinity }) : arg;
+      })
+      .join(' ');
+
+    return `[${timestamp}] [${level.toUpperCase()}] ${text}`;
   }
 
   /**
@@ -100,13 +116,18 @@ class Logger {
     });
   }
 
-  log(level, message, meta = {}) {
+  /**
+   * Log method
+   */
+  log(level, ...args) {
+    // Check if we should log this level
     if (this.levels[level] > this.levels[this.options.level]) {
       return;
     }
 
-    const formattedMessage = this.formatMessage(level, message, meta);
+    const formattedMessage = this.formatMessage(level, args);
 
+    // Console output with colors
     if (process.env.NODE_ENV !== 'production') {
       const color = this.colors[level] || this.colors.reset;
       console.log(`${color}${formattedMessage}${this.colors.reset}`);
@@ -114,26 +135,31 @@ class Logger {
       console.log(formattedMessage);
     }
 
+    // File output
     this.writeToFile(level, formattedMessage);
   }
 
-  error(message, meta) {
-    this.log('error', message, meta);
+  /**
+   * Log level methods
+   */
+  error(...args) {
+    this.log('error', ...args);
   }
 
-  warn(message, meta) {
-    this.log('warn', message, meta);
+  warn(...args) {
+    this.log('warn', ...args);
   }
 
-  info(message, meta) {
-    this.log('info', message, meta);
+  info(...args) {
+    this.log('info', ...args);
   }
 
-  debug(message, meta) {
-    this.log('debug', message, meta);
+  debug(...args) {
+    this.log('debug', ...args);
   }
 }
 
+// Create singleton instance
 const logger = new Logger();
 
 module.exports = {

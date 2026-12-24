@@ -24,34 +24,50 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
   // resolves later (quick device switch, retry) must release its stream.
   const startRequestRef = useRef(0);
 
-  const getVideoDevices = async () => {
+  // Get available video devices
+  // openedDeviceId is the camera the live stream really uses. With no saved
+  // choice the menu selects it, not the first camera listed. A saved choice
+  // is kept even when the browser fell back to another camera, so an unplugged
+  // document camera is used again once it is back.
+  const getVideoDevices = async (openedDeviceId?: string) => {
     try {
       const allDevices = await navigator.mediaDevices.enumerateDevices();
       if (!isMountedRef.current) return;
       const videoDevices = allDevices.filter(device => device.kind === 'videoinput');
+      console.log('📹 [Visualiser] Available cameras:', videoDevices.length, videoDevices.map(d => d.label || 'Unknown device'));
       setDevices(videoDevices);
 
-      // If no device selected, use the first one
-      if (!selectedDeviceId && videoDevices.length > 0) {
-        setSelectedDeviceId(videoDevices[0].deviceId);
+      setSelectedDeviceId(current => current || openedDeviceId || videoDevices[0]?.deviceId || '');
+
+      // Check if there are no cameras at all
+      if (videoDevices.length === 0) {
+        console.warn('⚠️ [Visualiser] No video input devices found');
       }
     } catch (err) {
       console.error('❌ [Visualiser] Error enumerating devices:', err);
     }
   };
 
+  // Start video stream
   const startVideo = async (deviceId?: string) => {
     const request = ++startRequestRef.current;
     const isStale = () => !isMountedRef.current || request !== startRequestRef.current;
     try {
+      // Stop any existing stream
       if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop());
+        console.log('🛑 [Visualiser] Stopping existing camera stream');
+        streamRef.current.getTracks().forEach(track => {
+          track.stop();
+          console.log('🛑 [Visualiser] Stopped video track:', track.label);
+        });
         streamRef.current = null;
       }
 
+      // Check if there are any cameras available first
       const allDevices = await navigator.mediaDevices.enumerateDevices();
       if (isStale()) return;
       const videoDevices = allDevices.filter(device => device.kind === 'videoinput');
+      console.log('📹 [Visualiser] Checking available cameras:', videoDevices.length);
 
       if (videoDevices.length === 0) {
         throw new Error('NO_CAMERA_FOUND');
@@ -64,7 +80,9 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
         audio: false
       };
 
+      console.log('📹 [Visualiser] Requesting camera access...', deviceId ? `Device: ${deviceId}` : 'Default device');
       const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      console.log('✅ [Visualiser] Camera access granted');
 
       if (isStale()) {
         stream.getTracks().forEach(track => track.stop());
@@ -82,7 +100,8 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
       setError('');
       setIsLoading(false);
 
-      await getVideoDevices();
+      // Get devices after permission is granted
+      await getVideoDevices(stream.getVideoTracks?.()[0]?.getSettings?.().deviceId);
     } catch (caught) {
       if (isStale()) return;
       // getUserMedia rejects with a DOMException; our own checks throw an Error
@@ -90,6 +109,7 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
 
       console.error('❌ [Visualiser] Error accessing webcam:', caught);
 
+      // Provide more specific error messages
       let errorMessage = 'Unable to access camera. ';
 
       if (err.message === 'NO_CAMERA_FOUND') {
@@ -112,6 +132,7 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
         errorMessage += 'Camera device not available. Trying default camera...';
         // If device constraint failed, try again without specific device
         if (deviceId) {
+          console.log('⚠️ [Visualiser] Specified device not available, retrying with default...');
           return startVideo(); // Retry without deviceId
         }
       } else {
@@ -124,22 +145,29 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
     }
   };
 
+  // Initialize webcam on mount (auto-restart on page reload)
   useEffect(() => {
     isMountedRef.current = true;
 
     // Always request camera on mount, even after page reload
     // This will use the saved deviceId if available, or default camera otherwise
     const deviceToUse = selectedDeviceId || undefined;
+    console.log('🚀 [Visualiser] Auto-starting camera on mount with device:', deviceToUse);
     startVideo(deviceToUse);
 
+    // Cleanup on unmount - ensure camera is released
     return () => {
       isMountedRef.current = false;
+      console.log('🧹 [Visualiser] Component unmounting - releasing camera');
       if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current.getTracks().forEach(track => {
+          track.stop();
+          console.log('🛑 [Visualiser] Stopped video track on unmount:', track.label);
+        });
         streamRef.current = null;
       }
     };
-  }, []);
+  }, []); // Only run once on mount
 
   useEffect(() => {
     if (videoRef.current && streamRef.current) {
@@ -147,21 +175,21 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
     }
   }, [hasPermission, isLoading]);
 
-  useEffect(() => {
-    if (selectedDeviceId && hasPermission) {
-      startVideo(selectedDeviceId);
-    }
-  }, [selectedDeviceId]);
-
+  // Update parent state when device or mirror setting changes
   useEffect(() => {
     if (onStateChange) {
       onStateChange({ deviceId: selectedDeviceId, isMirrored });
     }
   }, [selectedDeviceId, isMirrored, onStateChange]);
 
+  // Only a camera the teacher picks restarts the stream. Filling in the first
+  // camera after the default one opened must not open it again.
   const handleDeviceChange = (deviceId: string) => {
     setSelectedDeviceId(deviceId);
     setShowDeviceMenu(false);
+    if (hasPermission && deviceId !== selectedDeviceId) {
+      startVideo(deviceId);
+    }
   };
 
   const retryPermission = () => {
@@ -216,7 +244,9 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
             style={{ transform: isMirrored ? 'scaleX(-1)' : 'none' }}
           />
           
+          {/* Control buttons */}
           <div className="absolute top-2 right-2 flex gap-2">
+            {/* Flip/Mirror button */}
             <button
               type="button"
               onClick={() => setIsMirrored(!isMirrored)}
@@ -228,6 +258,7 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
               </svg>
             </button>
 
+            {/* Camera selection button */}
             {devices.length > 1 && (
               <div className="relative">
                 <button
@@ -244,6 +275,7 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
                   </svg>
                 </button>
 
+                {/* Device menu */}
                 {showDeviceMenu && (
                   <div className="absolute top-12 right-0 bg-white dark:bg-warm-gray-800 border border-warm-gray-200 dark:border-warm-gray-700 rounded-lg shadow-lg py-2 min-w-[200px] z-10">
                     {devices.map(device => (

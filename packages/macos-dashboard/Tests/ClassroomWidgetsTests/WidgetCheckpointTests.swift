@@ -560,6 +560,7 @@ final class WidgetCheckpointTests: XCTestCase {
             let image = try await rebuilt.takeSnapshot(configuration: nil)
             let bitmap = try XCTUnwrap(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
             let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+            try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
             try png.write(to: URL(fileURLWithPath: directory).appendingPathComponent(quit ? "refused-quit.png" : "failed-reload.png"))
         }
         if delayRecovery {

@@ -49,18 +49,23 @@ export function useWidgetState<T>({
   // write, not an external change, and must not clobber A2.
   const inFlightRef = useRef<T[]>([]);
 
+  // The latest state, including updates React has not rendered yet, so each
+  // update resolves against the one before it. Updates resolve here rather
+  // than inside a setState updater, which React may run during render and,
+  // under StrictMode, twice.
+  const latestStateRef = useRef<T>(state);
+
   const setState = useCallback((nextState: React.SetStateAction<T>, notifyParent = true) => {
-    setStateInternal((prevState) => {
-      const resolvedState = typeof nextState === 'function'
-        ? (nextState as (prev: T) => T)(prevState)
-        : nextState;
-      if (notifyParent) {
-        agreedRef.current = resolvedState;
-        inFlightRef.current = [...inFlightRef.current, resolvedState];
-        onStateChange?.(resolvedState);
-      }
-      return resolvedState;
-    });
+    const resolvedState = typeof nextState === 'function'
+      ? (nextState as (prev: T) => T)(latestStateRef.current)
+      : nextState;
+    latestStateRef.current = resolvedState;
+    setStateInternal(resolvedState);
+    if (notifyParent) {
+      agreedRef.current = resolvedState;
+      inFlightRef.current = [...inFlightRef.current, resolvedState];
+      onStateChange?.(resolvedState);
+    }
   }, [onStateChange]);
 
   // Adopt savedState only for changes this hook did not itself produce. The

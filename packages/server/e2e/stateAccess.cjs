@@ -40,6 +40,7 @@ const path = require('node:path');
 const net = require('node:net');
 const { mkdirSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
+const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
 const { io: ioClient } = require('socket.io-client');
 
@@ -129,22 +130,40 @@ async function join(code, name) {
   return socket;
 }
 
-(async () => {
-  const port = await freePort();
-  process.env.PORT = String(port);
-  process.env.NODE_ENV = 'development';
-  process.env.LOG_LEVEL = process.env.LOG_LEVEL || 'error';
-  const AppServer = require('../src/server.js');
-  const app = new AppServer();
-  const originalLog = console.log;
-  console.log = () => {}; // start-up banner
-  await app.start();
+// Write the evidence on every exit, including a start-up failure that crashes
+// the process or calls process.exit before the checks finish.
+let finished = false;
+const originalLog = console.log;
+const originalError = console.error;
+process.on('exit', (status) => {
   console.log = originalLog;
-  console.warn = () => {};
-  url = `http://127.0.0.1:${port}`;
-  const { sessionManager } = app;
+  if (!finished) {
+    step(`RESULT FAIL: exited with status ${status} before the checks finished`);
+    process.exitCode = status || 1;
+  }
+  writeFileSync(path.join(evidence, 'state-access.txt'), lines.join('\n') + '\n');
+});
 
+(async () => {
+  // Record start-up errors (start() reports them with console.error, then exits).
+  console.error = (...args) => { lines.push(require('node:util').format(...args)); originalError(...args); };
   try {
+    const port = await freePort();
+    process.env.PORT = String(port);
+    process.env.NODE_ENV = 'development';
+    process.env.LOG_LEVEL = process.env.LOG_LEVEL || 'error';
+    const AppServer = require('../src/server.js');
+    const app = new AppServer();
+    console.log = () => {}; // start-up banner
+    await app.start();
+    // start() returns before listening; a listen error rejects this wait.
+    if (!app.server.listening) await once(app.server, 'listening');
+    console.log = originalLog;
+    console.error = originalError;
+    console.warn = () => {};
+    url = `http://127.0.0.1:${port}`;
+    const { sessionManager } = app;
+
     const teacher = await host();
     const code = teacher.code;
     for (const [type, id] of READS) await room(teacher, type, id);
@@ -497,11 +516,12 @@ async function join(code, name) {
       assert.equal(data.success, true, `join refused: ${data.error}`);
     });
   } catch (error) {
+    console.log = originalLog;
     failures.push('setup');
     step(`FAIL ${error.stack || error}`);
   } finally {
+    finished = true;
     step(failures.length ? `RESULT FAIL: ${failures.join('; ')}` : 'RESULT PASS: state access, budgets, submit guard and activity caps');
-    writeFileSync(path.join(evidence, 'state-access.txt'), lines.join('\n') + '\n');
     for (const socket of sockets) socket.disconnect();
     process.exit(failures.length ? 1 : 0);
   }

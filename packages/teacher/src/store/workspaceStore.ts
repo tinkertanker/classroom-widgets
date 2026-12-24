@@ -64,14 +64,8 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
   setClassEndTime: (time) => {
     set({ classEndTime: time });
   },
-  resetWorkspace: () => {
-    set({
-      widgets: [],
-      background: BackgroundType.LOWPOLY,
-      theme: 'light',
-      scale: 1,
-      scrollPosition: { x: 0, y: 0 }
-    });
+  removeAllWidgets: () => {
+    set({ widgets: [], widgetStates: new Map() });
   },
   updateBottomBar: (updates) => {
     set((state) => ({

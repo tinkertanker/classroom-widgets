@@ -19,7 +19,10 @@ const ShortenLink: React.FC = () => {
   const [shortenedLink, setShortenedLink] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const { value: copied, setTemporaryValue: showCopied, clear: clearCopied } = useTemporaryState(false, 2000);
+  // The link the last successful copy wrote, so a slow copy of an older link
+  // cannot tick the one now shown.
+  const { value: copiedLink, setTemporaryValue: showCopied, clear: clearCopied } = useTemporaryState<string | null>(null, 2000);
+  const copied = copiedLink !== null && copiedLink === shortenedLink;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,8 +70,9 @@ const ShortenLink: React.FC = () => {
   };
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(shortenedLink);
-    showCopied(true);
+    // Show the tick only once the copy worked; a refused write leaves the copy icon.
+    const link = shortenedLink;
+    navigator.clipboard.writeText(link).then(() => showCopied(link), () => {});
   };
 
   const resetForm = () => {
@@ -154,7 +158,7 @@ const ShortenLink: React.FC = () => {
                   type="button"
                   onClick={copyToClipboard}
                   className="p-1 text-warm-gray-500 hover:text-warm-gray-700 dark:text-warm-gray-400 dark:hover:text-warm-gray-200"
-                  title="Copy to clipboard"
+                  title={copied ? 'Copied' : 'Copy to clipboard'}
                 >
                   {copied ? (
                     <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">

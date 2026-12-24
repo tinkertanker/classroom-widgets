@@ -141,6 +141,15 @@ await step('backend serves the student app at /student/', async () => {
   return res.headers.get('content-type');
 });
 
+// The root once served a stale student build; it must send students to /student/.
+await step('backend / redirects to /student/, keeping the query', async () => {
+  const res = await get(`${backend}/?code=TEST1`);
+  await res.arrayBuffer();
+  const location = res.headers.get('location');
+  assert(res.status === 302 && location === '/student/?code=TEST1', `status ${res.status} location ${location}`);
+  return location;
+});
+
 await step('backend serves the admin dashboard at /admin', async () => {
   const res = await get(`${backend}/admin/session`);
   const body = await res.json();

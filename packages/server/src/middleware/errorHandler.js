@@ -52,7 +52,7 @@ const setupGlobalErrorHandlers = () => {
   
   process.on('unhandledRejection', (reason, promise) => {
     console.error('Unhandled Rejection at:', promise, 'reason:', reason);
-    logError(new Error(reason), { type: 'unhandledRejection' });
+    logError(reason instanceof Error ? reason : new Error(String(reason)), { type: 'unhandledRejection' });
   });
 };
 

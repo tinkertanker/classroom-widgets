@@ -40,6 +40,9 @@ interface SoundEffectsProps {
 
 const SoundEffects: React.FC<SoundEffectsProps> = ({ isActive = false }) => {
   const audioElementsRef = useRef<Map<string, HTMLAudioElement>>(new Map());
+  // This widget's own buttons. Several Sound Effects widgets share the same
+  // element ids, so a document lookup can find another widget's button.
+  const buttonElementsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
   const masterVolume = useAudioVolumeStore((state) => state.volume);
 
   // Memoize sound effect definitions to prevent recreation on every render
@@ -100,7 +103,7 @@ const SoundEffects: React.FC<SoundEffectsProps> = ({ isActive = false }) => {
     }
 
     // Visual feedback - button press animation
-    const button = document.getElementById(`sound-${soundName}`);
+    const button = buttonElementsRef.current.get(soundName);
     if (button) {
       button.classList.add('scale-95');
       setTimeout(() => {
@@ -175,6 +178,10 @@ const SoundEffects: React.FC<SoundEffectsProps> = ({ isActive = false }) => {
               type="button"
               key={sound.name}
               id={`sound-${sound.name}`}
+              ref={(element) => {
+                if (element) buttonElementsRef.current.set(sound.name, element);
+                else buttonElementsRef.current.delete(sound.name);
+              }}
               onClick={(_e) => {
                 playSound(sound.name);
               }}

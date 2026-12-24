@@ -231,7 +231,7 @@ const BottomBarMenu: React.FC<BottomBarMenuProps> = ({ onClose, onToggleLayout }
         icon={FaRotateLeft}
         variant="danger"
       >
-        Reset Workspace
+        Clear All Widgets
       </MenuItem>
 
       <MenuDivider />

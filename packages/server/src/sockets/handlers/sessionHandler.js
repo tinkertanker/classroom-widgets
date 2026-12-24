@@ -40,7 +40,7 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
 
       const rateLimitResult = eventRateLimiter(socket, EVENTS.SESSION.CREATE);
       if (!rateLimitResult.allowed) {
-        logger.warn('session:create', 'Rate limited', { clientIP: socket.clientIP });
+        logger.warn('session:create', 'Rate limited');
         callback({
           success: false,
           error: 'Too many session requests. Please try again later.',

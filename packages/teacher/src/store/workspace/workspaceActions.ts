@@ -14,6 +14,10 @@ import { loadStorageSynced } from './workspacePersistence';
 type StoreSet = StoreApi<WorkspaceStore>['setState'];
 type StoreGet = StoreApi<WorkspaceStore>['getState'];
 
+// =============================================================================
+// Workspace Management Helpers
+// =============================================================================
+
 /**
  * Get workspace metadata list from V2 storage
  */
@@ -35,12 +39,16 @@ export function getWorkspaceListFromStorage(): { currentId: string; list: Worksp
   return { currentId: v2Data.currentWorkspaceId, list };
 }
 
+/** "Workspace N" for the first N from the workspace count up that no workspace uses. */
 function getNextWorkspaceName(): string {
   const v2Data = loadStorageSynced();
   if (!v2Data) return 'Workspace 1';
 
-  const workspaceCount = Object.keys(v2Data.workspaces).length;
-  return `Workspace ${workspaceCount + 1}`;
+  const workspaces = Object.values(v2Data.workspaces);
+  const taken = new Set(workspaces.map(ws => ws.name));
+  let n = workspaces.length + 1;
+  while (taken.has(`Workspace ${n}`)) n += 1;
+  return `Workspace ${n}`;
 }
 
 /**
@@ -77,10 +85,19 @@ function applyWorkspaceSnapshot(
   };
 }
 
+// =============================================================================
+// Workspace management actions
+// =============================================================================
+
 export const createWorkspaceActions = (set: StoreSet, get: StoreGet): Pick<
   WorkspaceStore,
-  'switchWorkspace' | 'createWorkspace' | 'deleteWorkspace' | 'renameWorkspace'
+  'refreshWorkspaceList' | 'switchWorkspace' | 'createWorkspace' | 'deleteWorkspace' | 'renameWorkspace'
 > => ({
+  refreshWorkspaceList: () => {
+    const { currentId, list } = getWorkspaceListFromStorage();
+    set({ currentWorkspaceId: currentId, workspaceList: list });
+  },
+
   switchWorkspace: (workspaceId: string) => {
     const v2Data = loadStorageSynced();
     if (!v2Data || !v2Data.workspaces[workspaceId]) {

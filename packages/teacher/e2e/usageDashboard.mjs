@@ -78,7 +78,7 @@ try {
   assert.equal(unauthenticated.status, 401);
   step('PASS usage data without sign-in is refused (401)');
 
-  browser = await chromium.launch();
+  browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
 
   // Device A: Timer, then a Poll with a student, then a reload.
   const deviceA = await newTeacherContext(browser);
