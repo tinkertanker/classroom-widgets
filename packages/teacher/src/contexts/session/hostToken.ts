@@ -23,7 +23,13 @@ const removePair = () => {
   localStorage.removeItem(HOST_TOKEN_CODE_STORAGE_KEY);
 };
 
+// A stored token this tab failed to replace or remove after rotating it. The
+// server will retire it, so hostTokenForCode skips that exact value while
+// still picking up a newer token another tab stores later.
+let staleStoredToken: string | null = null;
+
 export const writeStoredHostToken = (token: string | null, code?: string | null): void => {
+  const previousCode = readItem(HOST_TOKEN_CODE_STORAGE_KEY);
   try {
     if (token) {
       localStorage.setItem(HOST_TOKEN_STORAGE_KEY, token);
@@ -31,11 +37,18 @@ export const writeStoredHostToken = (token: string | null, code?: string | null)
     } else {
       removePair();
     }
+    staleStoredToken = null;
   } catch {
-    // Storage may still hold an older token for this code, which the server
-    // will retire, or half of the new pair. Clear it so every tab falls back
-    // to its own in-memory token rather than send a stale one.
-    try { removePair(); } catch { /* storage fully blocked */ }
+    // Clear only this session's now-stale pair or our own half-written one;
+    // another tab's untouched pair for a different session stays.
+    const storedToken = readItem(HOST_TOKEN_STORAGE_KEY);
+    const ours = !token || previousCode === code || storedToken === token;
+    if (!ours) return;
+    try {
+      removePair();
+    } catch {
+      staleStoredToken = readItem(HOST_TOKEN_STORAGE_KEY);
+    }
   }
 };
 
@@ -46,7 +59,7 @@ export const writeStoredHostToken = (token: string | null, code?: string | null)
  */
 export const hostTokenForCode = (code: string, ownToken: string | null): string | null => {
   const storedToken = readStoredHostToken();
-  return storedToken && readItem(HOST_TOKEN_CODE_STORAGE_KEY) === code
+  return storedToken && storedToken !== staleStoredToken && readItem(HOST_TOKEN_CODE_STORAGE_KEY) === code
     ? storedToken
     : ownToken;
 };

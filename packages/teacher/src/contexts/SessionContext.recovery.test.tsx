@@ -770,6 +770,43 @@ describe('SessionContext recovery with the real session:create handler (#157)', 
     }
   });
 
+  it('leaves another session\'s stored pair alone when its own save fails (8)', async () => {
+    mount();
+    localStorage.setItem(TOKEN_KEY, 'token-from-other-tab');
+    localStorage.setItem(TOKEN_CODE_KEY, 'OTHER1');
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+    try {
+      await recoverOnce();
+      expect(localStorage.getItem(TOKEN_KEY)).toBe('token-from-other-tab');
+      expect(localStorage.getItem(TOKEN_CODE_KEY)).toBe('OTHER1');
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+
+  it('ignores a stale stored token it could neither replace nor remove (9)', async () => {
+    localStorage.setItem(TOKEN_CODE_KEY, CODE);
+    const staleToken = server.session.hostToken;
+    mount();
+    const blocked = () => { throw new DOMException('Read-only storage', 'SecurityError'); };
+    const spies = (['setItem', 'removeItem'] as const).map(method =>
+      vi.spyOn(Storage.prototype, method).mockImplementation(blocked)
+    );
+    try {
+      await recoverOnce();
+      expect(localStorage.getItem(TOKEN_KEY)).toBe(staleToken);
+      const rotatedToken = server.session.hostToken;
+
+      disconnect();
+      connect();
+      expect(socket.request().data.hostToken).toBe(rotatedToken);
+    } finally {
+      spies.forEach(spy => spy.mockRestore());
+    }
+  });
+
   it('keeps the recovered session and its rooms when another widget starts after two hours (3)', async () => {
     storeState.current.sessionCreatedAt = Date.now() - 5 * 60 * 60 * 1000;
     mount();
