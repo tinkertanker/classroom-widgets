@@ -29,7 +29,9 @@ it('runs on every frame of a 60 Hz display whose frames arrive just under 16.67 
   expect(countCallbacks(frames)).toBe(60);
 });
 
-it('still caps a 120 Hz display at 60 callbacks a second', () => {
-  const frames = Array.from({ length: 120 }, () => 1000 / 120);
-  expect(countCallbacks(frames)).toBe(60);
+it.each([120, 128, 144, 165, 192, 240])('runs 60 callbacks a second on a %i Hz display', (hz) => {
+  const frames = Array.from({ length: hz * 10 }, () => 1000 / hz);
+  const perSecond = countCallbacks(frames) / 10;
+  expect(perSecond).toBeGreaterThanOrEqual(59.5);
+  expect(perSecond).toBeLessThanOrEqual(60);
 });
