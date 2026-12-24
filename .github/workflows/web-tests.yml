@@ -98,8 +98,8 @@ jobs:
       fail-fast: false
       matrix:
         # Room lifecycle takes as long as the other three suites together, so
-        # it gets its own runner. Each suite starts its own servers and Vite
-        # dev servers, which share Vite's cache, so they do not share a runner.
+        # it gets its own runner. Suites that run at the same time need separate
+        # runners: each starts its own Vite dev servers, which share Vite's cache.
         shard:
           - name: rooms
             rooms: true
