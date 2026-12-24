@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Socket } from 'socket.io-client';
 import { getSocket } from './services/socket';
 import { useRoomAnimations } from './hooks/useRoomAnimations';
@@ -337,7 +337,8 @@ const App: React.FC = () => {
   };
 
 
-  const toggleMinimizeRoom = (roomId: string) => {
+  // Stable so the memoised RoomCards skip re-rendering when unrelated App state changes
+  const toggleMinimizeRoom = useCallback((roomId: string) => {
     setMinimizedRooms(prev => {
       const newSet = new Set(prev);
       if (newSet.has(roomId)) {
@@ -347,7 +348,7 @@ const App: React.FC = () => {
       }
       return newSet;
     });
-  };
+  }, []);
 
   const handleCloseAdmin = () => {
     setIsAdminMode(false);
@@ -413,7 +414,7 @@ const App: React.FC = () => {
                 isMinimized={minimizedRooms.has(room.id)}
                 isEntering={enteringRooms.has(room.id)}
                 isLeaving={leavingRooms.has(room.id)}
-                onToggleMinimize={() => toggleMinimizeRoom(room.id)}
+                onToggleMinimize={toggleMinimizeRoom}
               />
             ))}
             </div>

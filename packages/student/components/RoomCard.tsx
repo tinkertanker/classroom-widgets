@@ -16,7 +16,7 @@ interface RoomCardProps {
   isMinimized: boolean;
   isEntering: boolean;
   isLeaving: boolean;
-  onToggleMinimize: () => void;
+  onToggleMinimize: (roomId: string) => void;
 }
 
 /** One joined activity: a collapsible header and the room type's activity */
@@ -43,13 +43,13 @@ const RoomCard: React.FC<RoomCardProps> = ({
     >
       <div
         className={`flex justify-between items-center px-4 py-2.5 transition-all duration-300 cursor-pointer select-none border-b-2 ${meta.palette.header}`}
-        onClick={onToggleMinimize}
+        onClick={() => onToggleMinimize(room.id)}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            onToggleMinimize();
+            onToggleMinimize(room.id);
           }
         }}
         aria-expanded={!isMinimized}
@@ -153,4 +153,6 @@ const RoomCard: React.FC<RoomCardProps> = ({
   );
 };
 
-export default RoomCard;
+// Memoised: App re-renders on any session event, but a card only needs to
+// re-render when its own room, the host status or its animation flags change.
+export default React.memo(RoomCard);

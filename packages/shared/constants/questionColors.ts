@@ -39,3 +39,17 @@ export const questionColors = [
 export const getQuestionColor = (index: number) => {
   return questionColors[index % questionColors.length];
 };
+
+/**
+ * Colour index derived from a question's id, so a question keeps its colour
+ * when others are added or deleted and the teacher and student apps (whose
+ * palettes share the same order) give it the same colour family.
+ */
+export const getStableQuestionColourIndex = (id: string) => {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash << 5) - hash + id.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash) % questionColors.length;
+};

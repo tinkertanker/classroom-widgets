@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useId } from 'react';
 import { Socket } from 'socket.io-client';
 import { getStudentQuestionColor } from '@shared/constants/studentQuestionColors';
+import { getStableQuestionColourIndex } from '@shared/constants/questionColors';
 import { useWidgetStateChange } from '../hooks/useWidgetStateChange';
 import { useTextSubmission } from '../hooks/useTextSubmission';
 import SubmissionFeedback from './SubmissionFeedback';
@@ -180,47 +181,62 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
             </div>
           </form>
 
-          {/* Submitted questions */}
-          {sortedQuestions.length > 0 && (
-            <div className="mt-4">
-              <h3 className="text-sm font-medium text-warm-gray-700 dark:text-warm-gray-300 mb-2">
-                Class Questions ({sortedQuestions.length})
-              </h3>
-              <div className="space-y-2 max-h-[200px] overflow-y-auto">
-                {sortedQuestions.map((question, index) => {
-                  const color = getStudentQuestionColor(index);
-                  return (
-                    <div
-                      key={question.id}
-                      className={`p-2 rounded-md border transition-all duration-200 ${
-                        question.answered
-                          ? `${color.answeredBg} ${color.border} opacity-75`
-                          : `${color.bg} ${color.border}`
-                      }`}
-                    >
-                      <p className={`text-sm ${
-                        question.answered 
-                          ? `${color.answeredText} line-through` 
-                          : color.text
-                      }`}>
-                        {question.text}
-                      </p>
-                      {question.answered && (
-                        <p className="text-xs text-warm-gray-500 dark:text-warm-gray-400 mt-1">
-                          ✓ Answered
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <QuestionList questions={sortedQuestions} />
 
         </>
       )}
     </div>
   );
 };
+
+// Memoised so typing a question does not re-render every submitted question.
+const QuestionList = React.memo(function QuestionList({ questions }: { questions: Question[] }) {
+  if (questions.length === 0) return null;
+  return (
+    <div className="mt-4">
+      <h3 className="text-sm font-medium text-warm-gray-700 dark:text-warm-gray-300 mb-2">
+        Class Questions ({questions.length})
+      </h3>
+      <div className="space-y-2 max-h-[200px] overflow-y-auto">
+        {questions.map((question) => (
+          <QuestionItem key={question.id} question={question} />
+        ))}
+      </div>
+    </div>
+  );
+});
+
+// Coloured by id (as on the teacher's board) rather than list position, so a
+// new or answered question re-renders only its own row instead of recolouring all of them.
+// Compared by the fields it shows, because a full state update replaces every question object.
+const QuestionItem = React.memo(function QuestionItem({ question }: { question: Question }) {
+  const color = getStudentQuestionColor(getStableQuestionColourIndex(question.id));
+  return (
+    <div
+      className={`p-2 rounded-md border transition-all duration-200 ${
+        question.answered
+          ? `${color.answeredBg} ${color.border} opacity-75`
+          : `${color.bg} ${color.border}`
+      }`}
+    >
+      <p className={`text-sm ${
+        question.answered
+          ? `${color.answeredText} line-through`
+          : color.text
+      }`}>
+        {question.text}
+      </p>
+      {question.answered && (
+        <p className="text-xs text-warm-gray-500 dark:text-warm-gray-400 mt-1">
+          ✓ Answered
+        </p>
+      )}
+    </div>
+  );
+}, (prev, next) =>
+  prev.question.id === next.question.id &&
+  prev.question.text === next.question.text &&
+  prev.question.answered === next.question.answered
+);
 
 export default QuestionsActivity;
