@@ -28,7 +28,11 @@ describe('global unhandledRejection handler', () => {
     console.error = originalError;
   });
 
-  const errorLog = () => logged.find(([label]) => label === 'Error Log:')[1];
+  // Production logs the entry as a JSON string, development as an object.
+  const errorLog = () => {
+    const entry = logged.find(([label]) => label === 'Error Log:')[1];
+    return typeof entry === 'string' ? JSON.parse(entry) : entry;
+  };
 
   it('keeps the stack of the rejected Error', () => {
     const reason = new Error('database went away');

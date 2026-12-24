@@ -61,9 +61,11 @@ describe('logger', () => {
 
   it('keeps a long multi-line string inside a logged object on one line', () => {
     logger.info('session:cleanupRooms', 'Received cleanup request', { sessionCode: `${'A'.repeat(100)}\n[ERROR] forged` });
+    logger.info('session:cleanupRooms', 'Received cleanup request', { sessionCode: { a: { b: { c: 1 } } }, activeWidgetIds: [] });
 
-    assert.equal(lines.length, 1);
+    assert.equal(lines.length, 2);
     assert.doesNotMatch(lines[0], /[\r\n]/);
+    assert.doesNotMatch(lines[1], /[\r\n]/);
   });
 
   it('does not treat % in the message as a format placeholder', () => {
