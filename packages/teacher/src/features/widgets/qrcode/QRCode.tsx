@@ -61,7 +61,10 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
   const [isShortening, setIsShortening] = useState(false);
   const [shortenError, setShortenError] = useState<string | null>(null);
   const [shortenNeedsSettings, setShortenNeedsSettings] = useState(false);
-  const { value: copied, setTemporaryValue: showCopied, clear: clearCopiedState } = useTemporaryState(false, 2000);
+  // The link the last successful copy wrote, so a slow copy of an older link
+  // cannot tick the one now shown.
+  const { value: copiedLink, setTemporaryValue: showCopied, clear: clearCopiedState } = useTemporaryState<string | null>(null, 2000);
+  const copied = copiedLink !== null && copiedLink === shortUrl;
 
   // A short link is a much smaller payload than most typed URLs, so it produces
   // a lower-density QR code (fewer modules) that is easier for a phone camera
@@ -218,7 +221,8 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
   const handleCopyShortUrl = () => {
     if (!shortUrl) return;
     // Show the tick only once the copy worked; a refused write leaves the copy icon.
-    navigator.clipboard.writeText(shortUrl).then(() => showCopied(true), () => {});
+    const link = shortUrl;
+    navigator.clipboard.writeText(link).then(() => showCopied(link), () => {});
   };
 
   const handleTitleSave = () => {

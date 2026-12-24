@@ -190,4 +190,19 @@ describe('QRCodeWidget', () => {
     await userEvent.click(screen.getByTitle('Copy to clipboard'));
     expect(await screen.findByTitle('Copied')).toBeInTheDocument();
   });
+
+  test('does not mark a new link copied when an older copy finishes late', async () => {
+    let finishCopy: () => void = () => {};
+    const writeText = vi.fn(() => new Promise<void>(resolve => { finishCopy = resolve; }));
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { rerender } = render(<QRCodeWidget savedState={{ url: 'https://example.com/a', title: 'A', shortUrl: 'https://tinyurl.com/a' }} />);
+
+    await userEvent.click(screen.getByTitle('Copy to clipboard'));
+    rerender(<QRCodeWidget savedState={{ url: 'https://example.com/b', title: 'B', shortUrl: 'https://tinyurl.com/b' }} />);
+    await screen.findByText('https://tinyurl.com/b');
+    finishCopy();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(screen.queryByTitle('Copied')).not.toBeInTheDocument();
+  });
 });

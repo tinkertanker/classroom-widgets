@@ -29,7 +29,10 @@ const ShortenLink: React.FC<ShortenLinkProps> = () => {
   const [linkError, setLinkError] = useState<string | null>(null);
   const [aliasError, setAliasError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const { value: copied, setTemporaryValue: showCopied, clear: clearCopied } = useTemporaryState(false, 2000);
+  // The link the last successful copy wrote, so a slow copy of an older link
+  // cannot tick the one now shown.
+  const { value: copiedLink, setTemporaryValue: showCopied, clear: clearCopied } = useTemporaryState<string | null>(null, 2000);
+  const copied = copiedLink !== null && copiedLink === shortenedLink;
 
   const controllerRef = useRef<AbortController | null>(null);
 
@@ -98,7 +101,8 @@ const ShortenLink: React.FC<ShortenLinkProps> = () => {
 
   const copyToClipboard = () => {
     // Show the tick only once the copy worked; a refused write leaves the copy icon.
-    navigator.clipboard.writeText(shortenedLink).then(() => showCopied(true), () => {});
+    const link = shortenedLink;
+    navigator.clipboard.writeText(link).then(() => showCopied(link), () => {});
   };
 
   const resetForm = () => {
