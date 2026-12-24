@@ -115,4 +115,34 @@ describe('useVoiceRecording', () => {
     });
     expect(executed).toEqual(['start a timer for nine minutes']);
   });
+
+  // 5. Enter before any speech: the recogniser ends with no transcript, with or
+  //    without a no-speech error. The modal must not wait out the 20s watchdog.
+  it.each([
+    ['ends silently', (r: FakeRecognition) => r.onend?.()],
+    ['reports no-speech', (r: FakeRecognition) => { r.onerror?.({ error: 'no-speech' }); r.onend?.(); }]
+  ])('leaves "Processing command..." at once when the recogniser %s after Enter', async (_label, finish) => {
+    vi.useFakeTimers();
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    const submitted = vi.fn();
+    const view = render(React.createElement(VoiceInterface, {
+      isOpen: true,
+      onClose: () => {},
+      onTranscriptComplete: async (transcript: string): Promise<VoiceCommandResponse> => {
+        submitted(transcript);
+        throw new Error('nothing was said');
+      }
+    }));
+    await act(async () => { vi.advanceTimersByTime(300); });
+    const recognition = FakeRecognition.instances.at(-1)!;
+    await act(async () => { fireEvent.keyDown(document, { key: 'Enter' }); });
+    expect(view.getByText('Processing command...')).toBeTruthy();
+    await act(async () => { finish(recognition); });
+    await act(async () => { vi.advanceTimersByTime(1000); });
+
+    expect(view.queryByText('Processing command...')).toBeNull();
+    expect(view.getByText(/No speech detected/)).toBeTruthy();
+    expect(submitted).not.toHaveBeenCalled();
+  });
 });
