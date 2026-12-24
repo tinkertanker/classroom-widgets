@@ -210,10 +210,9 @@ const Clock: React.FC = () => {
 
           openDropdown();
         }}
-        className={clsx(
-          'flex items-center gap-2 font-mono tabular-nums transition-colors duration-300',
-          colorClass
-        )}
+        // Colour and pulse come from the wrapper; repeating them here would
+        // stack two pulse animations.
+        className="flex items-center gap-2 font-mono tabular-nums"
         title={endTime ? `Class ends at ${endTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Click to set class end time'}
       >
         {/* Current Time */}
