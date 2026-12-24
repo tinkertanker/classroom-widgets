@@ -1,4 +1,4 @@
-import { useState, useCallback, type SetStateAction } from 'react';
+import { useState, useCallback, useRef, type SetStateAction } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 
 export interface ListItem {
@@ -53,14 +53,18 @@ export function useListItems({ initialItems, savedState, onStateChange }: UseLis
     });
   }, [onStateChange]);
 
+  // The latest items, including changes React has not rendered yet. Changes
+  // resolve against it instead of inside a setItems updater, which React may
+  // run during render and, under StrictMode, twice.
+  const latestItemsRef = useRef(items);
+
   const setItemsAndNotify = useCallback((nextItems: SetStateAction<ListItem[]>) => {
-    setItems(prevItems => {
-      const resolvedItems = typeof nextItems === 'function'
-        ? (nextItems as (prev: ListItem[]) => ListItem[])(prevItems)
-        : nextItems;
-      notifyStateChange(resolvedItems);
-      return resolvedItems;
-    });
+    const resolvedItems = typeof nextItems === 'function'
+      ? (nextItems as (prev: ListItem[]) => ListItem[])(latestItemsRef.current)
+      : nextItems;
+    latestItemsRef.current = resolvedItems;
+    setItems(resolvedItems);
+    notifyStateChange(resolvedItems);
   }, [notifyStateChange]);
 
   // Add new item
