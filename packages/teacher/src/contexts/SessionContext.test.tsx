@@ -154,6 +154,22 @@ describe('SessionContext room + participant state (T5-B)', () => {
     expect(roomOf('widget-1')?.participantCount).toBe(2);
   });
 
+  it('replaces a room on a state change instead of editing it, and ignores unknown widgets', () => {
+    renderSession();
+    act(() => {
+      socket.fire('session:roomCreated', { roomType: 'poll', widgetId: 'poll-1', roomData: { isActive: false, participantCount: 0 } });
+    });
+    const before = roomOf('poll-1')!;
+    const roomsBefore = session.activeRooms;
+
+    act(() => { socket.fire('session:widgetStateChanged', { widgetId: 'other', isActive: true }); });
+    expect(session.activeRooms).toBe(roomsBefore);
+
+    act(() => { socket.fire('session:widgetStateChanged', { widgetId: 'poll-1', isActive: true }); });
+    expect(roomOf('poll-1')?.isActive).toBe(true);
+    expect(before.isActive).toBe(false);
+  });
+
   it('leaves no stale participant count behind when a room closes', () => {
     renderSession();
     connect();
