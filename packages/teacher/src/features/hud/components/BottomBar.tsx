@@ -7,7 +7,7 @@ import { StackedStickersIcon } from './StackedStickersIcon';
 import { useBottomBar } from '@shared/hooks/useWorkspace';
 import { useCreateWidget } from '@shared/hooks/useWidget';
 import { widgetRegistry } from '../../../services/WidgetRegistry';
-import { WidgetType } from '@shared/types';
+import { WidgetCategory, WidgetType } from '@shared/types';
 import WidgetButton from './WidgetButton';
 import BottomBarMenu from './BottomBarMenu';
 import WidgetLaunchpad from './WidgetLaunchpad';
@@ -166,12 +166,17 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
     const COLUMNS = 5; // Number of columns
 
     // Sort widgets by category for better organization
-    const sortedWidgets = [...allWidgetTypes].sort((a, b) => {
-      const categoryOrder = ['TEACHING_TOOLS', 'INTERACTIVE', 'FUN', 'NETWORKED'];
-      const aIndex = categoryOrder.indexOf(a.category || '');
-      const bIndex = categoryOrder.indexOf(b.category || '');
-      return aIndex - bIndex;
-    });
+    // Typed as WidgetCategory so the order cannot drift from the enum values.
+    const categoryOrder: (WidgetCategory | undefined)[] = [
+      WidgetCategory.TEACHING_TOOLS,
+      WidgetCategory.INTERACTIVE,
+      WidgetCategory.FUN,
+      WidgetCategory.NETWORKED,
+      undefined
+    ];
+    const sortedWidgets = [...allWidgetTypes].sort((a, b) =>
+      categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category)
+    );
 
     // Track row heights for proper vertical spacing
     let currentY = MARGIN;
