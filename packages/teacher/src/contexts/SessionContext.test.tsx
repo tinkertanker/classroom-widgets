@@ -347,4 +347,23 @@ describe('SessionContext createSession (#78)', () => {
     await expect(replaced!).resolves.toBe('NEW123');
     expect(session.activeRooms.has('poll-1')).toBe(true);
   });
+
+  it('renders and creates a session when browser storage is blocked (3)', async () => {
+    const blocked = () => { throw new DOMException('Storage disabled', 'SecurityError'); };
+    const spies = (['getItem', 'setItem', 'removeItem'] as const).map(method =>
+      vi.spyOn(Storage.prototype, method).mockImplementation(blocked)
+    );
+    try {
+      renderSession();
+      connect();
+      let created: Promise<string | null>;
+      act(() => { created = session.createSession(); });
+      await act(async () => {
+        socket.ackFor('session:create')!({ success: true, code: 'NEW123', isExisting: false, hostToken: 't' });
+      });
+      await expect(created!).resolves.toBe('NEW123');
+    } finally {
+      spies.forEach(spy => spy.mockRestore());
+    }
+  });
 });
