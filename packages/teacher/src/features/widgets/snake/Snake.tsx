@@ -64,9 +64,11 @@ const Snake: React.FC = () => {
   // ticks (e.g. Up then Left while moving Right) must not reverse the snake.
   const movedDirectionRef = useRef(direction);
   const gameLoopRef = useRef<NodeJS.Timeout | null>(null);
+  const snakeRef = useRef(snake);
 
   const resetGame = useCallback(() => {
-    setSnake([{ x: 10, y: 10 }]);
+    snakeRef.current = [{ x: 10, y: 10 }];
+    setSnake(snakeRef.current);
     setFood({ x: 15, y: 15 });
     setDirection(Direction.RIGHT);
     directionRef.current = Direction.RIGHT;
@@ -80,64 +82,56 @@ const Snake: React.FC = () => {
   const moveSnake = useCallback(() => {
     if (gameOver || isPaused) return;
 
-    setSnake(currentSnake => {
-      const newSnake = [...currentSnake];
-      const head = { ...newSnake[0] };
+    // Runs from the interval, not inside a state updater, so the score and
+    // food change once per step even when StrictMode replays updaters.
+    const currentSnake = snakeRef.current;
+    const head = { ...currentSnake[0] };
 
-      switch (directionRef.current) {
-        case Direction.UP:
-          head.y -= 1;
-          break;
-        case Direction.DOWN:
-          head.y += 1;
-          break;
-        case Direction.LEFT:
-          head.x -= 1;
-          break;
-        case Direction.RIGHT:
-          head.x += 1;
-          break;
-      }
+    switch (directionRef.current) {
+      case Direction.UP:
+        head.y -= 1;
+        break;
+      case Direction.DOWN:
+        head.y += 1;
+        break;
+      case Direction.LEFT:
+        head.x -= 1;
+        break;
+      case Direction.RIGHT:
+        head.x += 1;
+        break;
+    }
 
-      // Check wall collision
-      if (head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE) {
+    const isEatingFood = head.x === food.x && head.y === food.y;
+    const hitWall = head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE;
+    if (hitWall || isSnakeSelfCollision(currentSnake, head, isEatingFood)) {
+      setGameOver(true);
+      setIsPaused(true);
+      return;
+    }
+
+    const newSnake = [head, ...currentSnake];
+    movedDirectionRef.current = directionRef.current;
+
+    if (isEatingFood) {
+      setScore(score + 10);
+      const newFood = generateRandomFood(newSnake);
+      if (!newFood) {
         setGameOver(true);
         setIsPaused(true);
-        return currentSnake;
-      }
-
-      const isEatingFood = head.x === food.x && head.y === food.y;
-
-      // Check self collision
-      if (isSnakeSelfCollision(newSnake, head, isEatingFood)) {
-        setGameOver(true);
-        setIsPaused(true);
-        return currentSnake;
-      }
-
-      newSnake.unshift(head);
-      movedDirectionRef.current = directionRef.current;
-
-      // Check if food eaten
-      if (isEatingFood) {
-        setScore(prev => prev + 10);
-        const newFood = generateRandomFood(newSnake);
-        if (!newFood) {
-          setGameOver(true);
-          setIsPaused(true);
-        } else {
-          setFood(newFood);
-          // Increase speed every 50 points
-          if ((score + 10) % 50 === 0) {
-            setSpeed(prev => Math.max(50, prev - 20));
-          }
-        }
       } else {
-        newSnake.pop();
+        setFood(newFood);
+        // Increase speed every 50 points
+        if ((score + 10) % 50 === 0) {
+          setSpeed(prev => Math.max(50, prev - 20));
+        }
       }
+    } else {
+      newSnake.pop();
+    }
 
-      return newSnake;
-    });
+    snakeRef.current = newSnake;
+    setSnake(newSnake);
   }, [gameOver, isPaused, food, score]);
 
   // Handle keyboard input

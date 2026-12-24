@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { generateRandomFood, isSnakeSelfCollision } from './Snake';
+import { createElement, StrictMode } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import Snake, { generateRandomFood, isSnakeSelfCollision } from './Snake';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -60,5 +62,24 @@ describe('generateRandomFood', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
 
     expect(generateRandomFood(duplicates)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('Snake game', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('scores 10 per food under StrictMode', () => {
+    vi.useFakeTimers();
+    render(createElement(StrictMode, null, createElement(Snake)));
+
+    // The snake starts at (10,10) heading right and the first food is at (15,15).
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    act(() => { vi.advanceTimersByTime(150 * 5); });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    act(() => { vi.advanceTimersByTime(150 * 5); });
+
+    expect(screen.getByText(/^Score:/).textContent).toBe('Score: 10');
   });
 });
