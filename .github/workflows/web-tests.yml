@@ -97,8 +97,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Room lifecycle takes as long as the other three suites together, so
-        # it gets its own runner. Suites that run at the same time need separate
+        # Room lifecycle is the longest suite, so it gets its own runner and
+        # the other three share a second. Suites that run at the same time need separate
         # runners: each starts its own Vite dev servers, which share Vite's cache.
         shard:
           - name: rooms
