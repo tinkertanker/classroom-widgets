@@ -69,20 +69,9 @@ jobs:
           path: ${{ runner.temp }}/windows-test-evidence
 
   macos:
-    name: macOS native tests (${{ matrix.shard.name }})
+    name: macOS native tests
     runs-on: macos-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        # WidgetCheckpointTests takes about 80% of the test time, so it is
-        # split across both shards. --filter and --skip take the same pattern,
-        # so every test, including new ones, runs in exactly one shard.
-        shard:
-          - name: checkpoint reload
-            args: --filter 'WidgetCheckpointTests/test(FailedReload|HostRestart)'
-          - name: other
-            args: --skip 'WidgetCheckpointTests/test(FailedReload|HostRestart)'
     steps:
       - uses: actions/checkout@v4
       # The Swift build does not read the teacher build, so it overlaps the
@@ -108,14 +97,14 @@ jobs:
           until [[ -s "$RUNNER_TEMP/swift-build.status" ]]; do sleep 1; done
           cat "$RUNNER_TEMP/swift-build.log"
           exit "$(cat "$RUNNER_TEMP/swift-build.status")"
-      - run: swift test --skip-build --package-path packages/macos-dashboard ${{ matrix.shard.args }}
+      - run: swift test --skip-build --package-path packages/macos-dashboard
         env:
           CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR: ${{ runner.temp }}/macos-test-evidence
           CLASSROOM_WIDGETS_WEB_ROOT: ${{ github.workspace }}/packages/teacher/build
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: macos-native-test-evidence-${{ strategy.job-index }}
+          name: macos-native-test-evidence
           path: ${{ runner.temp }}/macos-test-evidence
 
   linux:
