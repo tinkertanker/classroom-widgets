@@ -117,15 +117,8 @@ export const TextBannerEditor: React.FC<TextBannerEditorProps> = ({
             placeholder="Type a message…"
           />
           <div id={hintId} className="mt-1 flex items-baseline gap-1 text-[10px] leading-4 text-warm-gray-600 dark:text-warm-gray-300">
-            <span>Enter ↵ · Ctrl/⌘+Enter saves ·</span>
-            <a
-              href="https://commonmark.org/help/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="whitespace-nowrap underline hover:text-warm-gray-800 dark:hover:text-warm-gray-100"
-            >
-              Markdown help
-            </a>
+            {/* formatText uses chat-style marks, not CommonMark: *bold* is bold. */}
+            <span>Enter ↵ · Ctrl/⌘+Enter saves · <span className="font-mono">*bold* _italic_ ~strike~ `code`</span></span>
           </div>
         </div>
 
