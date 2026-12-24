@@ -114,6 +114,8 @@ final class UpdateControllerTests: XCTestCase {
         // The archive holds no app, so unpacking succeeds and the install then
         // fails. The main actor must have had a turn before that failure shows.
         XCTAssertEqual(fixture.alerts.map(\.messageText), ["Classroom Widgets 0.12.0 is available.", "Unable to install update"])
+        // This error comes after the hash matched and ditto unpacked the archive.
+        XCTAssertEqual(fixture.alerts.last?.informativeText, UpdateError.invalidApplication.localizedDescription)
         XCTAssertEqual(fixture.mainActorTurnsAtAlerts.last, 1)
     }
 

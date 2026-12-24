@@ -3,7 +3,7 @@ import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { chmod, copyFile, mkdtemp, readdir, rm, stat, unlink, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, lstat, mkdtemp, readdir, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -16,6 +16,8 @@ import { isNewerVersion, parseUpdateRelease, ReleaseAsset } from './updateReleas
 const LATEST_RELEASE_API = 'https://api.github.com/repos/tinkertanker/classroom-widgets/releases/latest';
 const execFileAsync = promisify(execFile);
 const DOWNLOAD_PREFIX = 'classroom-widgets-update-';
+// mkdtemp adds six characters to the prefix; nothing else in the shared temp folder is ours.
+const DOWNLOAD_FOLDER = /^classroom-widgets-update-[A-Za-z0-9]{6}$/;
 const STALE_DOWNLOAD_AGE_MS = 24 * 60 * 60 * 1000;
 
 export function appImageUpdateScript(): string {
@@ -198,18 +200,20 @@ export class UpdateController extends EventEmitter {
 }
 
 /**
- * A downloaded package must outlive the app when it is handed to the package
- * installer or the AppImage swap, so each download sweeps away the folders
- * that earlier updates left behind. Only folders older than a day go, so an
- * update still being installed is never touched.
+ * A package handed to the desktop package installer must outlive the app, so
+ * each download sweeps away the download folders earlier updates left
+ * behind. Only this user's own folders older than a day go: the temp folder
+ * is shared, and a day leaves time to finish an install that is still open.
  */
 async function removeStaleDownloads(): Promise<void> {
   const root = tmpdir();
   const cutoff = Date.now() - STALE_DOWNLOAD_AGE_MS;
   const entries = await readdir(root).catch(() => []);
-  await Promise.all(entries.filter((name) => name.startsWith(DOWNLOAD_PREFIX)).map(async (name) => {
+  await Promise.all(entries.filter((name) => DOWNLOAD_FOLDER.test(name)).map(async (name) => {
     const path = join(root, name);
-    const info = await stat(path).catch(() => null);
-    if (info && info.mtimeMs < cutoff) await rm(path, { recursive: true, force: true }).catch(() => undefined);
+    const info = await lstat(path).catch(() => null);
+    if (info?.isDirectory() && info.uid === process.getuid?.() && info.mtimeMs < cutoff) {
+      await rm(path, { recursive: true, force: true }).catch(() => undefined);
+    }
   }));
 }

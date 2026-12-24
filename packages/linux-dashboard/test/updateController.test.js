@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { mkdtemp, mkdir, readdir, readFile, writeFile, chmod, rm, utimes } = require('node:fs/promises');
+const { createHash } = require('node:crypto');
+const { mkdtemp, mkdir, readdir, readFile, writeFile, chmod, rm, symlink, utimes } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { execFile } = require('node:child_process');
@@ -273,19 +274,31 @@ test('a failed download removes its temporary folder', async (t) => {
   assert.deepEqual(await updateFolders(directory), []);
 });
 
-test('a new download removes update folders older than a day and keeps recent ones', async (t) => {
+test('a new download removes only its own update folders older than a day', async (t) => {
   delete process.env.APPIMAGE;
   const directory = await withTemporaryTmpdir(t);
-  const stale = join(directory, 'classroom-widgets-update-stale');
-  const recent = join(directory, 'classroom-widgets-update-recent');
-  const unrelated = join(directory, 'other-app-update-stale');
-  for (const folder of [stale, recent, unrelated]) {
-    await mkdir(folder);
-    await writeFile(join(folder, 'ClassroomWidgets-v1.9.0-linux-amd64.deb'), 'old package');
-  }
   const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
-  await utimes(stale, twoDaysAgo, twoDaysAgo);
-  await utimes(unrelated, twoDaysAgo, twoDaysAgo);
+  const outside = await mkdtemp(join(tmpdir(), 'cw-outside-'));
+  t.after(() => rm(outside, { recursive: true, force: true }));
+  await writeFile(join(outside, 'keep.txt'), 'not an update');
+  const stale = async (name, kind = 'folder') => {
+    const path = join(directory, name);
+    if (kind === 'folder') {
+      await mkdir(path);
+      await writeFile(join(path, 'ClassroomWidgets-v1.9.0-linux-amd64.deb'), 'old package');
+    } else if (kind === 'file') {
+      await writeFile(path, 'same-prefix file');
+    } else {
+      await symlink(outside, path);
+    }
+    if (kind !== 'link') await utimes(path, twoDaysAgo, twoDaysAgo);
+  };
+  await stale('classroom-widgets-update-Ab12Cd');
+  await mkdir(join(directory, 'classroom-widgets-update-Rc3nt9'));
+  await stale('classroom-widgets-update-notmkdtemp');
+  await stale('classroom-widgets-update-F1le00', 'file');
+  await stale('classroom-widgets-update-L1nk00', 'link');
+  await stale('other-app-update-Ab12Cd');
   const h = harness({
     responses: [0, 1],
     useDefaultDownload: true,
@@ -294,8 +307,38 @@ test('a new download removes update folders older than a day and keeps recent on
 
   await h.controller.check(true);
 
-  assert.deepEqual(await updateFolders(directory), ['classroom-widgets-update-recent']);
-  assert.ok((await readdir(directory)).includes('other-app-update-stale'));
+  assert.deepEqual(await updateFolders(directory), [
+    'classroom-widgets-update-F1le00',
+    'classroom-widgets-update-L1nk00',
+    'classroom-widgets-update-Rc3nt9',
+    'classroom-widgets-update-notmkdtemp',
+  ]);
+  assert.ok((await readdir(directory)).includes('other-app-update-Ab12Cd'));
+  assert.equal(await readFile(join(outside, 'keep.txt'), 'utf8'), 'not an update');
+});
+
+test('a verified download stays in place for the installer', async (t) => {
+  delete process.env.APPIMAGE;
+  const directory = await withTemporaryTmpdir(t);
+  const body = 'the real package';
+  const digest = `sha256:${createHash('sha256').update(body).digest('hex')}`;
+  const h = harness({
+    responses: [0],
+    useDefaultDownload: true,
+    fetch: async (url) => {
+      if (url === 'https://example.test/update-package') return new Response(body);
+      const release = await releaseResponse().json();
+      release.assets[0].digest = digest;
+      return { ok: true, status: 200, async json() { return release; } };
+    },
+  });
+
+  await h.controller.check(true);
+
+  assert.equal(h.debInstalls.length, 1);
+  const [packagePath] = h.debInstalls[0];
+  assert.ok(packagePath.startsWith(directory));
+  assert.equal(await readFile(packagePath, 'utf8'), body);
 });
 
 // Runs the real AppImage swap script under /bin/sh against stub executables that
