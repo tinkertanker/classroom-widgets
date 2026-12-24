@@ -62,7 +62,7 @@ class Logger {
     // so they cannot start a forged log line.
     const text = args
       .map((arg) => {
-        if (typeof arg !== 'string') return util.inspect(arg, { depth: 3, colors: false });
+        if (typeof arg !== 'string') return util.inspect(arg, { depth: 3, colors: false, breakLength: Infinity });
         return /[\x00-\x1f\x7f-\x9f]/.test(arg) ? util.inspect(arg, { breakLength: Infinity }) : arg;
       })
       .join(' ');

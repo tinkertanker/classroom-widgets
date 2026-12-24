@@ -59,6 +59,13 @@ describe('logger', () => {
     assert.doesNotMatch(lines[1], /\x9b/);
   });
 
+  it('keeps a long multi-line string inside a logged object on one line', () => {
+    logger.info('session:cleanupRooms', 'Received cleanup request', { sessionCode: `${'A'.repeat(100)}\n[ERROR] forged` });
+
+    assert.equal(lines.length, 1);
+    assert.doesNotMatch(lines[0], /[\r\n]/);
+  });
+
   it('does not treat % in the message as a format placeholder', () => {
     logger.info('GET /%s/%d', 'extra');
 
