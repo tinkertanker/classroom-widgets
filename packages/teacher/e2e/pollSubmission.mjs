@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createStepLog, newTeacherContext, prepareEvidence, startStack } from './harness.mjs';
 
-const evidence = prepareEvidence('poll-submission', ['poll-submission.txt', 'poll-submission.webm', 'video',
+const evidence = prepareEvidence('poll-submission', ['poll-submission.txt', 'poll-submission.webm', 'poll-submission-video',
   ...['ready', 'sending', 'uncertain', 'acknowledged', 'rejected', 'reset-uncertain', 'disconnected'].map(name => `${name}.png`)]);
 const { step, write } = createStepLog(join(evidence, 'poll-submission.txt'));
 let stack;
@@ -24,7 +24,7 @@ try {
   const code = (await teacher.locator('code').filter({ hasText: /^[A-Z0-9]{6}$/ }).first().textContent()).trim();
   const context = await browser.newContext({
     viewport: { width: 900, height: 800 }, deviceScaleFactor: 2,
-    recordVideo: { dir: join(evidence, 'video'), size: { width: 900, height: 800 } }
+    recordVideo: { dir: join(evidence, 'poll-submission-video'), size: { width: 900, height: 800 } }
   });
   // Show the real moving pointer in the repeatable evidence recording.
   await context.addInitScript(() => {

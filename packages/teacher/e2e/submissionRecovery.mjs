@@ -9,7 +9,7 @@ import { chromium } from 'playwright-core';
 import { io } from 'socket.io-client';
 import { createStepLog, prepareEvidence, startStack } from './harness.mjs';
 
-const evidence = prepareEvidence('submission-recovery', ['submission-recovery.txt', 'video',
+const evidence = prepareEvidence('submission-recovery', ['submission-recovery.txt', 'submission-recovery-video',
   'linkShare-links-rejected.png', 'linkShare-links-acknowledged.png', ...['questions', 'linkShare'].flatMap(kind => [`${kind}.webm`,
     ...['ready', 'sending', 'uncertain', 'uncertain-narrow', 'expired', 'disconnected', 'rejected', 'acknowledged'].map(shot => `${kind}-${shot}.png`)])]);
 const { step, write } = createStepLog(join(evidence, 'submission-recovery.txt'));
@@ -37,7 +37,7 @@ try {
       assert.ok((await teacher.timeout(5000).emitWithAck('session:createRoom', { sessionCode: code, roomType: kind, widgetId })).success);
       teacher.emit('session:updateWidgetState', { sessionCode: code, roomType: kind, widgetId, isActive: true });
     }
-    const context = await browser.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 2, recordVideo: { dir: join(evidence, 'video') } });
+    const context = await browser.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 2, recordVideo: { dir: join(evidence, 'submission-recovery-video') } });
     await context.addInitScript(() => {
       addEventListener('DOMContentLoaded', () => {
         const cursor = document.createElement('div');
