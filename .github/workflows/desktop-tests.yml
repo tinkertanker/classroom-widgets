@@ -26,9 +26,23 @@ concurrency:
 
 jobs:
   windows:
-    name: Windows native tests
+    name: Windows native tests (${{ matrix.shard.name }})
     runs-on: windows-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each shard runs on its own VM. WebViewRecoveryTests takes about two
+        # thirds of the suite, so its slowest methods are split from the rest.
+        # The filters partition the suite: every test, including new ones,
+        # runs in exactly one shard.
+        shard:
+          - name: browser recovery 1
+            filter: FullyQualifiedName~WebViewRecoveryTests.FailedBrowserReplacement|FullyQualifiedName~WebViewRecoveryTests.BrowserCrashRestores
+          - name: browser recovery 2
+            filter: FullyQualifiedName~WebViewRecoveryTests&FullyQualifiedName!~WebViewRecoveryTests.FailedBrowserReplacement&FullyQualifiedName!~WebViewRecoveryTests.BrowserCrashRestores
+          - name: other
+            filter: FullyQualifiedName!~WebViewRecoveryTests
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -46,19 +60,37 @@ jobs:
         env:
           CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR: ${{ runner.temp }}/windows-test-evidence
           CLASSROOM_WIDGETS_WEB_ROOT: ${{ github.workspace }}/packages/teacher/build
-        run: dotnet test packages/windows-dashboard/Tests/ClassroomWidgetsTests --configuration Release --logger "trx;LogFileName=windows.trx" --results-directory "${{ runner.temp }}/windows-test-evidence"
+          TEST_FILTER: ${{ matrix.shard.filter }}
+        run: dotnet test packages/windows-dashboard/Tests/ClassroomWidgetsTests --configuration Release --filter "$env:TEST_FILTER" --logger "trx;LogFileName=windows.trx" --results-directory "${{ runner.temp }}/windows-test-evidence"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: windows-native-test-evidence
+          name: windows-native-test-evidence-${{ strategy.job-index }}
           path: ${{ runner.temp }}/windows-test-evidence
 
   macos:
-    name: macOS native tests
+    name: macOS native tests (${{ matrix.shard.name }})
     runs-on: macos-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # WidgetCheckpointTests takes about 80% of the test time, so it is
+        # split across both shards. --filter and --skip take the same pattern,
+        # so every test, including new ones, runs in exactly one shard.
+        shard:
+          - name: checkpoint reload
+            args: --filter 'WidgetCheckpointTests/test(FailedReload|HostRestart)'
+          - name: other
+            args: --skip 'WidgetCheckpointTests/test(FailedReload|HostRestart)'
     steps:
       - uses: actions/checkout@v4
+      # The Swift build does not read the teacher build, so it overlaps the
+      # Node setup below. Its exit status is collected before the tests run.
+      - name: Start the Swift build
+        run: |
+          (swift build --build-tests --package-path packages/macos-dashboard
+            echo $? > "$RUNNER_TEMP/swift-build.status") > "$RUNNER_TEMP/swift-build.log" 2>&1 &
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -70,14 +102,20 @@ jobs:
       # friends) skip themselves.
       - run: pnpm --filter @classroom-widgets/teacher build:desktop
       - run: mkdir -p "${{ runner.temp }}/macos-test-evidence"
-      - run: swift test --package-path packages/macos-dashboard
+      - name: Finish the Swift build
+        timeout-minutes: 10
+        run: |
+          until [[ -s "$RUNNER_TEMP/swift-build.status" ]]; do sleep 1; done
+          cat "$RUNNER_TEMP/swift-build.log"
+          exit "$(cat "$RUNNER_TEMP/swift-build.status")"
+      - run: swift test --skip-build --package-path packages/macos-dashboard ${{ matrix.shard.args }}
         env:
           CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR: ${{ runner.temp }}/macos-test-evidence
           CLASSROOM_WIDGETS_WEB_ROOT: ${{ github.workspace }}/packages/teacher/build
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: macos-native-test-evidence
+          name: macos-native-test-evidence-${{ strategy.job-index }}
           path: ${{ runner.temp }}/macos-test-evidence
 
   linux:
