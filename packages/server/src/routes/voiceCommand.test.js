@@ -80,6 +80,37 @@ describe('POST /api/voice-command hardening', () => {
     assert.ok(!('skipAIFallback' in body), 'skipAIFallback must not leak');
   });
 
+  it('starts an existing poll for "start the poll" but creates one for "start a poll"', async () => {
+    const expected = {
+      'start the poll': 'START_POLL',
+      'start poll': 'START_POLL',
+      'start my poll': 'START_POLL',
+      'start a poll': 'CREATE_POLL',
+      'start a new poll': 'CREATE_POLL',
+      'start another poll': 'CREATE_POLL',
+      'start up a poll': 'CREATE_POLL',
+      'create a poll': 'CREATE_POLL',
+      'make a poll': 'CREATE_POLL'
+    };
+    for (const [transcript, action] of Object.entries(expected)) {
+      const res = await postTranscript({ transcript, context: {}, userPreferences: {} });
+      const body = await res.json();
+      assert.equal(body.command.action, action, `"${transcript}"`);
+    }
+  });
+
+  it('does not send internal error text to the client on a 500', async (t) => {
+    const PatternMatchingService = require('../services/PatternMatchingService');
+    t.mock.method(console, 'error', () => {});
+    t.mock.method(PatternMatchingService.prototype, 'processVoiceCommand', async () => {
+      throw new Error('ENOENT /srv/app/secret/path');
+    });
+    const res = await postTranscript({ transcript: 'create a timer' });
+    assert.equal(res.status, 500);
+    const text = await res.text();
+    assert.ok(!text.includes('/srv/app/secret/path'), text);
+  });
+
   it('resolves both randomise and randomize spellings', async () => {
     for (const transcript of ['randomise', 'randomize']) {
       const res = await postTranscript({ transcript, context: {}, userPreferences: {} });
@@ -87,5 +118,50 @@ describe('POST /api/voice-command hardening', () => {
       assert.equal(body.success, true, `"${transcript}" should match`);
       assert.equal(body.command.action, 'RANDOMISE', `"${transcript}" should resolve to RANDOMISE`);
     }
+  });
+});
+
+describe('GET /api/voice-command/health with USE_BAML=true', () => {
+  const servicePath = require.resolve('../services/BAMLVoiceCommandService');
+  const routePath = require.resolve('./voiceCommand');
+  const saved = { service: require.cache[servicePath], route: require.cache[routePath], useBaml: process.env.USE_BAML };
+  let modelCalls = 0;
+  let server;
+  let baseUrl;
+
+  before(async () => {
+    // Anyone on the internet can call /health, so every model call it makes is
+    // one an attacker can trigger for free.
+    class FakeBamlService {
+      async processVoiceCommand() { modelCalls++; throw new Error('model down'); }
+      async healthCheck() { modelCalls++; return { status: 'healthy' }; }
+    }
+    require.cache[servicePath] = { id: servicePath, filename: servicePath, loaded: true, exports: FakeBamlService };
+    delete require.cache[routePath];
+    process.env.USE_BAML = 'true';
+    const app = express();
+    app.use('/api/voice-command', require('./voiceCommand'));
+    server = await startServer(app);
+    baseUrl = `http://127.0.0.1:${server.address().port}`;
+  });
+
+  after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    for (const [path, entry] of [[servicePath, saved.service], [routePath, saved.route]]) {
+      if (entry) require.cache[path] = entry;
+      else delete require.cache[path];
+    }
+    if (saved.useBaml === undefined) delete process.env.USE_BAML;
+    else process.env.USE_BAML = saved.useBaml;
+  });
+
+  it('reports BAML as configured without calling the model', async () => {
+    for (let i = 0; i < 3; i++) {
+      const res = await fetch(`${baseUrl}/api/voice-command/health`);
+      assert.equal(res.status, 200);
+      const body = await res.json();
+      assert.equal(body.llmService.bamlAvailable, true);
+    }
+    assert.equal(modelCalls, 0);
   });
 });

@@ -179,15 +179,15 @@ router.post('/', voiceRateLimit, async (req, res) => {
     const processingTime = Date.now() - startTime;
     console.error(`[${new Date().toISOString()}] [${requestId}] 💥 Voice command processing error after ${processingTime}ms:`, error);
     res.status(500).json({
-      error: 'Failed to process voice command',
-      details: error.message
+      error: 'Failed to process voice command'
     });
   }
 });
 
-// Health check endpoint
-router.get('/health', async (req, res) => {
-  const health = {
+// Public health check. It reports configuration only: a live model call here
+// would let anyone trigger unlimited LLM work without auth or rate limits.
+router.get('/health', (req, res) => {
+  res.json({
     status: 'healthy',
     service: 'voice-command-processor',
     llmService: {
@@ -197,22 +197,7 @@ router.get('/health', async (req, res) => {
       ollamaAvailable: false,
       confidenceThreshold: CONFIDENCE_THRESHOLD
     }
-  };
-
-  // Check BAML health if enabled
-  if (bamlService && bamlService.healthCheck) {
-    try {
-      const bamlHealth = await bamlService.healthCheck();
-      health.llmService.baml = bamlHealth;
-    } catch (error) {
-      health.llmService.baml = {
-        status: 'unhealthy',
-        error: error.message
-      };
-    }
-  }
-
-  res.json(health);
+  });
 });
 
 module.exports = router;

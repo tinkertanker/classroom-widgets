@@ -346,15 +346,14 @@ Response:
     "patternMatchingAvailable": true,
     "bamlAvailable": true,
     "ollamaAvailable": false,
-    "confidenceThreshold": 0.8,
-    "baml": {
-      "status": "healthy",
-      "service": "BAML Voice Command Parser",
-      "provider": "Ollama (via BAML)"
-    }
+    "confidenceThreshold": 0.8
   }
 }
 ```
+
+The health check reports configuration only and never calls the model, because
+it is public. To check that Ollama answers, POST a phrase the patterns miss,
+such as "applause", and look for the BAML log lines.
 
 ### Test Commands
 
