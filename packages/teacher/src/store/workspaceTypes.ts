@@ -71,7 +71,7 @@ export interface WorkspaceStore {
   resizeWidget: (widgetId: string, size: Size) => void;
   bringToFront: (widgetId: string) => void;
   setClassEndTime: (time: number | null) => void;
-  resetWorkspace: () => void;
+  removeAllWidgets: () => void;
   
   // Bottom bar actions
   updateBottomBar: (updates: Partial<BottomBarConfig>) => void;

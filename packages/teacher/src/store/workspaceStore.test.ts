@@ -189,6 +189,24 @@ describe('workspace snapshot', () => {
     expect(next.timestamp.getTime()).toBe(new Date('2026-03-11T15:00:00.000Z').getTime());
   });
 
+  it('clears all widgets and their states but keeps theme, background and scale', async () => {
+    await seedStorage();
+    const timerId = store().addWidget(WidgetType.TIMER, { x: 0, y: 0 });
+    store().updateWidgetState(timerId, { seconds: 42 });
+    store().setTheme('dark');
+    store().setBackground(BackgroundType.GEOMETRIC);
+    store().setScale(1.5);
+
+    store().removeAllWidgets();
+
+    const state = store();
+    expect(state.widgets).toEqual([]);
+    expect(state.widgetStates.size).toBe(0);
+    expect(state.theme).toBe('dark');
+    expect(state.background).toBe(BackgroundType.GEOMETRIC);
+    expect(state.scale).toBe(1.5);
+  });
+
   it('round-trips per-workspace state through create, switch and delete', async () => {
     const { idA } = await seedStorage();
 

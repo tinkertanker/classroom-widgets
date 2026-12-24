@@ -140,12 +140,12 @@ export function useCreateWidget() {
 export function useWidgets() {
   const widgets = useWorkspaceStore(useShallow((state) => state.widgets));
   const removeWidget = useWorkspaceStore((state) => state.removeWidget);
-  const resetWorkspace = useWorkspaceStore((state) => state.resetWorkspace);
+  const removeAllWidgets = useWorkspaceStore((state) => state.removeAllWidgets);
   
   return {
     widgets,
     removeWidget,
-    removeAll: resetWorkspace,
+    removeAll: removeAllWidgets,
     count: widgets.length
   };
 }
