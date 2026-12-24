@@ -28,9 +28,13 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Run deterministic timer tests
+        run: swift test --package-path packages/ios-app/Core
+
       # A cold simulator takes about two minutes to boot, and xcodebuild test
       # only starts booting it after the build. Boot it now so it overlaps the
-      # package tests and the app build.
+      # app build. The package tests run first: booting slows everything else
+      # on the runner, and they took 284s instead of 26s alongside a boot.
       - name: Boot the iPhone simulator in the background
         id: simulator
         run: |
@@ -41,9 +45,6 @@ jobs:
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
           (xcrun simctl bootstatus "$udid" -b
             echo $? > "$RUNNER_TEMP/simulator.status") > "$RUNNER_TEMP/simulator.log" 2>&1 &
-
-      - name: Run deterministic timer tests
-        run: swift test --package-path packages/ios-app/Core
 
       - name: Build the iPhone app for testing
         run: |
