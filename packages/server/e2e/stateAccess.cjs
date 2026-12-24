@@ -133,13 +133,20 @@ async function join(code, name) {
 // Write the evidence on every exit, including a start-up failure that crashes
 // the process or calls process.exit before the checks finish.
 let finished = false;
+const originalLog = console.log;
+const originalError = console.error;
 process.on('exit', (status) => {
-  if (!finished) step(`RESULT FAIL: exited with status ${status} before the checks finished`);
+  console.log = originalLog;
+  if (!finished) {
+    step(`RESULT FAIL: exited with status ${status} before the checks finished`);
+    process.exitCode = status || 1;
+  }
   writeFileSync(path.join(evidence, 'state-access.txt'), lines.join('\n') + '\n');
 });
 
 (async () => {
-  const originalLog = console.log;
+  // Record start-up errors (start() reports them with console.error, then exits).
+  console.error = (...args) => { lines.push(require('node:util').format(...args)); originalError(...args); };
   try {
     const port = await freePort();
     process.env.PORT = String(port);
@@ -152,6 +159,7 @@ process.on('exit', (status) => {
     // start() returns before listening; a listen error rejects this wait.
     if (!app.server.listening) await once(app.server, 'listening');
     console.log = originalLog;
+    console.error = originalError;
     console.warn = () => {};
     url = `http://127.0.0.1:${port}`;
     const { sessionManager } = app;
