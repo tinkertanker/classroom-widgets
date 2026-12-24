@@ -198,7 +198,7 @@ const Clock: React.FC = () => {
 
   return (
     <div ref={dropdownRef} className="relative">
-      <div className="flex items-center gap-2">
+      <div className={clsx('flex items-center gap-2 transition-colors duration-300', colorClass)}>
       {/* Clock Display - Clickable */}
       <button
         type="button"
