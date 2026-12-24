@@ -30,6 +30,8 @@ services:
     deploy:
       resources:
         reservations:
+          cpus: '4'
+          memory: 8G
           devices:
             - driver: nvidia
               count: 1  # Use 1 GPU (or 'all' for all GPUs)
@@ -37,9 +39,6 @@ services:
         limits:
           cpus: '8'
           memory: 16G
-        reservations:
-          cpus: '4'
-          memory: 8G
 
     # NVIDIA environment variables
     environment:

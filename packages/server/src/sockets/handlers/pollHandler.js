@@ -98,7 +98,7 @@ module.exports = function pollHandler(io, socket, sessionManager, getCurrentSess
   // Handle session-based poll vote
   socket.on(EVENTS.POLL.VOTE, (data) => {
     const { sessionCode, widgetId, optionIndex } = data;
-    logger.debug('poll:vote', 'Received vote', { sessionCode, widgetId, optionIndex });
+    logger.debug('poll:vote', 'Received vote', { sessionCode, widgetId });
 
     // Check rate limit
     const rateLimitResult = eventRateLimiter(socket, EVENTS.POLL.VOTE);

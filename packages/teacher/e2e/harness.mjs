@@ -19,13 +19,13 @@ const serverDir = resolve(teacherDir, '../server');
 
 // Evidence goes to $CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR, or to
 // <tmp>/classroom-widgets-test-evidence/<defaultSubdir>. Only the listed files
-// from earlier runs are removed: the directory may be shared with other suites,
-// so it is never wiped.
+// and directories from earlier runs are removed: the directory may be shared
+// with other suites, so it is never wiped.
 export function prepareEvidence(defaultSubdir, files) {
   const evidence = resolve(process.env.CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR
     || join(tmpdir(), 'classroom-widgets-test-evidence', defaultSubdir));
   mkdirSync(evidence, { recursive: true });
-  for (const name of files) rmSync(join(evidence, name), { force: true });
+  for (const name of files) rmSync(join(evidence, name), { force: true, recursive: true });
   return evidence;
 }
 

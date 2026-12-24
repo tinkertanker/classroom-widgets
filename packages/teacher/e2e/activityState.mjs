@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createStepLog, newTeacherContext, prepareEvidence, startStack } from './harness.mjs';
 
-const evidence = prepareEvidence('activity-state', ['activity-state.txt']);
+const evidence = prepareEvidence('activity-state', ['activity-state.txt', 'code-reveal.png']);
 const { step, write } = createStepLog(join(evidence, 'activity-state.txt'));
 const violations = [];
 const pausedText = 'Activity is paused. Please wait for your teacher.';
