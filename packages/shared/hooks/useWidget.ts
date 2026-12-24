@@ -122,7 +122,6 @@ export function useCreateWidget() {
         widgetSize.width,
         widgetSize.height,
         widgetPositions,
-        scale,
         viewport
       );
       

@@ -15,6 +15,7 @@ export interface ListWidgetState {
 }
 
 interface UseListItemsOptions {
+  initialItems?: ListItem[];
   savedState?: {
     inputs: string[];
     statuses: number[];
@@ -23,8 +24,9 @@ interface UseListItemsOptions {
   onStateChange?: (state: ListWidgetState) => void;
 }
 
-export function useListItems({ savedState, onStateChange }: UseListItemsOptions) {
+export function useListItems({ initialItems, savedState, onStateChange }: UseListItemsOptions) {
   const [items, setItems] = useState<ListItem[]>(() => {
+    if (initialItems) return initialItems;
     if (savedState?.items) return savedState.items;
     // Convert legacy format to new format with IDs
     if (savedState?.inputs) {
