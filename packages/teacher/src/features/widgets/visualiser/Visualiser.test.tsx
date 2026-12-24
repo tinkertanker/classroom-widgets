@@ -173,4 +173,24 @@ describe('Visualiser', () => {
       audio: false
     }));
   });
+
+  it('keeps the saved camera when the browser falls back to another one', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const track = { label: 'Webcam', stop: vi.fn(), getSettings: () => ({ deviceId: 'webcam' }) };
+    const stream = { getTracks: () => [track], getVideoTracks: () => [track] } as unknown as MediaStream;
+    const enumerateDevices = vi.fn().mockResolvedValue([
+      { kind: 'videoinput', deviceId: 'webcam', label: 'Webcam' }
+    ] as unknown as MediaDeviceInfo[]);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { enumerateDevices, getUserMedia: vi.fn().mockResolvedValue(stream) }
+    });
+    const onStateChange = vi.fn();
+
+    render(<Visualiser savedState={{ deviceId: 'document-camera' }} onStateChange={onStateChange} />);
+
+    await waitFor(() => expect(document.querySelector('video')?.srcObject).toBe(stream));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+    expect(onStateChange).toHaveBeenLastCalledWith({ deviceId: 'document-camera', isMirrored: true });
+  });
 });

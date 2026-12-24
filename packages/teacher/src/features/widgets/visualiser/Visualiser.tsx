@@ -25,9 +25,10 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
   const startRequestRef = useRef(0);
 
   // Get available video devices
-  // openedDeviceId is the camera the live stream really uses. The browser can
-  // open a different one than asked (or than the first listed), and the menu
-  // must show that one as selected.
+  // openedDeviceId is the camera the live stream really uses. With no saved
+  // choice the menu selects it, not the first camera listed. A saved choice
+  // is kept even when the browser fell back to another camera, so an unplugged
+  // document camera is used again once it is back.
   const getVideoDevices = async (openedDeviceId?: string) => {
     try {
       const allDevices = await navigator.mediaDevices.enumerateDevices();
@@ -36,7 +37,7 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
       console.log('📹 [Visualiser] Available cameras:', videoDevices.length, videoDevices.map(d => d.label || 'Unknown device'));
       setDevices(videoDevices);
 
-      setSelectedDeviceId(current => openedDeviceId || current || videoDevices[0]?.deviceId || '');
+      setSelectedDeviceId(current => current || openedDeviceId || videoDevices[0]?.deviceId || '');
 
       // Check if there are no cameras at all
       if (videoDevices.length === 0) {
