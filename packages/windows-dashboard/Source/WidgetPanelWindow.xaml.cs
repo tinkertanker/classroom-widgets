@@ -281,7 +281,7 @@ public partial class WidgetPanelWindow : Window
         var resizeMode = _descriptor.IsResizable ? ResizeMode.CanResize : ResizeMode.NoResize;
         if (ResizeMode != resizeMode) ResizeMode = resizeMode;
 
-        var isDark = _descriptor.SnapshotPayload.TryGetProperty("theme", out var theme) && theme.GetString() == "dark";
+        var isDark = _descriptor.SnapshotPayload.TryGetProperty("theme", out var theme) && theme.ValueKind == JsonValueKind.String && theme.GetString() == "dark";
         _isDark = isDark;
         ApplyPanelBackground();
         if (_appliedChromeIsDark == isDark) return;

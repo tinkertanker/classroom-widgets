@@ -263,8 +263,8 @@ public sealed class WidgetHostController
         {
             var body = document.RootElement;
             if (body.ValueKind != JsonValueKind.Object) return;
-            if (!body.TryGetProperty("handler", out var handler) || handler.GetString() != "classroomDashboard") return;
-            if (!body.TryGetProperty("type", out var type) || type.GetString() != "widget-panels-changed") return;
+            if (!body.TryGetProperty("handler", out var handler) || handler.ValueKind != JsonValueKind.String || handler.GetString() != "classroomDashboard") return;
+            if (!body.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String || type.GetString() != "widget-panels-changed") return;
 
             var inventory = WidgetPanelInventory.FromMessage(body);
             if (inventory is null)

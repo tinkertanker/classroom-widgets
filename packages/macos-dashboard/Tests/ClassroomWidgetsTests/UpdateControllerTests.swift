@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import XCTest
 @testable import ClassroomWidgets
 
@@ -102,6 +103,21 @@ final class UpdateControllerTests: XCTestCase {
     }
 
     @MainActor
+    func testInstallLetsTheMainThreadRunWhileUnpackingTheUpdate() async throws {
+        let fixture = try UpdateFixture()
+        defer { fixture.remove() }
+        try fixture.useRealInstaller()
+        fixture.responses = [.alertFirstButtonReturn, .alertSecondButtonReturn]
+
+        await fixture.makeController().check(manual: true)
+
+        // The archive holds no app, so unpacking succeeds and the install then
+        // fails. The main actor must have had a turn before that failure shows.
+        XCTAssertEqual(fixture.alerts.map(\.messageText), ["Classroom Widgets 0.12.0 is available.", "Unable to install update"])
+        XCTAssertEqual(fixture.mainActorTurnsAtAlerts.last, 1)
+    }
+
+    @MainActor
     func testSemanticVersionComparison() {
         XCTAssertTrue(UpdateController.isNewerVersion("0.12.0", than: "0.11.9"))
         XCTAssertTrue(UpdateController.isNewerVersion("0.11.10", than: "0.11.9"))
@@ -148,6 +164,9 @@ private final class UpdateFixture {
     var availableVersions: [String?] = []
     var releaseRequests = 0
     var installAttempts = 0
+    var mainActorTurnsAtAlerts: [Int] = []
+    private var mainActorTurns = 0
+    private var updateArchive: URL?
 
     init() throws {
         _ = NSApplication.shared
@@ -165,6 +184,24 @@ private final class UpdateFixture {
     }
 
     func remove() { try? FileManager.default.removeItem(at: directory) }
+
+    /// Serves a real zip with a matching digest to the built-in installer
+    /// instead of the stubbed `installUpdate`.
+    func useRealInstaller() throws {
+        let contents = directory.appendingPathComponent("archive-contents")
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        try Data(repeating: 7, count: 1 << 20).write(to: contents.appendingPathComponent("payload.bin"))
+        let archive = directory.appendingPathComponent("update.zip")
+        let zip = Process()
+        zip.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        zip.arguments = ["-c", "-k", contents.path, archive.path]
+        try zip.run()
+        zip.waitUntilExit()
+        XCTAssertEqual(zip.terminationStatus, 0)
+        let hash = SHA256.hash(data: try Data(contentsOf: archive))
+        assetDigest = "sha256:" + hash.map { String(format: "%02x", $0) }.joined()
+        updateArchive = archive
+    }
 
     func makeController() -> UpdateController {
         UpdateController(
@@ -189,16 +226,28 @@ private final class UpdateFixture {
             },
             presentAlert: { alert in
                 self.alerts.append(alert)
+                self.mainActorTurnsAtAlerts.append(self.mainActorTurns)
                 return self.responses.isEmpty ? .alertSecondButtonReturn : self.responses.removeFirst()
             },
             openDownloads: { self.openedURLs.append($0) },
             updateAvailable: { self.availableVersions.append($0) },
-            installUpdate: { asset, version in
+            installUpdate: updateArchive != nil ? nil : { asset, version in
                 self.installAttempts += 1
                 XCTAssertEqual(asset.downloadURL.absoluteString, "https://example.invalid/update.zip")
                 XCTAssertEqual(version, "0.12.0")
                 if let error = self.installError { throw error }
-            }
+            },
+            downloadUpdate: { request in
+                let archive = try XCTUnwrap(self.updateArchive, "Only the real installer downloads")
+                let download = self.directory.appendingPathComponent("download-\(UUID().uuidString).zip")
+                try FileManager.default.copyItem(at: archive, to: download)
+                // Queued now, this runs only once the installer stops holding the main actor.
+                Task { @MainActor in self.mainActorTurns += 1 }
+                return (download, try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url), statusCode: 200, httpVersion: nil, headerFields: nil
+                )))
+            },
+            stagingRoot: directory
         )
     }
 }

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { mkdtemp, readFile, writeFile, chmod, rm } = require('node:fs/promises');
+const { mkdtemp, mkdir, readdir, readFile, writeFile, chmod, rm, utimes } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { execFile } = require('node:child_process');
@@ -30,7 +30,7 @@ function releaseResponse(kind = 'deb') {
   };
 }
 
-function harness({ responses = [], fetch, download, installAppImage, installDeb, useDefaultInstallDeb = false, execFile, openPath, openExternal } = {}) {
+function harness({ responses = [], fetch, download, installAppImage, installDeb, useDefaultInstallDeb = false, useDefaultDownload = false, execFile, openPath, openExternal } = {}) {
   const dialogs = [];
   const downloads = [];
   const appImageInstalls = [];
@@ -71,6 +71,7 @@ function harness({ responses = [], fetch, download, installAppImage, installDeb,
       if (installAppImage) return installAppImage(path);
     },
   };
+  if (useDefaultDownload) delete dependencies.download;
   if (!useDefaultInstallDeb) {
     dependencies.installDeb = async (path, pageUrl) => {
       debInstalls.push([path, pageUrl]);
@@ -239,6 +240,62 @@ test('approved AppImage staging error identifies the unwritable location and rec
     if (previous === undefined) delete process.env.APPIMAGE;
     else process.env.APPIMAGE = previous;
   }
+});
+
+// Points os.tmpdir() at an empty folder, so the test sees every update folder the controller leaves.
+async function withTemporaryTmpdir(t) {
+  const previous = process.env.TMPDIR;
+  const directory = await mkdtemp(join(tmpdir(), 'cw-update-tmp-'));
+  process.env.TMPDIR = directory;
+  t.after(async () => {
+    if (previous === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = previous;
+    await rm(directory, { recursive: true, force: true });
+  });
+  return directory;
+}
+
+const updateFolders = async (directory) => (await readdir(directory)).filter((name) => name.startsWith('classroom-widgets-update-')).sort();
+
+test('a failed download removes its temporary folder', async (t) => {
+  delete process.env.APPIMAGE;
+  const directory = await withTemporaryTmpdir(t);
+  const h = harness({
+    responses: [0, 1],
+    useDefaultDownload: true,
+    fetch: async (url) => (url === 'https://example.test/update-package' ? new Response('not the package') : releaseResponse()),
+  });
+
+  await h.controller.check(true);
+
+  assert.equal(h.dialogs[1].message, 'Unable to install update.');
+  assert.match(h.dialogs[1].detail, /checksum verification failed/);
+  assert.deepEqual(await updateFolders(directory), []);
+});
+
+test('a new download removes update folders older than a day and keeps recent ones', async (t) => {
+  delete process.env.APPIMAGE;
+  const directory = await withTemporaryTmpdir(t);
+  const stale = join(directory, 'classroom-widgets-update-stale');
+  const recent = join(directory, 'classroom-widgets-update-recent');
+  const unrelated = join(directory, 'other-app-update-stale');
+  for (const folder of [stale, recent, unrelated]) {
+    await mkdir(folder);
+    await writeFile(join(folder, 'ClassroomWidgets-v1.9.0-linux-amd64.deb'), 'old package');
+  }
+  const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+  await utimes(stale, twoDaysAgo, twoDaysAgo);
+  await utimes(unrelated, twoDaysAgo, twoDaysAgo);
+  const h = harness({
+    responses: [0, 1],
+    useDefaultDownload: true,
+    fetch: async (url) => (url === 'https://example.test/update-package' ? new Response('not the package') : releaseResponse()),
+  });
+
+  await h.controller.check(true);
+
+  assert.deepEqual(await updateFolders(directory), ['classroom-widgets-update-recent']);
+  assert.ok((await readdir(directory)).includes('other-app-update-stale'));
 });
 
 // Runs the real AppImage swap script under /bin/sh against stub executables that

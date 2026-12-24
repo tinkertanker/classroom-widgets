@@ -47,7 +47,7 @@ public partial class WidgetPanelWindow
         var payload = result.Value;
         if (payload.ValueKind != JsonValueKind.Object
             || !payload.TryGetProperty("schemaVersion", out var schema) || !schema.TryGetInt32(out var schemaVersion) || schemaVersion != 1
-            || !payload.TryGetProperty("widgetId", out var widgetId) || widgetId.GetString() != WidgetId
+            || !payload.TryGetProperty("widgetId", out var widgetId) || widgetId.ValueKind != JsonValueKind.String || widgetId.GetString() != WidgetId
             || !payload.TryGetProperty("baseRevision", out var baseRevision) || baseRevision.ValueKind != JsonValueKind.Number
             || !payload.TryGetProperty("state", out _))
         {
@@ -132,7 +132,7 @@ public partial class WidgetPanelWindow
         {
             var body = document.RootElement;
             if (body.ValueKind != JsonValueKind.Object) return;
-            if (!body.TryGetProperty("handler", out var handler) || handler.GetString() != "classroomWidgetPanel") return;
+            if (!body.TryGetProperty("handler", out var handler) || handler.ValueKind != JsonValueKind.String || handler.GetString() != "classroomWidgetPanel") return;
             if (!body.TryGetProperty("type", out var typeValue) || typeValue.ValueKind != JsonValueKind.String) return;
             if (body.TryGetProperty("widgetId", out var requested) && requested.ValueKind == JsonValueKind.String && (!_adopted || requested.GetString() != WidgetId)) return;
 
@@ -152,12 +152,12 @@ public partial class WidgetPanelWindow
                     PanelStateChanged?.Invoke(new WidgetPanelStateChange(WidgetId, StripFlush(body)));
                     break;
                 case "randomiser-list-save":
-                    if (!body.TryGetProperty("name", out var name) || string.IsNullOrWhiteSpace(name.GetString())) return;
+                    if (!body.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(name.GetString())) return;
                     if (!body.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() > 10_000) return;
                     RandomiserListChanged?.Invoke(body.Clone());
                     break;
                 case "randomiser-list-delete":
-                    if (!body.TryGetProperty("id", out var id) || string.IsNullOrEmpty(id.GetString())) return;
+                    if (!body.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String || string.IsNullOrEmpty(id.GetString())) return;
                     RandomiserListChanged?.Invoke(body.Clone());
                     break;
                 case "panel-content-ready":

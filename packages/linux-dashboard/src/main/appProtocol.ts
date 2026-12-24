@@ -54,8 +54,12 @@ export function installProtocolHandler(): void {
     }
 
     const root = resolve(resolveWebRoot());
-    const decoded = decodeURIComponent(url.pathname);
-    const candidate = resolve(normalize(join(root, decoded)));
+    let candidate = '';
+    try {
+      candidate = resolve(normalize(join(root, decodeURIComponent(url.pathname))));
+    } catch {
+      // A malformed % escape names no file, so it gets index.html like any other unknown path.
+    }
     const hasExtension = extname(candidate) !== '';
     const isFile = hasExtension && candidate.startsWith(root + sep) && existsSync(candidate) && statSync(candidate).isFile();
     const file = isFile ? candidate : join(root, 'index.html');

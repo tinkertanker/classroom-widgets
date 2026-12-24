@@ -128,6 +128,21 @@ final class CountdownTimerTests: XCTestCase {
         XCTAssertEqual(timer.state, .ready)
     }
 
+    func testPausedSnapshotWithNoTimeLeftRestoresAStartableTimer() {
+        for remaining in [0, -5, .nan] as [TimeInterval] {
+            let clock = ManualClock()
+            let timer = CountdownTimer(
+                snapshot: CountdownSnapshot(duration: 90, remaining: remaining, state: .paused, deadline: nil, runDuration: 90),
+                now: { clock.now }
+            )
+
+            XCTAssertEqual(timer.state, .ready, "remaining \(remaining)")
+            XCTAssertEqual(timer.remaining, 90, "remaining \(remaining)")
+            timer.start()
+            XCTAssertEqual(timer.state, .running, "remaining \(remaining)")
+        }
+    }
+
     func testRestartReturnsToReadyWithoutStarting() {
         let clock = ManualClock()
         let timer = CountdownTimer(duration: 30, now: { clock.now })
