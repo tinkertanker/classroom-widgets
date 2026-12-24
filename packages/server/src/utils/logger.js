@@ -56,13 +56,13 @@ class Logger {
   /**
    * Format log message
    */
-  formatMessage(level, message, meta = {}) {
+  formatMessage(level, args) {
     const timestamp = new Date().toISOString();
-    const formattedMeta = Object.keys(meta).length > 0 
-      ? ` ${util.inspect(meta, { depth: 3, colors: false })}` 
-      : '';
-    
-    return `[${timestamp}] [${level.toUpperCase()}] ${message}${formattedMeta}`;
+    const text = args
+      .map((arg) => (typeof arg === 'string' ? arg : util.inspect(arg, { depth: 3, colors: false })))
+      .join(' ');
+
+    return `[${timestamp}] [${level.toUpperCase()}] ${text}`;
   }
 
   /**
@@ -114,13 +114,13 @@ class Logger {
   /**
    * Log method
    */
-  log(level, message, meta = {}) {
+  log(level, ...args) {
     // Check if we should log this level
     if (this.levels[level] > this.levels[this.options.level]) {
       return;
     }
 
-    const formattedMessage = this.formatMessage(level, message, meta);
+    const formattedMessage = this.formatMessage(level, args);
 
     // Console output with colors
     if (process.env.NODE_ENV !== 'production') {
@@ -137,20 +137,20 @@ class Logger {
   /**
    * Log level methods
    */
-  error(message, meta) {
-    this.log('error', message, meta);
+  error(...args) {
+    this.log('error', ...args);
   }
 
-  warn(message, meta) {
-    this.log('warn', message, meta);
+  warn(...args) {
+    this.log('warn', ...args);
   }
 
-  info(message, meta) {
-    this.log('info', message, meta);
+  info(...args) {
+    this.log('info', ...args);
   }
 
-  debug(message, meta) {
-    this.log('debug', message, meta);
+  debug(...args) {
+    this.log('debug', ...args);
   }
 }
 

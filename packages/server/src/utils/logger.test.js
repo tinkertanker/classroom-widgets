@@ -1,0 +1,50 @@
+process.env.LOG_LEVEL = 'info';
+
+const { describe, it, beforeEach, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const { logger } = require('./logger');
+
+describe('logger', () => {
+  let lines;
+  let originalLog;
+
+  beforeEach(() => {
+    lines = [];
+    originalLog = console.log;
+    console.log = (line) => lines.push(line.replace(/\x1b\[\d+m/g, ''));
+  });
+
+  afterEach(() => {
+    console.log = originalLog;
+  });
+
+  it('prints the message and stack of an Error argument', () => {
+    const error = new Error('room map corrupted');
+    logger.error('session:cleanupRooms', error);
+
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /session:cleanupRooms/);
+    assert.match(lines[0], /room map corrupted/);
+    assert.ok(lines[0].includes(error.stack.split('\n')[1].trim()), 'stack frame missing');
+  });
+
+  it('prints every argument after the message', () => {
+    logger.warn('activity:update', 'Activity room not found', { widgetId: 'widget-42' });
+    logger.info('Updating room isActive from', false, 'to', true);
+
+    assert.match(lines[0], /activity:update Activity room not found \{ widgetId: 'widget-42' \}/);
+    assert.match(lines[1], /Updating room isActive from false to true$/);
+  });
+
+  it('prints null and undefined arguments instead of throwing', () => {
+    logger.warn('context', null, undefined);
+
+    assert.match(lines[0], /context null undefined$/);
+  });
+
+  it('does not treat % in the message as a format placeholder', () => {
+    logger.info('GET /%s/%d', 'extra');
+
+    assert.match(lines[0], /GET \/%s\/%d extra$/);
+  });
+});
