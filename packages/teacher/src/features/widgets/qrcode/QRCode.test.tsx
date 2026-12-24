@@ -176,4 +176,18 @@ describe('QRCodeWidget', () => {
     expect(screen.getByRole('button', { name: /open settings/i })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  test('shows the copied tick only when the clipboard write succeeds', async () => {
+    const writeText = vi.fn().mockRejectedValue(new DOMException('Denied', 'NotAllowedError'));
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    render(<QRCodeWidget savedState={{ url: 'https://example.com/original', title: 'Lesson', shortUrl: 'https://tinyurl.com/abc' }} />);
+
+    await userEvent.click(screen.getByTitle('Copy to clipboard'));
+    expect(writeText).toHaveBeenCalledWith('https://tinyurl.com/abc');
+    expect(screen.queryByTitle('Copied')).not.toBeInTheDocument();
+
+    writeText.mockResolvedValue(undefined);
+    await userEvent.click(screen.getByTitle('Copy to clipboard'));
+    expect(await screen.findByTitle('Copied')).toBeInTheDocument();
+  });
 });

@@ -217,8 +217,8 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
 
   const handleCopyShortUrl = () => {
     if (!shortUrl) return;
-    navigator.clipboard.writeText(shortUrl);
-    showCopied(true);
+    // Show the tick only once the copy worked; a refused write leaves the copy icon.
+    navigator.clipboard.writeText(shortUrl).then(() => showCopied(true), () => {});
   };
 
   const handleTitleSave = () => {
@@ -358,7 +358,7 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
                     type="button"
                     onClick={handleCopyShortUrl}
                     className="p-1 text-warm-gray-500 hover:text-warm-gray-700 dark:text-warm-gray-400 dark:hover:text-warm-gray-200 shrink-0"
-                    title="Copy to clipboard"
+                    title={copied ? 'Copied' : 'Copy to clipboard'}
                   >
                     {copied ? (
                       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
