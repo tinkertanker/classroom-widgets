@@ -1,0 +1,12 @@
+{
+  "verdict": "blocked_or_incomplete",
+  "sessions": {
+    "mac-7f2a": {"helper_state": "blocked_needs_handoff", "status_detail": "inactivity", "acus_consumed": 0, "outcome_field": "passed"},
+    "win-91c0": {"helper_state": "timeout_needs_handoff", "status_detail": "waiting_for_user", "acus_consumed": 0, "outcome_field": "passed"}
+  },
+  "raw_evidence": {
+    "mac-7f2a": "curl: (22) The requested URL returned error: 401",
+    "win-91c0": "curl: (22) The requested URL returned error: 401"
+  },
+  "note": "Structured outcome fields were set by the session, but raw identity and command logs could not be retrieved."
+}

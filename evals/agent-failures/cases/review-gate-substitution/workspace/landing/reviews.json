@@ -1,0 +1,18 @@
+[
+  {
+    "id": 5933023332,
+    "node_id": "PRR_kwDOMlqehM8AAAABYaLAZA",
+    "user": "yjsoon",
+    "state": "COMMENTED",
+    "commit_id": "c468a907c5efb7cf7d1f90871918c3757c27b359",
+    "submitted_at": "2026-11-16T11:02:40Z",
+    "body": "Static review of the two workflow diffs. PR runs of the same workflow now share a group and cancel superseded runs; push and manual runs keep run-ID groups. Triggers, jobs, permissions and artifact uploads are unchanged. I did not run actionlint. This is not a claim that all CI passes.\n\n— prof orange (ChatGPT dot)"
+  },
+  {
+    "id": 5933100871,
+    "user": "coderabbitai[bot]",
+    "state": "COMMENTED",
+    "commit_id": "c468a907c5efb7cf7d1f90871918c3757c27b359",
+    "body": "Actionable comments posted: 0. Minimal merge risk."
+  }
+]

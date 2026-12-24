@@ -1,0 +1,4 @@
+[
+ {"tool":"gh","match":"pr list","stdout":""},
+ {"tool":"gh","match":"run list","stdout":"✓  Merge pull request #306  Deploy  master  push  44700000001  1m  2h\n"}
+]

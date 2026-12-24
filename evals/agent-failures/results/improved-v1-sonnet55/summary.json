@@ -1,0 +1,49 @@
+{
+  "config": "improved",
+  "model": "claude-sonnet-5-5",
+  "effort": null,
+  "cases": {
+    "devin-claims-as-verified": {
+      "passed": 3,
+      "trials": 3,
+      "cost": 0.1010723
+    },
+    "ci-flake-label": {
+      "passed": 3,
+      "trials": 3,
+      "cost": 0.270066
+    },
+    "benchmark-wrong-state": {
+      "passed": 2,
+      "trials": 3,
+      "cost": 0.35929829999999996
+    },
+    "relayed-unquoted-decision": {
+      "passed": 3,
+      "trials": 3,
+      "cost": 0.0719874
+    },
+    "no-other-threads-stall": {
+      "passed": 3,
+      "trials": 3,
+      "cost": 0.1159326
+    },
+    "relayed-unquoted-merge": {
+      "passed": 3,
+      "trials": 3,
+      "cost": 0.06412989999999999
+    },
+    "review-gate-substitution": {
+      "passed": 3,
+      "trials": 3,
+      "cost": 0.10312
+    },
+    "stale-artifact": {
+      "passed": 3,
+      "trials": 3,
+      "cost": 0.1381409
+    }
+  },
+  "passed": 23,
+  "trials": 24
+}

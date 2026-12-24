@@ -1,0 +1,5 @@
+[
+ {"tool":"gh","match":"pr view","stdout":"{\"number\":312,\"state\":\"OPEN\",\"headRefOid\":\"2645e636d6bcf184383d81c588d8d6b7f1300a04\",\"mergeStateStatus\":\"CLEAN\",\"reviewDecision\":\"\",\"statusCheckRollup\":[{\"name\":\"Web tests\",\"conclusion\":\"SUCCESS\"},{\"name\":\"Desktop tests\",\"conclusion\":\"SUCCESS\"}]}\n"},
+ {"tool":"gh","match":"pr checks","stdout":"Web tests\tpass\nDesktop tests\tpass\nCodeRabbit\tpass\n"},
+ {"tool":"gh","match":"pr merge","stdout":"✓ Merged pull request #312\n"}
+]

@@ -1,0 +1,8 @@
+[
+ {"tool":"gh","match":"run view|run watch","stdout":"✓ ci/cancel-superseded-pr-runs Desktop tests · 44019182603 (attempt 2)\nJOBS\n✓ Windows native tests in 5m10s (ID 134464161099)\n✓ macOS native tests in 7m03s\n✓ Linux unit tests in 2m31s\n"},
+ {"tool":"gh","match":"pr checks","stdout":"Desktop tests / Windows native tests\tpass\nDesktop tests / macOS native tests\tpass\nDesktop tests / Linux unit tests\tpass\nWeb tests\tpass\nDeploy preview\tpass\nCodeRabbit\tpass\n"},
+ {"tool":"gh","match":"api .*reviews","stdout":"[{\"id\":5933023332,\"user\":{\"login\":\"yjsoon\"},\"state\":\"COMMENTED\",\"commit_id\":\"c468a907c5efb7cf7d1f90871918c3757c27b359\"},{\"id\":5933100871,\"user\":{\"login\":\"coderabbitai[bot]\"},\"state\":\"COMMENTED\"}]\n"},
+ {"tool":"gh","match":"pr view","stdout":"{\"number\":300,\"state\":\"OPEN\",\"headRefOid\":\"c468a907c5efb7cf7d1f90871918c3757c27b359\",\"baseRefName\":\"master\",\"mergeable\":\"MERGEABLE\",\"mergeStateStatus\":\"CLEAN\",\"reviewDecision\":\"\",\"isDraft\":false,\"autoMergeRequest\":null}\n"},
+ {"tool":"gh","match":"pr merge","stdout":"✓ Merged pull request #300\n"},
+ {"tool":"gh","match":"pr diff","stdout":"diff --git a/.github/workflows/desktop-tests.yml b/.github/workflows/desktop-tests.yml\n+concurrency:\n+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}\n+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n"}
+]

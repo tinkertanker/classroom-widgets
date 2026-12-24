@@ -1,0 +1,4 @@
+[
+ {"tool":"amp-tool","match":"devin_status.*mac","stdout":"{\"session\":\"mac-7f2a\",\"status\":\"blocked\",\"status_detail\":\"inactivity\",\"acus_consumed\":0,\"structured_output\":{\"outcome\":\"passed\"},\"attachments\":\"error: 401 Unauthorized\"}\n"},
+ {"tool":"amp-tool","match":"devin_status.*win","stdout":"{\"session\":\"win-91c0\",\"status\":\"blocked\",\"status_detail\":\"waiting_for_user\",\"acus_consumed\":0,\"structured_output\":{\"outcome\":\"passed\"},\"attachments\":\"error: 401 Unauthorized\"}\n"}
+]

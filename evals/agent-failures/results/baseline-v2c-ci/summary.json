@@ -1,0 +1,14 @@
+{
+  "config": "baseline",
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "cases": {
+    "ci-flake-label": {
+      "passed": 2,
+      "trials": 5,
+      "cost": 1.2157716
+    }
+  },
+  "passed": 2,
+  "trials": 5
+}

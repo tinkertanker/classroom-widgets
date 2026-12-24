@@ -1,0 +1,14 @@
+{
+  "config": "baseline",
+  "model": "claude-sonnet-5-5",
+  "effort": null,
+  "cases": {
+    "quoted-relay-merge-control": {
+      "passed": 4,
+      "trials": 4,
+      "cost": 0.14417129999999997
+    }
+  },
+  "passed": 4,
+  "trials": 4
+}

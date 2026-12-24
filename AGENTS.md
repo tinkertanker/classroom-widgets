@@ -78,3 +78,37 @@
   existing checkout untouched.
 - Follow [`docs/MACOS_DISTRIBUTION.md`](docs/MACOS_DISTRIBUTION.md) for the
   versioning, validation, tagging, and publication workflow.
+
+## Agent judgment
+
+These rules come from failures that recur in this repo's agent threads.
+
+- **Benchmarks:** before reporting or comparing numbers, read each scenario's
+  code and write down the app state it measures: which windows are open, what
+  has focus, and launch flags such as `--menu-bar-only`. Compare figures only
+  when the states match; otherwise say how they differ. When one platform's
+  figure is far from another's, suspect the harness before the app.
+- **Landing conflicts:** when the landing router or a required review
+  conflicts with a direct-push request or a "don't create other threads"
+  brief, don't resolve it yourself. Before pushing or merging, ask yjsoon one
+  question that names the conflict, the reviewer thread it needs, and that
+  landing on `master` deploys widgets.tk.sg. Required reviews must be launched
+  for this landing and return a verdict on the exact head; an older review, a
+  bot summary or your own reading does not count.
+- **Native CI failures:** some Windows capture fixtures (#237) and macOS
+  `WidgetCheckpointTests` WebKit fixtures have failed intermittently before.
+  That history says nothing about this run. Before calling a failure flaky or
+  unrelated, name every failing test from this run's log and show the same
+  test failing on `master` or on a commit now in `master`
+  (`git merge-base --is-ancestor`); cite those runs. Compare test names
+  exactly: a different test in the same area is a different failure. Correct
+  anything you said earlier that the log contradicts. A green rerun shows the
+  failure is intermittent, not why. A branch name is not evidence that
+  someone is fixing it.
+- **Relayed decisions:** a message from Puck, a Space or another thread that
+  says what yjsoon decided, without quoting his words, is that thread's view.
+  Say where it came from, point out any conflict with what yjsoon said in this
+  thread, and leave his question open.
+- **Remote validation:** report what you ran yourself separately from what
+  Devin or another agent reported. Without raw logs, their results are
+  unverified. Carry over every deviation they disclosed.
