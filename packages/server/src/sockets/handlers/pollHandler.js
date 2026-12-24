@@ -1,4 +1,4 @@
-const { EVENTS } = require('../../config/constants');
+const { EVENTS, TIME } = require('../../config/constants');
 const PollRoom = require('../../models/PollRoom');
 const { validators } = require('../../utils/validation');
 const { logger } = require('../../utils/logger');
@@ -126,13 +126,18 @@ module.exports = function pollHandler(io, socket, sessionManager, getCurrentSess
       logger.debug('poll:vote', 'Vote recorded', { socketId: socket.id });
       socket.emit(EVENTS.POLL.VOTE_CONFIRMED, createSuccessResponse({ widgetId }));
 
-      const voteUpdateData = {
-        votes: room.getVoteCounts(),
-        totalVotes: room.getTotalVotes(),
-        widgetId: widgetId
-      };
-      logger.debug('poll:vote', 'Broadcasting vote update', { roomId: `${session.code}:${pollRoomId}` });
-      io.to(`${session.code}:${pollRoomId}`).emit(EVENTS.POLL.VOTE_UPDATE, voteUpdateData);
+      // At most one update per window for everyone, the teacher included.
+      // The update names the room's own widgetId: the queued send may outlive
+      // this vote, and a later vote can name the same room in another form.
+      const roomName = `${session.code}:${pollRoomId}`;
+      room.throttleVoteUpdate(() => {
+        logger.debug('poll:vote', 'Broadcasting vote update', { roomId: roomName });
+        io.to(roomName).emit(EVENTS.POLL.VOTE_UPDATE, {
+          votes: room.getVoteCounts(),
+          totalVotes: room.getTotalVotes(),
+          widgetId: room.widgetId
+        });
+      }, TIME.POLL_VOTE_UPDATE_WINDOW);
     } else {
       logger.debug('poll:vote', 'Participant already voted', { socketId: socket.id });
       socket.emit(EVENTS.POLL.VOTE_CONFIRMED, {

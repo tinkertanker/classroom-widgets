@@ -198,11 +198,16 @@ class Session {
 
   closeRoom(roomType, widgetId) {
     const roomId = this._roomKey(roomType, widgetId);
+    this.activeRooms.get(roomId)?.dispose();
     const deleted = this.activeRooms.delete(roomId);
     if (deleted) {
       this.updateActivity();
     }
     return deleted;
+  }
+
+  dispose() {
+    this.activeRooms.forEach(room => room.dispose());
   }
 
   getParticipantCount() {

@@ -32,6 +32,7 @@ class SessionManager {
   }
 
   deleteSession(code) {
+    this.sessions.get(code)?.dispose();
     return this.sessions.delete(code);
   }
 
@@ -50,6 +51,7 @@ class SessionManager {
     for (const [code, session] of this.sessions) {
       if (session.isInactive(TIME.INACTIVITY_TIMEOUT)) {
         console.log(`Cleaning up inactive session: ${code}`);
+        session.dispose();
         this.sessions.delete(code);
         cleanedCount++;
       }
