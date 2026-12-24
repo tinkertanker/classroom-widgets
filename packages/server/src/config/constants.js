@@ -75,13 +75,15 @@ module.exports = {
       // Client -> Server events
       SUBMIT: 'session:linkShare:submit',
       DELETE: 'session:linkShare:delete',
+      CLEAR_ALL: 'session:linkShare:clearAll',
       REQUEST_STATE: 'linkShare:requestState',
       SET_ACCEPT_MODE: 'session:linkShare:setAcceptMode',
       // Server -> Client events
       SUBMITTED: 'session:linkShare:submitted',
       STATE_UPDATE: 'linkShare:stateUpdate',
       SUBMISSION_ADDED: 'linkShare:submissionAdded',
-      SUBMISSION_DELETED: 'linkShare:submissionDeleted'
+      SUBMISSION_DELETED: 'linkShare:submissionDeleted',
+      ALL_CLEARED: 'linkShare:allCleared'
     },
     RT_FEEDBACK: {
       // Client -> Server events

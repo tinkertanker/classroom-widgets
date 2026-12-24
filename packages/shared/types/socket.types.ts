@@ -340,6 +340,11 @@ export interface QuestionsQuestionDeletedData {
   widgetId: string;
 }
 
+export interface SessionLinkShareClearAllData {
+  sessionCode: string;
+  widgetId: string;
+}
+
 export interface SessionQuestionsClearAllData {
   sessionCode: string;
   widgetId: string;
@@ -528,6 +533,7 @@ export interface ServerToClientEvents {
   'linkShare:stateUpdate': (data: LinkShareStateChangedData) => void;
   'linkShare:submissionAdded': (data: LinkShareNewSubmissionData) => void;
   'linkShare:submissionDeleted': (data: LinkShareSubmissionDeletedData) => void;
+  'linkShare:allCleared': (data: { widgetId: string }) => void;
   'session:linkShare:submitted': (data: SessionLinkShareSubmittedResponse) => void;
 
   // RT Feedback events
@@ -593,6 +599,7 @@ export interface ClientToServerEvents {
   // Link Share events
   'session:linkShare:submit': (data: SessionLinkShareSubmitData, callback?: (response: SessionLinkShareSubmittedResponse) => void) => void;
   'session:linkShare:delete': (data: SessionLinkShareDeleteData) => void;
+  'session:linkShare:clearAll': (data: SessionLinkShareClearAllData) => void;
   'session:linkShare:setAcceptMode': (data: SessionLinkShareSetAcceptModeData) => void;
   'linkShare:requestState': (data: LinkShareRequestStateData) => void;
 

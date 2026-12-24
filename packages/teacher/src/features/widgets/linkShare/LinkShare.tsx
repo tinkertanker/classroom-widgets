@@ -130,6 +130,10 @@ function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
         setSubmissions(prev => prev.filter(s => s.id !== data.submissionId));
       }
     },
+    // Older servers never send this; the local clear in handleClearAll covers them
+    'linkShare:allCleared': (data: { widgetId: string }) => {
+      if (data.widgetId === widgetId) setSubmissions([]);
+    },
     'linkShare:stateUpdate': (data: { widgetId?: string; acceptMode?: AcceptMode }) => {
       if (data.widgetId === widgetId && data.acceptMode) {
         setAcceptMode(data.acceptMode);
@@ -152,10 +156,13 @@ function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
   }, [widgetId, hasRoom, emit, session.sessionCode]);
 
   const handleClearAll = useCallback(() => {
-    if (!canEdit()) return;
-    // Clear local state (server maintains submission state)
+    if (!widgetId || !hasRoom || !canEdit()) return;
     setSubmissions([]);
-  }, [canEdit]);
+    emit('session:linkShare:clearAll', {
+      sessionCode: session.sessionCode!,
+      widgetId
+    });
+  }, [widgetId, hasRoom, canEdit, emit, session.sessionCode]);
 
   const handleToggleActive = useCallback(() => {
     if (!hasRoom) return;
