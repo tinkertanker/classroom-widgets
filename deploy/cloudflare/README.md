@@ -173,7 +173,7 @@ This writes `/tmp/classroom-widgets-cloudflare-evidence/cloudflare-check.log`
 - a teacher on WebSocket only creates a session
 - the session is visible over HTTP
 - a student joins over polling, and the teacher sees the participant
-- `/student/` and `/admin` on go.tk.sg
+- `/student/` and `/admin` on go.tk.sg, and that `/` redirects to `/student/`
 - on widgets.tk.sg: SPA routes, headers, caching, a 404 for a missing asset,
   the `/admin` proxy, and the sign-in same-origin check
 
@@ -220,7 +220,7 @@ This leaves your IP rate-limited on the session probe for a minute.
   value to apply within a couple of minutes, with live sessions dropped.
 - **Verify** after either deploy:
   `node verify.mjs --backend https://go.tk.sg --web https://widgets.tk.sg`
-  (14 checks; it opens and closes one test session).
+  (15 checks; it opens and closes one test session).
 - **Rollback targets:** `pnpm exec wrangler deployments list -c <config>`
   shows the previous version ID for `wrangler rollback`.
 
