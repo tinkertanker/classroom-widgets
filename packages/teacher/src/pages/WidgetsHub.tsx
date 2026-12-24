@@ -1,6 +1,6 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
-import { FaChartColumn, FaQuestion, FaComments, FaFileLines, FaClock, FaDice, FaListCheck, FaTrafficLight, FaVolumeHigh, FaFont, FaQrcode, FaArrowRight } from 'react-icons/fa6';
+import { FaChartColumn, FaQuestion, FaComments, FaFileLines, FaClock, FaDice, FaListCheck, FaTrafficLight, FaVolumeHigh, FaFont, FaQrcode, FaArrowRight, FaBriefcase } from 'react-icons/fa6';
 import PageLayout from './components/PageLayout';
 
 const interactiveWidgets = [
@@ -38,6 +38,7 @@ const classroomWidgets = [
   { icon: FaClock, title: 'Timer', description: 'Countdown timer with quick-add controls and target-time support.', href: '/widgets/timer' },
   { icon: FaDice, title: 'Randomiser', description: 'Pick a student or item at random with a satisfying animated spin.', href: '/widgets/randomiser' },
   { icon: FaListCheck, title: 'List', description: 'Task list with completion tracking and confetti for the last item.', href: '/widgets/list' },
+  { icon: FaBriefcase, title: 'Task Cue', description: 'Show the room how to work right now: silence, whisper, discuss, work alone or together.', href: '/widgets/task-cue' },
   { icon: FaTrafficLight, title: 'Traffic Light', description: 'Red / amber / green status indicator for the whole room to see.', href: '/widgets/traffic-light' },
 ];
 
@@ -110,7 +111,7 @@ const WidgetsHub: React.FC = () => {
               Standalone tools for keeping the room on track.
             </p>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
             {classroomWidgets.map((w, i) => (
               <a
                 key={w.title}
