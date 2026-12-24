@@ -252,11 +252,7 @@ module.exports = function activityHandler(io, socket, sessionManager, getCurrent
     const result = room.submitAnswer(socket.id, answers, id => Boolean(session.getParticipant(id)));
 
     if (result.success) {
-      logger.debug('activity:submit', 'Submission recorded', {
-        socketId: socket.id,
-        score: result.results.score,
-        total: result.results.total
-      });
+      logger.debug('activity:submit', 'Submission recorded', { socketId: socket.id });
 
       // Send callback to student
       if (callback) {

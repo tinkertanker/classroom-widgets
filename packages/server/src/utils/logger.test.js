@@ -42,6 +42,14 @@ describe('logger', () => {
     assert.match(lines[0], /context null undefined$/);
   });
 
+  it('keeps a client-supplied string with a line break on one log line', () => {
+    logger.info('Session not found:', 'AB\r\n[2026-01-01T00:00:00.000Z] [ERROR] forged');
+
+    assert.equal(lines.length, 1);
+    assert.doesNotMatch(lines[0], /[\r\n]/);
+    assert.match(lines[0], /Session not found: 'AB\\r\\n/);
+  });
+
   it('does not treat % in the message as a format placeholder', () => {
     logger.info('GET /%s/%d', 'extra');
 

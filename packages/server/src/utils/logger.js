@@ -58,8 +58,12 @@ class Logger {
    */
   formatMessage(level, args) {
     const timestamp = new Date().toISOString();
+    // Quote strings with control characters, which may come from clients,
+    // so they cannot start a forged log line.
     const text = args
-      .map((arg) => (typeof arg === 'string' ? arg : util.inspect(arg, { depth: 3, colors: false })))
+      .map((arg) => (typeof arg === 'string' && !/[\x00-\x1f\x7f]/.test(arg)
+        ? arg
+        : util.inspect(arg, { depth: 3, colors: false })))
       .join(' ');
 
     return `[${timestamp}] [${level.toUpperCase()}] ${text}`;
