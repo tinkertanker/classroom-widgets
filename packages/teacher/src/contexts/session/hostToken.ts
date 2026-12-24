@@ -18,17 +18,24 @@ const readItem = (key: string): string | null => {
 
 export const readStoredHostToken = (): string | null => readItem(HOST_TOKEN_STORAGE_KEY);
 
+const removePair = () => {
+  localStorage.removeItem(HOST_TOKEN_STORAGE_KEY);
+  localStorage.removeItem(HOST_TOKEN_CODE_STORAGE_KEY);
+};
+
 export const writeStoredHostToken = (token: string | null, code?: string | null): void => {
   try {
     if (token) {
       localStorage.setItem(HOST_TOKEN_STORAGE_KEY, token);
       if (code) localStorage.setItem(HOST_TOKEN_CODE_STORAGE_KEY, code);
     } else {
-      localStorage.removeItem(HOST_TOKEN_STORAGE_KEY);
-      localStorage.removeItem(HOST_TOKEN_CODE_STORAGE_KEY);
+      removePair();
     }
   } catch {
-    // Keep the token in memory only.
+    // Storage may still hold an older token for this code, which the server
+    // will retire, or half of the new pair. Clear it so every tab falls back
+    // to its own in-memory token rather than send a stale one.
+    try { removePair(); } catch { /* storage fully blocked */ }
   }
 };
 
