@@ -5,6 +5,8 @@ const { logger } = require('../utils/logger');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAY_FILE = /^(\d{4}-\d{2}-\d{2})\.jsonl$/;
+const NEWLINE = 0x0a;
+const READ_CHUNK_BYTES = 64 * 1024;
 
 // Events the teacher app may report. Server-side events (session_start,
 // student_join) are recorded directly and never accepted from clients.
@@ -82,8 +84,9 @@ function addEvent(day, event) {
  *
  * Deliberately small so it runs on a free-tier VM with no database: past
  * days are immutable, so each is read once and its aggregate cached, and
- * only today's file is re-read per summary. Logging is off unless a
- * directory is configured (USAGE_LOG_DIR).
+ * today's aggregate is kept and extended with the lines appended since the
+ * last summary. Logging is off unless a directory is configured
+ * (USAGE_LOG_DIR).
  */
 class UsageLog {
   constructor({ dir, timeZone = 'UTC', retentionDays = 400, now = Date.now, recentLimit = 25 } = {}) {
@@ -107,6 +110,8 @@ class UsageLog {
     this.writeChain = Promise.resolve();
     this.dirReady = null;
     this.pastDays = new Map();
+    this.today = null;
+    this.todayRead = Promise.resolve();
     this.pruneHandle = null;
     // A short in-memory feed for the dashboard's live view, kept even when
     // the log itself is off. It holds no device or visit IDs.
@@ -179,8 +184,71 @@ class UsageLog {
     return day;
   }
 
+  /**
+   * Today's aggregate, parsing only the bytes appended since the last call.
+   * Reads one at a time so overlapping summaries never count a line twice.
+   */
+  readToday(dayKey) {
+    this.todayRead = this.todayRead.then(() => this.readTodayIncrement(dayKey));
+    return this.todayRead;
+  }
+
+  async readTodayIncrement(dayKey) {
+    if (this.today?.dayKey !== dayKey) this.today = { dayKey, day: emptyDay(dayKey), offset: 0, ino: null };
+    const today = this.today;
+    const reset = () => Object.assign(today, { day: emptyDay(dayKey), offset: 0, ino: null });
+    let handle;
+    try {
+      handle = await fs.promises.open(this.fileFor(dayKey), 'r');
+      const { size, ino } = await handle.stat();
+      // Start over if the file was replaced, shrank, or was rewritten so the
+      // last line already counted no longer ends where it did.
+      if (today.offset > 0) {
+        const byte = Buffer.alloc(1);
+        const unchanged = ino === today.ino && size >= today.offset &&
+          (await handle.read(byte, 0, 1, today.offset - 1)).bytesRead === 1 && byte[0] === NEWLINE;
+        if (!unchanged) reset();
+      }
+      today.ino = ino;
+
+      // Whole lines only: a line still being written is read again next time,
+      // which also keeps multi-byte characters intact. Reading in chunks
+      // yields to classroom sockets between them.
+      const chunk = Buffer.allocUnsafe(READ_CHUNK_BYTES);
+      let pending = Buffer.alloc(0);
+      let position = today.offset;
+      while (position < size) {
+        const { bytesRead } = await handle.read(chunk, 0, Math.min(chunk.length, size - position), position);
+        if (bytesRead === 0) break;
+        position += bytesRead;
+        const data = Buffer.concat([pending, chunk.subarray(0, bytesRead)]);
+        const end = data.lastIndexOf(NEWLINE) + 1;
+        pending = data.subarray(end);
+        for (const line of data.toString('utf8', 0, end).split('\n')) {
+          let event;
+          try {
+            event = JSON.parse(line);
+          } catch {
+            continue; // The empty string after the last newline, or a line cut short by a crash.
+          }
+          if (event && typeof event === 'object') addEvent(today.day, event);
+        }
+        today.offset = position - pending.length;
+      }
+    } catch (error) {
+      if (error.code === 'ENOENT') {
+        reset();
+      } else {
+        logger.error('usageLog', 'Failed to read usage log', { dayKey, message: error.message });
+      }
+    } finally {
+      await handle?.close().catch(() => {});
+    }
+    return today.day;
+  }
+
   async getDay(dayKey, today) {
-    if (dayKey === today) return this.readDay(dayKey);
+    if (dayKey === today) return this.readToday(dayKey);
     if (!this.pastDays.has(dayKey)) {
       this.pastDays.set(dayKey, await this.readDay(dayKey));
     }
@@ -200,6 +268,17 @@ class UsageLog {
 
     await this.flush();
     const current = await this.aggregate(from, span, today);
+    // Counted now: a later summary can add to today's aggregate while this
+    // one waits for the previous window.
+    const dayCounts = current.days.map(day => ({
+      date: day.date,
+      appOpens: day.appOpens,
+      visits: day.visits.size,
+      uniqueClients: day.clients.size,
+      widgetAdds: day.widgetAdds,
+      sessions: day.sessions,
+      studentJoins: day.studentJoins
+    }));
     // The equal-length window just before this one, for comparison, but only
     // when retention still covers all of it.
     const previousFrom = shiftDay(from, -span);
@@ -209,15 +288,7 @@ class UsageLog {
 
     return {
       ...base,
-      days: current.days.map(day => ({
-        date: day.date,
-        appOpens: day.appOpens,
-        visits: day.visits.size,
-        uniqueClients: day.clients.size,
-        widgetAdds: day.widgetAdds,
-        sessions: day.sessions,
-        studentJoins: day.studentJoins
-      })),
+      days: dayCounts,
       totals: current.totals,
       widgets: current.widgets,
       previous
