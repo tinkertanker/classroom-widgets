@@ -1,5 +1,5 @@
 import React, { act } from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from 'vitest';
 import Visualiser from './Visualiser';
 
@@ -102,5 +102,49 @@ describe('Visualiser', () => {
 
     expect(consoleError).not.toHaveBeenCalled();
     consoleError.mockRestore();
+  });
+
+  it('opens the camera once on first use with no saved camera', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const stream = { getTracks: () => [{ label: 'Camera', stop: vi.fn() }] } as unknown as MediaStream;
+    const enumerateDevices = vi.fn().mockResolvedValue([
+      { kind: 'videoinput', deviceId: 'camera-1', label: 'Camera' }
+    ] as unknown as MediaDeviceInfo[]);
+    const getUserMedia = vi.fn().mockResolvedValue(stream);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { enumerateDevices, getUserMedia }
+    });
+    const onStateChange = vi.fn();
+
+    render(<Visualiser onStateChange={onStateChange} />);
+
+    // The first camera found becomes the saved choice.
+    await waitFor(() => expect(onStateChange).toHaveBeenLastCalledWith({ deviceId: 'camera-1', isMirrored: true }));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it('restarts the camera with the one the teacher picks', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const stream = { getTracks: () => [{ label: 'Camera', stop: vi.fn() }] } as unknown as MediaStream;
+    const enumerateDevices = vi.fn().mockResolvedValue([
+      { kind: 'videoinput', deviceId: 'camera-1', label: 'Front' },
+      { kind: 'videoinput', deviceId: 'camera-2', label: 'Document camera' }
+    ] as unknown as MediaDeviceInfo[]);
+    const getUserMedia = vi.fn().mockResolvedValue(stream);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { enumerateDevices, getUserMedia }
+    });
+
+    render(<Visualiser savedState={{ deviceId: 'camera-1' }} />);
+    fireEvent.click(await screen.findByTitle('Change camera'));
+    fireEvent.click(screen.getByText('Document camera'));
+
+    await waitFor(() => expect(getUserMedia).toHaveBeenLastCalledWith({
+      video: { deviceId: { ideal: 'camera-2' } },
+      audio: false
+    }));
   });
 });

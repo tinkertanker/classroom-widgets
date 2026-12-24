@@ -174,13 +174,6 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
     }
   }, [hasPermission, isLoading]);
 
-  // Handle device change
-  useEffect(() => {
-    if (selectedDeviceId && hasPermission) {
-      startVideo(selectedDeviceId);
-    }
-  }, [selectedDeviceId]);
-
   // Update parent state when device or mirror setting changes
   useEffect(() => {
     if (onStateChange) {
@@ -188,9 +181,14 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
     }
   }, [selectedDeviceId, isMirrored, onStateChange]);
 
+  // Only a camera the teacher picks restarts the stream. Filling in the first
+  // camera after the default one opened must not open it again.
   const handleDeviceChange = (deviceId: string) => {
     setSelectedDeviceId(deviceId);
     setShowDeviceMenu(false);
+    if (hasPermission && deviceId !== selectedDeviceId) {
+      startVideo(deviceId);
+    }
   };
 
   const retryPermission = () => {
