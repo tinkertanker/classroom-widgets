@@ -50,6 +50,15 @@ describe('logger', () => {
     assert.match(lines[0], /Session not found: 'AB\\r\\n/);
   });
 
+  it('keeps a long string with a line break, or a C1 control character, on one escaped line', () => {
+    logger.info('Session not found:', `${'A'.repeat(120)}\n[ERROR] forged`);
+    logger.info('Session not found:', 'AB\x9b31m');
+
+    assert.equal(lines.length, 2);
+    assert.doesNotMatch(lines[0], /[\r\n]/);
+    assert.doesNotMatch(lines[1], /\x9b/);
+  });
+
   it('does not treat % in the message as a format placeholder', () => {
     logger.info('GET /%s/%d', 'extra');
 

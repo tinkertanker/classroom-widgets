@@ -61,9 +61,10 @@ class Logger {
     // Quote strings with control characters, which may come from clients,
     // so they cannot start a forged log line.
     const text = args
-      .map((arg) => (typeof arg === 'string' && !/[\x00-\x1f\x7f]/.test(arg)
-        ? arg
-        : util.inspect(arg, { depth: 3, colors: false })))
+      .map((arg) => {
+        if (typeof arg !== 'string') return util.inspect(arg, { depth: 3, colors: false });
+        return /[\x00-\x1f\x7f-\x9f]/.test(arg) ? util.inspect(arg, { breakLength: Infinity }) : arg;
+      })
       .join(' ');
 
     return `[${timestamp}] [${level.toUpperCase()}] ${text}`;
