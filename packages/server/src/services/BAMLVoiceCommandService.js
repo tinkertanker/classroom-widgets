@@ -15,22 +15,16 @@ const WIDGET_TARGETS = Object.freeze(
 );
 const ACTION_NAMES = Object.freeze([...VOICE_ACTION_NAMES]);
 
-// Note: BAML generates TypeScript files, so we need to use dynamic import
-// or install tsx/ts-node. For now, we'll lazy-load it.
+// The generated client is TypeScript, so it is loaded through tsx on first use.
+// Load errors propagate unchanged so the log names the real cause.
 let bamlClient = null;
 async function getBamlClient() {
   if (!bamlClient) {
-    try {
-      // Native BAML logs include prompts and model replies and bypass console.
-      // Encode those records before loading the generated runtime.
-      require('@boundaryml/baml/logging').setLogJsonMode(true);
-      // Try to use tsx to load TypeScript files
-      require('tsx/cjs');
-      const baml = require('../../baml_client');
-      bamlClient = baml.b;
-    } catch (error) {
-      throw new Error('BAML client requires tsx to load TypeScript files. Install with: pnpm --filter @classroom-widgets/server add -D tsx');
-    }
+    // Native BAML logs include prompts and model replies and bypass console.
+    // Encode those records before loading the generated runtime.
+    require('@boundaryml/baml/logging').setLogJsonMode(true);
+    require('tsx/cjs');
+    bamlClient = require('../../baml_client').b;
   }
   return bamlClient;
 }
@@ -160,35 +154,6 @@ class BAMLVoiceCommandService {
             confidence: 0.40
           }
         ]
-      };
-    }
-  }
-
-  /**
-   * Health check for BAML service
-   * @returns {Promise<object>} - Health status
-   */
-  async healthCheck() {
-    try {
-      // Lazy-load the BAML client
-      if (!this.client) {
-        this.client = await getBamlClient();
-      }
-
-      // Try a simple test parse
-      await this.client.ParseVoiceCommand('test', WIDGET_TARGETS, ACTION_NAMES);
-      return {
-        status: 'healthy',
-        service: 'BAML Voice Command Parser',
-        provider: 'Ollama (via BAML)',
-        message: 'Service is operational'
-      };
-    } catch (error) {
-      return {
-        status: 'unhealthy',
-        service: 'BAML Voice Command Parser',
-        error: error.message,
-        suggestion: 'Make sure Ollama is running on localhost:11434'
       };
     }
   }

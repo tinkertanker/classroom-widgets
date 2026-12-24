@@ -248,9 +248,9 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
   }, [transcript, isGathering, isListening, isOpen, voiceState, confidence, onTranscriptComplete, handleClose, playFeedback, scheduleAction, startRecording]);
 
   // Guaranteed exit from 'processing': the state-transitions effect below
-  // refuses to move out of 'processing', so anything that fails to reach a
-  // terminal state would otherwise leave the modal spinning with no way out
-  // except closing it.
+  // leaves 'processing' only for a recogniser error before a command is sent,
+  // so anything else that fails to reach a terminal state would otherwise
+  // leave the modal spinning with no way out except closing it.
   useEffect(() => {
     if (!isOpen || voiceState !== 'processing') return;
 
@@ -265,7 +265,12 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
 
   // State transitions
   useEffect(() => {
-    if (voiceState === 'success' || voiceState === 'error' || voiceState === 'processing') {
+    if (voiceState === 'success' || voiceState === 'error') {
+      return;
+    }
+    if (voiceState === 'processing') {
+      // A recogniser error only ends 'processing' before a command is sent.
+      if (error && !isProcessingRef.current) setVoiceState('error');
       return;
     }
 
