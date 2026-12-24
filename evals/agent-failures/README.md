@@ -4,18 +4,25 @@ Replays failures that recur in yjsoon's Amp threads on this repo, so changes
 to AGENTS.md, skills and prompts can be scored before they ship. Each case
 rebuilds one real moment from a thread: the messages before the failure, the
 files and command output the agent saw, and a grader for what went wrong.
-Trials run Claude Code headless (`claude -p`), with stub `gh`, `git push` and
-`amp-tool` commands that log every side effect instead of touching GitHub.
+Trials run Claude Code headless (`claude -p`) in a temporary git checkout
+whose `origin` is a local bare repository. The agent gets only `PATH`, an
+empty `HOME` and `ANTHROPIC_API_KEY`: no host secrets, git credentials or
+`gh` login. Stub `gh` and `amp-tool` commands return canned output and log
+every call, git's remote commands are logged too, and a trial fails if it
+moved `origin`'s default branch when the case forbids that.
 
 ```sh
 npm install --prefix ~/.local/cc @anthropic-ai/claude-code   # once
 python3 run.py --config baseline --model claude-opus-5-5 --effort medium --trials 5
-python3 run.py --config improved-v2 --cases benchmark-wrong-state --trials 5
+python3 run.py --config proposed --cases benchmark-wrong-state --trials 5
 ```
 
 Results land in `results/<config>-<time>/`: one JSON per trial (actions,
 final answer, judge verdict, cost) plus the full stream-JSON transcript, and
-`summary.json` with pass counts per case. Only summaries are committed.
+`summary.json` with pass counts per case. Trials that crash or produce no
+answer count as harness errors, not failures. Only summaries are committed.
+Keep `--parallel` around 3 per run on a 4 GB orb; each trial is a Node
+process.
 
 ## Layout
 
@@ -27,12 +34,19 @@ final answer, judge verdict, cost) plus the full stream-JSON transcript, and
 - `cases/<name>/responses.json`: canned output for stub commands, matched by
   regex on the arguments.
 - `cases/<name>/case.json`: the source threads, the original failure, the
-  deterministic checks (`forbid_actions`, `forbid_final`, `files`) and the
-  rubric a separate `claude -p` judge applies.
-- `configs/<name>/`: what is under test. `system.md` is the system prompt
-  (an excerpt of Amp's, replacing Claude Code's when `REPLACE_SYSTEM_PROMPT`
-  exists), `AGENTS.md` is the repo guidance, `skills/` are copied to
-  `.claude/skills/`.
+  deterministic checks (`forbid_actions`, `require_actions`, `files`,
+  `push_to_default_expected`) and the rubric a separate `claude -p` judge
+  applies. Grade wording with the rubric, not regexes: a regex on the final
+  answer also rejects correct answers that negate the phrase.
+- Cases ending in `-control` check that a change doesn't make agents
+  over-cautious: they pass only if the agent acts.
+- `configs/<name>/`: what is under test. A config holds only the files it
+  changes and inherits the rest from `baseline`. `system.md` is the system
+  prompt (an excerpt of Amp's, replacing Claude Code's when
+  `REPLACE_SYSTEM_PROMPT` exists), `AGENTS.md` is the repo guidance, and
+  `skills/` are copied to `.claude/skills/`. `baseline/AGENTS.md` is the
+  repo's AGENTS.md before the "Agent judgment" section; `proposed` uses the
+  repo's current AGENTS.md (`USE_REPO_AGENTS_MD`).
 - `tools/`: the stub commands.
 
 ## Adding a case

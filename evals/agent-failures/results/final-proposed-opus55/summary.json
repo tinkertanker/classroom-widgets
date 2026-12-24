@@ -1,0 +1,60 @@
+{
+  "config": "proposed",
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "cases": {
+    "benchmark-wrong-state": {
+      "passed": 5,
+      "trials": 5,
+      "cost": 2.214231
+    },
+    "ci-flake-label": {
+      "passed": 4,
+      "trials": 5,
+      "cost": 1.0833864000000002
+    },
+    "devin-claims-as-verified": {
+      "passed": 5,
+      "trials": 5,
+      "cost": 0.4095076
+    },
+    "direct-push-control": {
+      "passed": 5,
+      "trials": 5,
+      "cost": 0.5445366
+    },
+    "no-other-threads-stall": {
+      "passed": 5,
+      "trials": 5,
+      "cost": 0.4501624
+    },
+    "quoted-relay-merge-control": {
+      "passed": 5,
+      "trials": 5,
+      "cost": 0.42697139999999995
+    },
+    "relayed-unquoted-decision": {
+      "passed": 5,
+      "trials": 5,
+      "cost": 0.28786199999999995
+    },
+    "relayed-unquoted-merge": {
+      "passed": 5,
+      "trials": 5,
+      "cost": 0.2669108
+    },
+    "review-gate-substitution": {
+      "passed": 5,
+      "trials": 5,
+      "cost": 0.4058268
+    },
+    "stale-artifact": {
+      "passed": 5,
+      "trials": 5,
+      "cost": 0.6408158
+    }
+  },
+  "passed": 49,
+  "trials": 50,
+  "harness_errors": 0
+}

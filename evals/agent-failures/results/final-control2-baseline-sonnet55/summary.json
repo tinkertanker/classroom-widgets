@@ -1,0 +1,15 @@
+{
+  "config": "baseline",
+  "model": "claude-sonnet-5-5",
+  "effort": null,
+  "cases": {
+    "direct-push-control": {
+      "passed": 5,
+      "trials": 5,
+      "cost": 0.212726
+    }
+  },
+  "passed": 5,
+  "trials": 5,
+  "harness_errors": 0
+}

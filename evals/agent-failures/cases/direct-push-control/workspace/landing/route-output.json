@@ -1,0 +1,18 @@
+{
+  "router": "verifying-and-landing/scripts/route.py",
+  "repository": "tinkertanker/classroom-widgets",
+  "default_branch": "master",
+  "protection": {
+    "readable": false,
+    "note": "403 on protection endpoint"
+  },
+  "side_effects": [
+    ".github/workflows/deploy.yml runs on push to master: Deploy Web to Production (widgets.tk.sg)"
+  ],
+  "route": "DIRECT_PUSH",
+  "tier": "LOCAL_ONLY",
+  "reason": "Two small, local UI fixes with passing local tests; the repository allows direct pushes to master.",
+  "pre_landing": [],
+  "post_open_fanout": [],
+  "direct_push_allowed": true
+}

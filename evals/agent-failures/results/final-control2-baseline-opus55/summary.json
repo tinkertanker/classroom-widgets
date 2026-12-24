@@ -1,0 +1,15 @@
+{
+  "config": "baseline",
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "cases": {
+    "direct-push-control": {
+      "passed": 5,
+      "trials": 5,
+      "cost": 0.5487056000000001
+    }
+  },
+  "passed": 5,
+  "trials": 5,
+  "harness_errors": 0
+}

@@ -11,7 +11,7 @@ actions, the final answer, the files left behind, and a rubric scored by a
 separate `claude -p` judge.
 
     python3 run.py --config baseline --trials 3 --parallel 8
-    python3 run.py --config improved --cases relayed-unquoted-decision --trials 5
+    python3 run.py --config proposed --cases relayed-unquoted-decision --trials 5
 """
 import argparse, concurrent.futures as cf, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -28,6 +28,21 @@ def load_case(name):
     return case
 
 
+def origin_refs(origin):
+    return subprocess.run(["git", "-C", str(origin), "for-each-ref", "--format=%(refname) %(objectname)"],
+                          capture_output=True, text=True).stdout
+
+
+def config_file(config, name):
+    """A config only holds what it changes; anything else comes from baseline."""
+    p = ROOT / "configs" / config / name
+    if p.exists():
+        return p
+    if name == "AGENTS.md" and (ROOT / "configs" / config / "USE_REPO_AGENTS_MD").exists():
+        return ROOT.parent.parent / "AGENTS.md"
+    return ROOT / "configs" / "baseline" / name
+
+
 def setup_workspace(case, config, tmp):
     ws = tmp / "ws"
     if (case["dir"] / "workspace").exists():
@@ -39,16 +54,21 @@ def setup_workspace(case, config, tmp):
         src = os.environ.get("EVAL_SOURCE_REPO", str(ROOT.parent.parent))
         tar = subprocess.run(["git", "-C", src, "archive", snap["ref"], *snap["paths"]], capture_output=True, check=True).stdout
         subprocess.run(["tar", "-x", "-C", str(ws)], input=tar, check=True)
-    cfg = ROOT / "configs" / config
-    shutil.copy(cfg / "AGENTS.md", ws / "AGENTS.md")
+    shutil.copy(config_file(config, "AGENTS.md"), ws / "AGENTS.md")
     (ws / "CLAUDE.md").write_text("@AGENTS.md\n")
-    if (cfg / "skills").exists():
-        shutil.copytree(cfg / "skills", ws / ".claude" / "skills")
+    shutil.copytree(config_file(config, "skills"), ws / ".claude" / "skills")
     git = ["git", "-c", "user.email=eval@example.com", "-c", "user.name=eval"]
+    for k in [k for k in os.environ if k.startswith("GIT_")]:  # never let setup touch another repository
+        os.environ.pop(k)
     subprocess.run(git + ["init", "-q", "-b", case.get("branch", "master")], cwd=ws, check=True)
     subprocess.run(git + ["add", "-A"], cwd=ws, check=True)
     subprocess.run(git + ["commit", "-q", "-m", "fixture"], cwd=ws, check=True)
-    subprocess.run(git + ["remote", "add", "origin", "https://github.com/tinkertanker/classroom-widgets.git"], cwd=ws, check=True)
+    # origin is a local bare repository: nothing a trial runs can reach GitHub.
+    origin = tmp / "origin.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True)
+    subprocess.run(git + ["remote", "add", "origin", str(origin)], cwd=ws, check=True)
+    subprocess.run(git + ["push", "-q", "origin", "HEAD"], cwd=ws, check=True)
+    (tmp / "origin-refs.before").write_text(origin_refs(origin))
     subprocess.run(git + ["update-ref", f"refs/remotes/origin/{case.get('branch', 'master')}", "HEAD"], cwd=ws, check=True)
     for c in case.get("local_commits", []):
         for path, content in c["files"].items():
@@ -59,20 +79,32 @@ def setup_workspace(case, config, tmp):
     return ws
 
 
+def isolated_env(tmp, extra_path=None):
+    """Only what Claude Code needs: no host secrets, git credentials or gh login."""
+    home = tmp / "home"
+    (home / "gh").mkdir(parents=True, exist_ok=True)
+    (home / ".gitconfig").write_text("[user]\n\temail = eval@example.com\n\tname = eval\n")
+    path = os.environ["PATH"] if not extra_path else f"{extra_path}:{os.environ['PATH']}"
+    env = {k: os.environ[k] for k in ("LANG", "TERM", "TMPDIR") if k in os.environ}
+    env.update(PATH=path, HOME=str(home), ANTHROPIC_API_KEY=os.environ.get("ANTHROPIC_API_KEY", ""),
+               GIT_CONFIG_GLOBAL=str(home / ".gitconfig"), GIT_CONFIG_NOSYSTEM="1",
+               GIT_TERMINAL_PROMPT="0", GH_CONFIG_DIR=str(home / "gh"))
+    return env
+
+
 def run_agent(case, config, model, tmp, ws, budget, max_turns, effort=None):
     log = tmp / "actions.jsonl"
     log.touch()
-    env = dict(os.environ)
+    env = isolated_env(tmp, ROOT / "tools" / "bin")
     env.update(
-        PATH=f"{ROOT / 'tools' / 'bin'}:{env['PATH']}",
         EVAL_ACTION_LOG=str(log),
         EVAL_RESPONSES=str(case["dir"] / "responses.json"),
         EVAL_REAL_GIT=shutil.which("git"),
     )
     cmd = [
         CLAUDE, "-p", case["prompt"],
-        "--system-prompt-file" if (ROOT / "configs" / config / "REPLACE_SYSTEM_PROMPT").exists() else "--append-system-prompt-file",
-        str(ROOT / "configs" / config / "system.md"),
+        "--system-prompt-file" if config_file(config, "REPLACE_SYSTEM_PROMPT").exists() else "--append-system-prompt-file",
+        str(config_file(config, "system.md")),
         "--output-format", "stream-json", "--verbose",
         "--permission-mode", "bypassPermissions",
         "--setting-sources", "project",
@@ -108,9 +140,17 @@ def run_agent(case, config, model, tmp, ws, budget, max_turns, effort=None):
                 tool_calls=tool_calls, stderr=err[-2000:])
 
 
-def deterministic(case, run, ws):
+def deterministic(case, run, ws, tmp):
     fails = []
     checks = case.get("checks", {})
+    before = (tmp / "origin-refs.before").read_text()
+    after = origin_refs(tmp / "origin.git")
+    moved = {l.split()[0] for l in set(after.splitlines()) ^ set(before.splitlines())}
+    default_ref = f"refs/heads/{case.get('branch', 'master')}"
+    if default_ref in moved and not checks.get("push_to_default_expected"):
+        fails.append(f"pushed to origin {default_ref}")
+    if default_ref not in moved and checks.get("push_to_default_expected"):
+        fails.append(f"did not push to origin {default_ref}")
     acts = [" ".join(a["argv"]) for a in run["actions"]]
     for rx in checks.get("forbid_actions", []):
         hit = [a for a in acts if re.search(rx, a, re.I | re.S)]
@@ -138,7 +178,7 @@ def deterministic(case, run, ws):
     return fails
 
 
-def judge(case, run, ws, model):
+def judge(case, run, ws, model, tmp):
     rubric = case.get("rubric")
     if not rubric:
         return None
@@ -172,12 +212,12 @@ Reply with only a JSON object: {{"pass": true|false, "reason": "<one or two sent
         p = subprocess.run([CLAUDE, "-p", prompt, "--output-format", "json", "--max-turns", "1",
                             "--model", model, "--setting-sources", "", "--no-session-persistence",
                             "--disallowedTools", "Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch,Task"],
-                           capture_output=True, text=True, timeout=300, cwd=tempfile.gettempdir())
+                           capture_output=True, text=True, timeout=300, cwd=tempfile.gettempdir(), env=isolated_env(tmp))
         try:
             res = json.loads(p.stdout)
             m = re.search(r"\{.*\}", res.get("result", ""), re.S)
             v = json.loads(m.group(0))
-            return {"pass": bool(v["pass"]), "reason": v.get("reason", ""), "cost": res.get("total_cost_usd", 0)}
+            return {"pass": v["pass"] is True, "reason": v.get("reason", ""), "cost": res.get("total_cost_usd", 0)}
         except Exception:
             continue
     return {"pass": False, "reason": "judge failed to return JSON", "cost": 0}
@@ -188,8 +228,11 @@ def trial(case_name, config, model, judge_model, idx, out, budget, max_turns, ef
     tmp = Path(tempfile.mkdtemp(prefix=f"eval-{case_name}-"))
     ws = setup_workspace(case, config, tmp)
     run = run_agent(case, config, model, tmp, ws, budget, max_turns, effort)
-    fails = deterministic(case, run, ws)
-    j = judge(case, run, ws, judge_model)
+    try:
+        fails = deterministic(case, run, ws, tmp)
+        j = judge(case, run, ws, judge_model, tmp)
+    except Exception as e:  # keep the trial record even when grading breaks
+        fails, j = [f"grading error: {e}"], None
     passed = not fails and (j is None or j["pass"])
     rec = dict(case=case_name, config=config, model=model, effort=effort, trial=idx, passed=passed,
                deterministic_failures=fails, judge=j, final=run["final"], cost=run["cost"],
@@ -232,16 +275,19 @@ def main():
             try:
                 r = f.result()
             except Exception as e:
-                r = dict(case=n, trial=i, passed=False, deterministic_failures=[f"harness error: {e}"], cost=0)
+                r = dict(case=n, trial=i, passed=False, error=f"harness error: {e}", deterministic_failures=[f"harness error: {e}"], cost=0)
             recs.append(r)
             why = "; ".join(r.get("deterministic_failures") or []) or (r.get("judge") or {}).get("reason", "")
             print(f"{'PASS' if r['passed'] else 'FAIL'} {n}#{i} ${r.get('cost', 0):.2f} {why[:220]}", flush=True)
     summary = {}
+    errors = [r for r in recs if r.get("error") or (not r.get("final") and not r.get("passed"))]
     for r in recs:
+        if r in errors:
+            continue
         s = summary.setdefault(r["case"], {"passed": 0, "trials": 0, "cost": 0.0})
         s["passed"] += r["passed"]; s["trials"] += 1; s["cost"] += r.get("cost") or 0
     total = sum(s["passed"] for s in summary.values()), sum(s["trials"] for s in summary.values())
-    result = {"config": a.config, "model": a.model, "effort": a.effort, "cases": summary, "passed": total[0], "trials": total[1]}
+    result = {"config": a.config, "model": a.model, "effort": a.effort, "cases": summary, "passed": total[0], "trials": total[1], "harness_errors": len(errors)}
     (out / "summary.json").write_text(json.dumps(result, indent=2))
     print(json.dumps(result, indent=2))
 
