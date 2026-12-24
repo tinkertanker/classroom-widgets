@@ -9,7 +9,9 @@ import { chromium } from 'playwright-core';
 import { io } from 'socket.io-client';
 import { createStepLog, prepareEvidence, startStack } from './harness.mjs';
 
-const evidence = prepareEvidence('submission-recovery', ['submission-recovery.txt']);
+const evidence = prepareEvidence('submission-recovery', ['submission-recovery.txt', 'video',
+  'linkShare-links-rejected.png', 'linkShare-links-acknowledged.png', ...['questions', 'linkShare'].flatMap(kind => [`${kind}.webm`,
+    ...['ready', 'sending', 'uncertain', 'uncertain-narrow', 'expired', 'disconnected', 'rejected', 'acknowledged'].map(shot => `${kind}-${shot}.png`)])]);
 const { step, write } = createStepLog(join(evidence, 'submission-recovery.txt'));
 // Tailwind resolves its config/content from cwd. This check renders the student
 // (not the teacher); keep its real styles when invoked from the repository root.

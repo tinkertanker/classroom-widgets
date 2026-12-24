@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createStepLog, newTeacherContext, prepareEvidence, startStack } from './harness.mjs';
 
-const evidence = prepareEvidence('poll-submission', ['poll-submission.txt']);
+const evidence = prepareEvidence('poll-submission', ['poll-submission.txt', 'poll-submission.webm', 'video',
+  ...['ready', 'sending', 'uncertain', 'acknowledged', 'rejected', 'reset-uncertain', 'disconnected'].map(name => `${name}.png`)]);
 const { step, write } = createStepLog(join(evidence, 'poll-submission.txt'));
 let stack;
 let browser;
