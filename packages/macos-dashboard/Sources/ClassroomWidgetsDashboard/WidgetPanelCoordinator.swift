@@ -27,11 +27,6 @@ final class WidgetPanelCoordinator: NSObject {
     private var lastLayoutSignature: String?
     private let frameDefaultsWriter = DebouncedDefaultsWriter()
 
-    init(compactPresentationActive: Bool = true) {
-        self.compactPresentationActive = compactPresentationActive
-        super.init()
-    }
-
     func setWidgetCreationOptions(_ options: [CompactWidgetOption]) {
         widgetCreationOptions = options
         panelControllers.values.forEach { $0.setWidgetCreationOptions(options) }

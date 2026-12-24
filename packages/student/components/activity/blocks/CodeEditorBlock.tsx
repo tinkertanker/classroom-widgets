@@ -6,10 +6,6 @@ interface CodeEditorBlockProps {
   block: CodeEditorBlockType;
 }
 
-/**
- * CodeEditorBlock - A code input block with basic syntax highlighting
- * Used for code fill-in-the-blank activities
- */
 export function CodeEditorBlock({ block }: CodeEditorBlockProps) {
   const {
     targetId,
@@ -30,7 +26,6 @@ export function CodeEditorBlock({ block }: CodeEditorBlockProps) {
   const correctItem = correctAnswer ? activity?.items.find(i => i.id === correctAnswer) : null;
   const correctContent = correctItem?.content || correctAnswer;
 
-  // Adjust textarea height based on content
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
@@ -53,7 +48,6 @@ export function CodeEditorBlock({ block }: CodeEditorBlockProps) {
     return '';
   };
 
-  // Language-specific styling classes
   const getLanguageClass = () => {
     switch (language) {
       case 'python':
@@ -80,7 +74,6 @@ export function CodeEditorBlock({ block }: CodeEditorBlockProps) {
         </pre>
       )}
 
-      {/* Code input area */}
       <div className={`
         relative font-mono text-sm
         bg-warm-gray-900 dark:bg-warm-gray-950

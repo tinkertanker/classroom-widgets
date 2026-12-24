@@ -16,10 +16,7 @@ import { SettingsButton } from '../shared/components/SettingsButton';
 import { useModal } from '../../../contexts/ModalContext';
 import LinkShortenerSettings from '../../../components/settings/LinkShortenerSettings';
 
-interface ShortenLinkProps {
-}
-
-const ShortenLink: React.FC<ShortenLinkProps> = () => {
+const ShortenLink: React.FC = () => {
   const { settings } = useLinkShortener();
   const { showModal, hideModal } = useModal();
 
@@ -239,9 +236,7 @@ const ShortenLink: React.FC<ShortenLinkProps> = () => {
                 </a>
                 <button
                   type="button"
-                  onClick={(_e) => {
-                    copyToClipboard();
-                  }}
+                  onClick={copyToClipboard}
                   className="p-1 text-warm-gray-500 hover:text-warm-gray-700 dark:text-warm-gray-400 dark:hover:text-warm-gray-200"
                   title="Copy to clipboard"
                 >
@@ -261,9 +256,7 @@ const ShortenLink: React.FC<ShortenLinkProps> = () => {
 
           <button
             type="button"
-            onClick={(e) => {
-              resetForm();
-            }}
+            onClick={resetForm}
             className="shrink-0 w-full px-3 py-1.5 bg-sage-500 hover:bg-sage-600 text-white text-sm rounded transition-colors duration-200"
           >
             Shorten Another Link

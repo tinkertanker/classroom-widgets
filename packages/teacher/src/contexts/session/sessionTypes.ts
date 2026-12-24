@@ -44,7 +44,6 @@ export interface SessionContextValue {
   // Session state
   sessionCode: string | null;
   sessionCreatedAt: number | null;
-  isHost: boolean;
 
   // Connection state
   socket: Socket | null;

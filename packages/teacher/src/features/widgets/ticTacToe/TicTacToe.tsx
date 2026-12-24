@@ -102,7 +102,6 @@ const TicTacToe: React.FC<TicTacToeProps> = ({ savedState, onStateChange }) => {
   return (
     <div className={widgetWrapper}>
       <div className={`${widgetContainer} p-2`}>
-        {/* Score Display */}
         <div className="flex justify-center mb-2">
           <div className="flex items-center gap-4 text-sm font-medium">
             <div className="flex items-center gap-1">
@@ -117,7 +116,6 @@ const TicTacToe: React.FC<TicTacToeProps> = ({ savedState, onStateChange }) => {
           </div>
         </div>
 
-        {/* Game Status */}
         <div className="text-center mb-2 h-6">
           {gameState.winner && (
             <div className="text-base font-medium">
@@ -137,7 +135,6 @@ const TicTacToe: React.FC<TicTacToeProps> = ({ savedState, onStateChange }) => {
           )}
         </div>
 
-        {/* Game Board */}
         <div className="flex-1 flex items-center justify-center">
           <div className="grid grid-cols-3 gap-1 w-full max-w-[200px] aspect-square">
             {gameState.board.map((value, index) => (
@@ -164,7 +161,6 @@ const TicTacToe: React.FC<TicTacToeProps> = ({ savedState, onStateChange }) => {
         </div>
       </div>
 
-      {/* Control Buttons */}
       <div data-widget-controls className={cn(widgetControls, "gap-2", "justify-between")}>
         <button
           type="button"

@@ -39,11 +39,10 @@ enum ClassroomWebViewTuning {
 final class DebouncedDefaultsWriter {
     private var pending: [String: String] = [:]
     private var generation = 0
-    private let delayNanoseconds: UInt64
+    private static let delayNanoseconds: UInt64 = 300_000_000
     private let defaults: UserDefaults
 
-    init(delayNanoseconds: UInt64 = 300_000_000, defaults: UserDefaults = .standard) {
-        self.delayNanoseconds = delayNanoseconds
+    init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
     }
 
@@ -51,9 +50,8 @@ final class DebouncedDefaultsWriter {
         pending[key] = value
         generation += 1
         let scheduledGeneration = generation
-        let delay = delayNanoseconds
         Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: delay)
+            try? await Task.sleep(nanoseconds: DebouncedDefaultsWriter.delayNanoseconds)
             guard let self, self.generation == scheduledGeneration else { return }
             self.flush()
         }

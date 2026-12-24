@@ -4,15 +4,12 @@ const { logger } = require('../utils/logger');
 // Track host disconnect timeouts (sessionCode -> timeoutId)
 const hostDisconnectTimeouts = new Map();
 
-// Time to wait before closing session after host disconnects
-const HOST_DISCONNECT_TIMEOUT = TIME.HOST_RECONNECT_GRACE;
 const SOCKET_DEBUG = process.env.SOCKET_DEBUG === 'true';
 
 /**
  * Start a timeout to close session if host doesn't reconnect
  */
 function startHostDisconnectTimeout(io, sessionManager, sessionCode) {
-  // Clear any existing timeout
   clearHostDisconnectTimeout(sessionCode);
 
   const timeoutId = setTimeout(() => {
@@ -20,18 +17,16 @@ function startHostDisconnectTimeout(io, sessionManager, sessionCode) {
     if (session && session.isHostDisconnected()) {
       logger.info(`Host reconnect timeout expired for session ${sessionCode}, closing session`);
 
-      // Notify all students that session is closed
       io.to(`session:${sessionCode}`).emit(EVENTS.SESSION.CLOSED);
 
-      // Clean up the session
       sessionManager.deleteSession(sessionCode);
     }
     hostDisconnectTimeouts.delete(sessionCode);
-  }, HOST_DISCONNECT_TIMEOUT);
+  }, TIME.HOST_RECONNECT_GRACE);
 
   hostDisconnectTimeouts.set(sessionCode, timeoutId);
   if (SOCKET_DEBUG) {
-    logger.info(`Started ${HOST_DISCONNECT_TIMEOUT / 1000}s timeout for session ${sessionCode}`);
+    logger.info(`Started ${TIME.HOST_RECONNECT_GRACE / 1000}s timeout for session ${sessionCode}`);
   }
 }
 

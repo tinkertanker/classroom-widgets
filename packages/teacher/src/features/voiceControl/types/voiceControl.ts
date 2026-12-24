@@ -63,7 +63,6 @@ export type VoiceInterfaceState =
   | 'activating'     // Double command pressed, starting up
   | 'listening'      // Recording audio
   | 'processing'     // Transcribing and processing
-  | 'executing'      // Executing command
   | 'success'        // Command executed successfully
   | 'error';         // Error occurred
 

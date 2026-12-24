@@ -16,13 +16,11 @@ interface BackgroundProps {
 const Background: React.FC<BackgroundProps> = ({ type, preview = false }) => {
   const motion = useWorkspaceStore(state => !preview && backgroundMotion(type, state.bottomBar).enabled);
   const patternId = React.useId();
-  // Use state to track dark mode changes
   const [isDarkMode, setIsDarkMode] = React.useState(
     document.documentElement.classList.contains('dark')
   );
 
   React.useEffect(() => {
-    // Observer to detect dark mode class changes
     const observer = new MutationObserver(() => {
       setIsDarkMode(document.documentElement.classList.contains('dark'));
     });
@@ -81,7 +79,7 @@ const Background: React.FC<BackgroundProps> = ({ type, preview = false }) => {
         <div className="absolute inset-0" style={{ zIndex: 0 }}>
           <div className="absolute inset-0" style={{ backgroundColor: 'var(--bg-main)' }} />
           
-          {/* Layer 1: Dusty rose gradient - MORE VIBRANT */}
+          {/* Layer 1: Dusty rose gradient */}
           <div 
             className="absolute top-0 left-0 w-[85%] h-[85%] blur-2xl opacity-70" 
             style={{
@@ -91,7 +89,7 @@ const Background: React.FC<BackgroundProps> = ({ type, preview = false }) => {
             }}
           />
           
-          {/* Layer 2: Sage gradient - MORE VIBRANT */}
+          {/* Layer 2: Sage gradient */}
           <div 
             className="absolute bottom-0 right-0 w-[80%] h-[80%] blur-2xl opacity-75"
             style={{
@@ -101,7 +99,7 @@ const Background: React.FC<BackgroundProps> = ({ type, preview = false }) => {
             }}
           />
           
-          {/* Layer 3: Terracotta gradient - MORE VIBRANT */}
+          {/* Layer 3: Terracotta gradient */}
           <div 
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[100%] h-[100%] blur-2xl opacity-60"
             style={{
@@ -121,7 +119,7 @@ const Background: React.FC<BackgroundProps> = ({ type, preview = false }) => {
             }}
           />
           
-          {/* Layer 5: Teal accent - NEW VIBRANT COLOR */}
+          {/* Layer 5: Teal accent */}
           <div 
             className="absolute bottom-[20%] left-[10%] w-[45%] h-[45%] blur-xl opacity-45"
             style={{

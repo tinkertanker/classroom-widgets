@@ -1,5 +1,3 @@
-// Workspace-level hooks for managing the overall workspace state
-
 import { useCallback, useSyncExternalStore } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useWorkspaceStore } from '@/store/workspaceStore';
@@ -22,14 +20,12 @@ const subscribeNativeShortenerSettings = (listener: () => void) => {
   return () => window.removeEventListener(SHORTENER_SETTINGS_CHANGED_EVENT, listener);
 };
 
-// Main workspace hook
 export function useWorkspace() {
   const background = useWorkspaceStore((state) => state.background);
   const theme = useWorkspaceStore((state) => state.theme);
   const scale = useWorkspaceStore((state) => state.scale);
 
   const setBackground = useWorkspaceStore((state) => state.setBackground);
-  const setTheme = useWorkspaceStore((state) => state.setTheme);
   const setScale = useWorkspaceStore((state) => state.setScale);
 
   return {
@@ -37,17 +33,14 @@ export function useWorkspace() {
     theme,
     scale,
     setBackground,
-    setTheme,
     setScale
   };
 }
 
-// Bottom bar hook
 export function useBottomBar() {
   return useWorkspaceStore((state) => state.bottomBar);
 }
 
-// Server connection hook
 export function useServerConnection() {
   const connected = useWorkspaceUiStore((state) => state.serverStatus.connected);
   const url = useWorkspaceUiStore((state) => state.serverStatus.url);
@@ -60,17 +53,14 @@ export function useServerConnection() {
   };
 }
 
-// Drag and drop hook
 export function useDragAndDrop() {
   const dragState = useWorkspaceUiStore(useShallow((state) => state.dragState));
   const setDropTarget = useWorkspaceUiStore((state) => state.setDropTarget);
   
-  const { isDragging, draggedWidgetId, dropTarget } = dragState;
+  const { isDragging, dropTarget } = dragState;
 
   return {
     isDragging,
-    draggedWidgetId,
-    dropTarget,
     setDropTarget,
     isOverTrash: dropTarget === 'trash'
   };
@@ -85,7 +75,6 @@ export function useLinkShortener() {
   return { settings: isNativeDesktop() ? nativeSettings : settings, updateSettings };
 }
 
-// Theme hook with side effects
 export function useTheme() {
   const theme = useWorkspaceStore((state) => state.theme);
   const setTheme = useWorkspaceStore((state) => state.setTheme);
@@ -97,7 +86,6 @@ export function useTheme() {
 
   return {
     theme,
-    setTheme,
     toggleTheme,
     isDark: theme === 'dark'
   };

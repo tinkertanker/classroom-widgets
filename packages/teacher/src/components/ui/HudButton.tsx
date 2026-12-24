@@ -7,27 +7,18 @@ import { hudContainer, hudButtonIcon, hudButtonIconSmall } from '@shared/utils/s
 export interface HudButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Icon component to display */
   icon: React.ComponentType<{ className?: string }>;
-  /** Size variant */
-  size?: 'sm' | 'md';
-  /** Whether button is in active/selected state */
-  active?: boolean;
 }
 
 const HudButton = forwardRef<HTMLButtonElement, HudButtonProps>(
   (
     {
       icon: Icon,
-      size = 'md',
-      active = false,
       className,
       type = 'button',
       ...props
     },
     ref
   ) => {
-    const sizeClasses = size === 'sm' ? 'w-10' : 'px-3';
-    const iconClass = size === 'sm' ? hudButtonIconSmall : hudButtonIcon;
-
     return (
       <button
         ref={ref}
@@ -35,13 +26,12 @@ const HudButton = forwardRef<HTMLButtonElement, HudButtonProps>(
         type={type}
         className={clsx(
           hudContainer.button,
-          sizeClasses,
-          active && 'ring-2 ring-sage-500 ring-offset-1',
+          'px-3',
           className
         )}
         {...props}
       >
-        <Icon className={iconClass} />
+        <Icon className={hudButtonIcon} />
       </button>
     );
   }

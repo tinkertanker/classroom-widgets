@@ -40,18 +40,13 @@ class VoiceCommandService {
    */
   async processCommand(
     transcript: string,
-    context: VoiceContext,
-    userPreferences?: VoiceCommandRequest['userPreferences']
+    context: VoiceContext
   ): Promise<VoiceCommandResponse> {
     try {
       const request: VoiceCommandRequest = {
         transcript,
-        context,
-        userPreferences
+        context
       };
-
-      const requestId = Math.random().toString(36).slice(2, 11);
-      debug(`[${new Date().toISOString()}] [${requestId}] 🚀 Sending voice command request:`, JSON.stringify(request, null, 2));
 
       const response = await fetch(`${this.baseUrl}/voice-command`, {
         method: 'POST',
@@ -70,7 +65,6 @@ class VoiceCommandService {
       }
 
       const result: VoiceCommandResponse = await response.json();
-      debug(`[${new Date().toISOString()}] [${requestId}] ✅ Voice command response:`, JSON.stringify(result, null, 2));
 
       return result;
     } catch (error) {

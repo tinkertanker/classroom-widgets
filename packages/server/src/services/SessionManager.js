@@ -13,18 +13,10 @@ class SessionManager {
     // with setRoomExpiryHandler. Without it the room is closed silently.
     this.roomExpiryHandler = (session, roomType, widgetId) => session.closeRoom(roomType, widgetId);
 
-    // Start cleanup interval
     this.startCleanupInterval();
   }
 
-  /**
-   * Create a new session
-   */
-  createSession(existingCode = null) {
-    if (existingCode && this.sessions.has(existingCode)) {
-      return this.sessions.get(existingCode);
-    }
-
+  createSession() {
     if (this.sessions.size >= LIMITS.MAX_SESSIONS) {
       throw new Error('Server is at capacity. Please try again later.');
     }
@@ -35,23 +27,14 @@ class SessionManager {
     return session;
   }
 
-  /**
-   * Get a session by code
-   */
   getSession(code) {
     return this.sessions.get(code);
   }
 
-  /**
-   * Delete a session
-   */
   deleteSession(code) {
     return this.sessions.delete(code);
   }
 
-  /**
-   * Find session by host socket ID
-   */
   findSessionByHost(socketId) {
     for (const [code, session] of this.sessions) {
       if (session.hostSocketId === socketId) {
@@ -61,13 +44,9 @@ class SessionManager {
     return null;
   }
 
-  /**
-   * Clean up inactive sessions
-   */
   cleanupInactiveSessions() {
     let cleanedCount = 0;
 
-    // Clean up sessions
     for (const [code, session] of this.sessions) {
       if (session.isInactive(TIME.INACTIVITY_TIMEOUT)) {
         console.log(`Cleaning up inactive session: ${code}`);
@@ -142,9 +121,6 @@ class SessionManager {
     }
   }
 
-  /**
-   * Get stats about current sessions
-   */
   getStats() {
     let totalParticipants = 0;
     let totalRooms = 0;

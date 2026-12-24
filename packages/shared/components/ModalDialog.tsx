@@ -1,6 +1,3 @@
-// ModalDialog - Shared modal dialog component with consistent styling
-// Renders as a portal to document.body with full-screen overlay
-
 import React, { ReactNode, useEffect } from 'react';
 import ReactDOM from 'react-dom';
 
@@ -21,7 +18,6 @@ const ModalDialog: React.FC<ModalDialogProps> = ({
   footer,
   maxHeight = '80vh',
 }) => {
-  // Handle escape key to close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -32,7 +28,6 @@ const ModalDialog: React.FC<ModalDialogProps> = ({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
-  // Handle click outside to close
   const handleOverlayClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
       onClose();
@@ -50,7 +45,6 @@ const ModalDialog: React.FC<ModalDialogProps> = ({
         style={{ maxHeight }}
         onClick={(e) => e.stopPropagation()}
       >
-      {/* Header */}
       <div className="px-6 py-4 border-b border-warm-gray-200 dark:border-warm-gray-700 bg-warm-gray-50 dark:bg-warm-gray-900 rounded-t-lg">
         <div className="flex justify-between items-center mb-2">
           <h2 className="text-xl font-semibold text-warm-gray-800 dark:text-warm-gray-100">
@@ -67,12 +61,10 @@ const ModalDialog: React.FC<ModalDialogProps> = ({
         </div>
       </div>
       
-      {/* Content */}
       <div className="flex-1 overflow-y-auto">
         {children}
       </div>
       
-      {/* Footer */}
       {footer && (
         <div className="px-6 py-4 border-t border-warm-gray-200 dark:border-warm-gray-700 bg-warm-gray-50 dark:bg-warm-gray-900 rounded-b-lg">
           {footer}

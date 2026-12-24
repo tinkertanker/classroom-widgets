@@ -31,7 +31,7 @@ describe('CreatureAnimation', () => {
 
     const { container } = render(
       <Profiler id="creature" onRender={() => { renderCount += 1; }}>
-        <CreatureAnimation isRunning progress={0.5} creature="hamster" />
+        <CreatureAnimation progress={0.5} creature="hamster" />
       </Profiler>
     );
 

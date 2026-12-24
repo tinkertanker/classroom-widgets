@@ -6,10 +6,6 @@ interface UseAlertSoundOptions {
   volume?: number;
 }
 
-/**
- * Hook to manage alert sound playback
- * Handles audio element creation and playback control
- */
 export function useAlertSound({ soundFile, volume = 0.3 }: UseAlertSoundOptions) {
   const soundRef = useRef<HTMLAudioElement | null>(null);
   const masterVolume = useAudioVolumeStore((state) => state.volume);
@@ -24,14 +20,7 @@ export function useAlertSound({ soundFile, volume = 0.3 }: UseAlertSoundOptions)
     });
   }, [masterVolume, soundFile, volume]);
 
-  const setVolume = useCallback((newVolume: number) => {
-    if (soundRef.current) {
-      soundRef.current.volume = Math.max(0, Math.min(1, newVolume)) * masterVolume;
-    }
-  }, [masterVolume]);
-
   return {
-    playSound,
-    setVolume
+    playSound
   };
 }

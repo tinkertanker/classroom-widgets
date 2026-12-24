@@ -388,37 +388,6 @@ const VOICE_WIDGET_DEFINITIONS = {
 };
 
 /**
- * Widget target name to WidgetType mapping
- */
-const VOICE_WIDGET_TARGET_MAP = {
-  'timer': 'TIMER',
-  'randomiser': 'RANDOMISER',
-  'randomizer': 'RANDOMISER',
-  'list': 'LIST',
-  'poll': 'POLL',
-  'questions': 'QUESTIONS',
-  'rtfeedback': 'RT_FEEDBACK',
-  'feedback': 'RT_FEEDBACK',
-  'linkshare': 'LINK_SHARE',
-  'textbanner': 'TEXT_BANNER',
-  'banner': 'TEXT_BANNER',
-  'soundeffects': 'SOUND_EFFECTS',
-  'sound': 'SOUND_EFFECTS',
-  'taskcue': 'TASK_CUE',
-  'trafficlight': 'TRAFFIC_LIGHT',
-  'imagedisplay': 'IMAGE_DISPLAY',
-  'qrcode': 'QRCODE',
-  'qr': 'QRCODE',
-  'sticker': 'STAMP',
-  'visualiser': 'VISUALISER',
-  'volumemonitor': 'SOUND_MONITOR',
-  'linkshortener': 'LINK_SHORTENER',
-  'tictactoe': 'TIC_TAC_TOE',
-  'game': 'TIC_TAC_TOE',
-  'snake': 'SNAKE',
-};
-
-/**
  * All valid action names
  */
 const VOICE_ACTION_NAMES = [
@@ -458,45 +427,7 @@ const VOICE_ACTION_NAMES = [
   'UNKNOWN',
 ];
 
-/**
- * Generate Ollama system prompt documentation from definitions
- */
-function generateOllamaWidgetDocs() {
-  let docs = '';
-
-  for (const [key, widget] of Object.entries(VOICE_WIDGET_DEFINITIONS)) {
-    docs += `**${widget.displayName.toUpperCase()} WIDGET:**\n`;
-
-    for (const action of widget.actions) {
-      docs += `- ${action.name}`;
-
-      if (action.parameters) {
-        const params = Object.entries(action.parameters).map(([name, param]) => {
-          if (param.enum) {
-            return `${name}: "${param.enum.join('"|"')}"`;
-          }
-          return `${name}: ${param.type}`;
-        }).join(', ');
-        docs += `: { ${params} }`;
-      }
-
-      docs += `\n  Examples: ${action.description}\n`;
-    }
-
-    docs += '\n';
-  }
-
-  // Add valid target list
-  const targets = Object.values(VOICE_WIDGET_DEFINITIONS).map(w => `"${w.targetName}"`);
-  docs += `**Valid LAUNCH_WIDGET targets (use camelCase):**\n`;
-  docs += targets.join(', ') + '\n';
-
-  return docs;
-}
-
 module.exports = {
   VOICE_WIDGET_DEFINITIONS,
-  VOICE_WIDGET_TARGET_MAP,
-  VOICE_ACTION_NAMES,
-  generateOllamaWidgetDocs
+  VOICE_ACTION_NAMES
 };

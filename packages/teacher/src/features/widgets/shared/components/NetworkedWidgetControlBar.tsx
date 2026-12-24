@@ -13,15 +13,13 @@ interface NetworkedWidgetControlBarProps {
   clearCount?: number;
   clearLabel?: string;
   showClear?: boolean;
-  showSettings?: boolean;
   activeLabel?: string;
   inactiveLabel?: string;
   disabled?: boolean;
-  className?: string;
-  clearVariant?: 'reset' | 'delete' | 'clear';
+  clearVariant?: 'reset' | 'clear';
   requireClearConfirmation?: boolean;
   clearConfirmationMessage?: string;
-  /** Custom content to render on the right side (replaces Settings button if showSettings is false) */
+  /** Custom content rendered before the Settings button */
   rightContent?: React.ReactNode;
 }
 
@@ -38,18 +36,16 @@ export const NetworkedWidgetControlBar: React.FC<NetworkedWidgetControlBarProps>
   clearCount = 0,
   clearLabel,
   showClear = true,
-  showSettings = true,
   activeLabel,
   inactiveLabel,
   disabled = false,
-  className,
   clearVariant = 'clear',
   requireClearConfirmation = false,
   clearConfirmationMessage,
   rightContent
 }) => {
   return (
-    <WidgetControlBar className={className}>
+    <WidgetControlBar>
       <div className="flex items-center gap-2">
         <PlayPauseButton
           isActive={isActive}
@@ -76,7 +72,7 @@ export const NetworkedWidgetControlBar: React.FC<NetworkedWidgetControlBarProps>
 
       <div className="flex items-center gap-2">
         {rightContent}
-        {showSettings && onSettings && (
+        {onSettings && (
           <SettingsButton
             onClick={onSettings}
             disabled={disabled || !isReady}
@@ -86,5 +82,3 @@ export const NetworkedWidgetControlBar: React.FC<NetworkedWidgetControlBarProps>
     </WidgetControlBar>
   );
 };
-
-export default NetworkedWidgetControlBar;

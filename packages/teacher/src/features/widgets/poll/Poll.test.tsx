@@ -28,7 +28,6 @@ vi.mock('../../session/hooks/useNetworkedWidget', () => ({
       // effect's timer outliving the test.
       socket: null,
       sessionCode: 'ABC123',
-      participantCount: 0,
       isConnected: true,
       isRecovering: false
     },
@@ -39,8 +38,7 @@ vi.mock('../../session/hooks/useNetworkedWidget', () => ({
 vi.mock('../../session/hooks/useNetworkedWidgetState', () => ({
   useNetworkedWidgetState: () => ({
     isActive: false,
-    toggleActive,
-    setIsActive: vi.fn()
+    toggleActive
   })
 }));
 

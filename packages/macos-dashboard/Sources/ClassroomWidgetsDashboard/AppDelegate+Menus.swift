@@ -149,7 +149,6 @@ extension AppDelegate {
         let launchItem = NSMenuItem(title: "Launch at Login", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
         launchItem.target = self
         launchItem.state = launchAtLoginManager.isEnabled ? .on : .off
-        launchItem.isEnabled = launchAtLoginManager.canConfigure
         menu.addItem(launchItem)
 
         let updateItem = NSMenuItem(title: Self.updateMenuTitle(availableUpdateVersion), action: #selector(checkForUpdates), keyEquivalent: "")

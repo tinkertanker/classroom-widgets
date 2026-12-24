@@ -15,7 +15,6 @@ interface Question {
 interface QuestionsActivityProps {
   socket: Socket;
   sessionCode: string;
-  studentId: string;
   studentName?: string;
   widgetId?: string;
   initialIsActive?: boolean;
@@ -24,7 +23,6 @@ interface QuestionsActivityProps {
 const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
   socket,
   sessionCode,
-  studentId,
   studentName,
   widgetId,
   initialIsActive
@@ -49,10 +47,8 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
   });
 
   useEffect(() => {
-    // Request current state when joining
     socket.emit('questions:requestState', { sessionCode: sessionCode, widgetId });
 
-    // Handle combined state update
     const handleStateUpdate = (data: { isActive: boolean; questions: Question[]; widgetId?: string }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
         setIsActive(data.isActive);
@@ -60,18 +56,15 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
       }
     };
 
-    // Handle new question added
     const handleQuestionAdded = (data: { id: string; text: string; timestamp: Date; answered: boolean; widgetId?: string }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
         setQuestions(prev => {
-          // Avoid duplicates
           if (prev.some(q => q.id === data.id)) return prev;
           return [...prev, { id: data.id, text: data.text, timestamp: data.timestamp, answered: data.answered }];
         });
       }
     };
 
-    // Handle question being answered
     const handleQuestionAnswered = (data: { questionId: string; widgetId?: string }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
         setQuestions(prev => prev.map(q =>
@@ -80,21 +73,18 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
       }
     };
 
-    // Handle question being deleted
     const handleQuestionDeleted = (data: { questionId: string; widgetId?: string }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
         setQuestions(prev => prev.filter(q => q.id !== data.questionId));
       }
     };
 
-    // Handle all questions being cleared
     const handleAllCleared = (data: { widgetId?: string }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
         setQuestions([]);
       }
     };
 
-    // Register event listeners
     socket.on('questions:stateUpdate', handleStateUpdate);
     socket.on('questions:questionAdded', handleQuestionAdded);
     socket.on('questions:questionAnswered', handleQuestionAnswered);
@@ -108,7 +98,7 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
       socket.off('questions:questionDeleted', handleQuestionDeleted);
       socket.off('questions:allCleared', handleAllCleared);
     };
-  }, [socket, sessionCode, studentId, widgetId]);
+  }, [socket, sessionCode, widgetId]);
 
   const handleSubmitQuestion = (e: React.FormEvent) => {
     e.preventDefault();

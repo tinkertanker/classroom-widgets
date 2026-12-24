@@ -97,7 +97,6 @@ export function buildFillBlankActivity(data: FillBlankState): Partial<ActivityDe
   const parts = template.split(/\{\{[^}]+\}\}/);
   const recipe: UIBlock[] = [];
 
-  // Build inline container for the sentence with blanks
   const inlineChildren: UIBlock[] = [];
   parts.forEach((part, index) => {
     if (part) {
@@ -163,31 +162,26 @@ export function buildCodeFillBlankActivity(data: CodeFillBlankState): Partial<Ac
     content
   }));
 
-  // Create targets (one per blank) with whitespace-flexible evaluation
   const targets = answers.map((_, i) => ({
     id: `blank-${i}`,
     accepts: [`item-${i}`],
     evaluationMode: 'whitespace-flexible' as const
   }));
 
-  // Generate UI recipe - code with inline text inputs for blanks
   const recipe: UIBlock[] = [];
 
-  // Parse template into lines for code display
   const lines = template.split('\n');
   const codeLines: UIBlock[] = [];
   let blankIndex = 0;
 
   for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
     const line = lines[lineIdx];
-    // Split line by blank markers
     const parts = line.split(/\{\{[^}]+\}\}/);
     const blankMatches = line.match(/\{\{[^}]+\}\}/g) || [];
 
     const lineChildren: UIBlock[] = [];
 
     for (let i = 0; i < parts.length; i++) {
-      // Add text part
       if (parts[i]) {
         lineChildren.push({
           id: `text-${lineIdx}-${i}`,
@@ -219,7 +213,6 @@ export function buildCodeFillBlankActivity(data: CodeFillBlankState): Partial<Ac
     });
   }
 
-  // Code container with language styling
   recipe.push({
     id: 'code-container',
     type: 'container' as const,

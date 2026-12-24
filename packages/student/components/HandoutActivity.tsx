@@ -24,7 +24,6 @@ const HandoutActivity: React.FC<HandoutActivityProps> = ({
   const [isActive, setIsActive] = useState(initialIsActive);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Listen for room state changes using shared hook
   useWidgetStateChange<HandoutStateUpdateData>({
     socket,
     roomCode,
@@ -33,14 +32,12 @@ const HandoutActivity: React.FC<HandoutActivityProps> = ({
     initialIsActive,
     onStateChange: (newIsActive, data) => {
       setIsActive(newIsActive);
-      // Update items if provided in the state update
       if (data?.items) {
         setItems(data.items);
       }
     }
   });
 
-  // Listen for item added/deleted events
   useEffect(() => {
     const handleItemAdded = (data: HandoutItem & { widgetId?: string }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
@@ -70,7 +67,6 @@ const HandoutActivity: React.FC<HandoutActivityProps> = ({
     socket.on('handout:itemDeleted', handleItemDeleted);
     socket.on('handout:stateUpdate', handleStateUpdate);
 
-    // Request current state
     setTimeout(() => {
       socket.emit('handout:requestState', { sessionCode: roomCode, widgetId });
     }, 100);
@@ -82,7 +78,6 @@ const HandoutActivity: React.FC<HandoutActivityProps> = ({
     };
   }, [socket, roomCode, widgetId]);
 
-  // Copy to clipboard
   const handleCopy = useCallback(async (item: HandoutItem) => {
     try {
       await navigator.clipboard.writeText(item.content);

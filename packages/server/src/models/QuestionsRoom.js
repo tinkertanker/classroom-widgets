@@ -89,21 +89,13 @@ class QuestionsRoom extends Room {
   }
 
   /**
-   * Get unanswered question count
-   */
-  getUnansweredCount() {
-    return this.questions.filter(q => !q.answered).length;
-  }
-
-  /**
    * Override toJSON to include questions specific data
    */
   toJSON() {
     return {
       ...super.toJSON(),
       questions: this.questions,
-      questionCount: this.getQuestionCount(),
-      unansweredCount: this.getUnansweredCount()
+      questionCount: this.getQuestionCount()
     };
   }
 

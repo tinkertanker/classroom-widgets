@@ -36,10 +36,8 @@ const PageLayout: React.FC<PageLayoutProps> = ({ children }) => {
         </div>
       </nav>
 
-      {/* Page content */}
       {children}
 
-      {/* Footer */}
       <footer className="py-12 px-4 bg-warm-gray-900 dark:bg-warm-gray-950 text-white">
         <div className="max-w-7xl mx-auto text-center">
           <div className="flex justify-center items-center gap-4 mb-6 flex-wrap">

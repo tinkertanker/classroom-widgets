@@ -41,13 +41,6 @@ async function check(label, run) {
   try { await run(); step(`PASS ${label}`); }
   catch (error) { failures.push(label); step(`FAIL ${label}: ${error.message}`); }
 }
-async function until(predicate, label, tries = 100) {
-  for (let i = 0; i < tries; i++) {
-    if (await predicate()) return;
-    await delay(100);
-  }
-  assert.fail(label);
-}
 
 const ROOMS = [
   ['poll', 'poll-a'], ['linkShare', 'drop-a'], ['rtfeedback', 'feedback-a'],

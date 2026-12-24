@@ -8,15 +8,13 @@ const {
 
 // The widget/action catalog handed to the LLM comes from the generated constants
 // (source of truth: packages/shared/voiceCommandDefinitions.json), not from a
-// hand-maintained copy inside the BAML prompt. Names only: the full per-action
-// docs from generateOllamaWidgetDocs() are far too long for a 0.5B model.
+// hand-maintained copy inside the BAML prompt. Names only: full per-action
+// docs are far too long for a 0.5B model.
 const WIDGET_TARGETS = Object.freeze(
   Object.values(VOICE_WIDGET_DEFINITIONS).map((widget) => widget.targetName)
 );
 const ACTION_NAMES = Object.freeze([...VOICE_ACTION_NAMES]);
 
-// Note: BAML generates TypeScript files, so we need to use dynamic import
-// or install tsx/ts-node. For now, we'll lazy-load it.
 let bamlClient = null;
 async function getBamlClient() {
   if (!bamlClient) {
@@ -57,7 +55,6 @@ class BAMLVoiceCommandService {
    */
   constructor({ client = null } = {}) {
     this.client = client;
-    console.log('🎯 BAMLVoiceCommandService initialized');
   }
 
   /**

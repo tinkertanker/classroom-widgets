@@ -14,7 +14,7 @@ const RTFeedbackActivity: React.FC<RTFeedbackActivityProps> = ({ socket, roomCod
   const [currentValue, setCurrentValue] = useState(3); // Default to middle (Just Right)
   const [lastSentValue, setLastSentValue] = useState(3);
   const [isSending, setIsSending] = useState(false);
-  const [isActive, setIsActive] = useState<boolean>(initialIsActive ?? true); // Use initial state if provided
+  const [isActive, setIsActive] = useState<boolean>(initialIsActive ?? true);
   // The value the server holds for this student, or null if none was sent.
   // resetEpoch is the room's clear count when the value was chosen, so a value
   // cleared by the teacher is never replayed.
@@ -132,13 +132,11 @@ const RTFeedbackActivity: React.FC<RTFeedbackActivityProps> = ({ socket, roomCod
     if (currentValue !== lastSentValue && !isSending && isActive) {
       setIsSending(true);
 
-      // Send the updated value
       submitValue(currentValue, false);
 
       setLastSentValue(currentValue);
       heldRef.current = { value: currentValue, resetEpoch: knownEpochRef.current };
 
-      // Reset sending state after a short delay
       setTimeout(() => {
         setIsSending(false);
       }, 100);

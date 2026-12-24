@@ -5,7 +5,7 @@ import json, subprocess, numpy as np, soundfile as sf, os
 SR = 48000
 tl = json.load(open('timeline.json')); E = tl['E']
 N = int((tl['duration'] + 0.5) * SR)
-voice = np.zeros(N); music = np.zeros((N, 2)); sfx = np.zeros(N)
+voice = np.zeros(N); sfx = np.zeros(N)
 os.makedirs('out/audio48', exist_ok=True)
 for c in tl['chunks']:
     src, dst = f"audio/{c['name']}.wav", f"out/audio48/{c['name']}.wav"
@@ -108,6 +108,5 @@ add(E['cable'] - 0.05, tick(700, 0.08, 0.7), 0.12)
 
 mix = np.zeros((N, 2)); mix += voice[:, None] + sfx[:, None] + music
 mix /= max(1.0, np.abs(mix).max() / 0.95)
-sf.write('out/music.wav', (music / max(1e-9, np.abs(music).max()) * .9).astype(np.float32), SR)
 sf.write('out/mix.wav', mix.astype(np.float32), SR)
 print('mix written', N / SR, 's; voice peak', np.abs(voice).max(), 'music rms dBFS', 20 * np.log10(np.sqrt(np.mean(music ** 2))))

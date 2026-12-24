@@ -97,7 +97,7 @@ enum DisplayPreviewTransition: String {
 
 /// What a `didChangeScreenParameters` notice means for the current preview.
 enum DisplayPreviewTopologyOutcome: Equatable {
-    /// Nothing to do: no preview window or no selected source.
+    /// Nothing to do: no selected source.
     case ignore
     /// The selected source is still uniquely present and eligible; keep intent and image.
     case preserveSource
@@ -109,17 +109,11 @@ enum DisplayPreviewTopologyPolicy {
     /// A screen-parameter notice is only relevant when it changes the source that
     /// is actually being previewed. Notices also fire for menu bar, Dock, colour,
     /// and unrelated display changes, so they must not reset a live preview.
-    ///
-    /// `isHostCandidate` is deliberately ignored: host-filtered candidacy is a
-    /// temporary placement fact (the preview can overlap its own source), not a
-    /// statement about whether the source still exists and is authorized.
     static func outcome(
-        hasWindow: Bool,
         selectedSourceID: CGDirectDisplayID?,
-        currentMatchID: CGDirectDisplayID?,
-        isHostCandidate: Bool
+        currentMatchID: CGDirectDisplayID?
     ) -> DisplayPreviewTopologyOutcome {
-        guard hasWindow, let selectedSourceID else { return .ignore }
+        guard let selectedSourceID else { return .ignore }
         guard currentMatchID == selectedSourceID else { return .reset }
         return .preserveSource
     }
@@ -382,14 +376,6 @@ struct DisplayPreviewStopLifecycle {
 
     mutating func adopt(_ owner: AnyObject) {
         phase = .active(ObjectIdentifier(owner))
-    }
-
-    func owns(_ owner: AnyObject) -> Bool {
-        let id = ObjectIdentifier(owner)
-        return switch phase {
-        case .active(let ownerID), .stopping(let ownerID), .blocked(let ownerID): ownerID == id
-        default: false
-        }
     }
 
     mutating func beginStop(of owner: AnyObject) -> Bool {

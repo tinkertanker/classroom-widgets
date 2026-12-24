@@ -14,7 +14,6 @@ interface UseNetworkedWidgetStateOptions {
 interface UseNetworkedWidgetStateResult {
   isActive: boolean;
   toggleActive: () => void;
-  setIsActive: (active: boolean) => void;
 }
 
 /**
@@ -84,7 +83,6 @@ export function useNetworkedWidgetState({
 
   return {
     isActive,
-    toggleActive,
-    setIsActive
+    toggleActive
   };
 }

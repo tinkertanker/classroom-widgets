@@ -321,8 +321,8 @@ final class DisplayPreviewLifecycleTests: XCTestCase {
         lifecycle.adopt(replacement)
 
         XCTAssertFalse(lifecycle.confirmedStopCompleted(for: first))
-        XCTAssertTrue(lifecycle.owns(replacement))
         XCTAssertFalse(lifecycle.canStart)
+        XCTAssertTrue(lifecycle.beginStop(of: replacement))
     }
 
     func testTerminalDelegateStopReleasesMatchingBlockedOwnerButNotReplacement() {
@@ -351,43 +351,27 @@ final class DisplayPreviewLifecycleTests: XCTestCase {
         replaced.adopt(replacement)
 
         XCTAssertFalse(replaced.terminalStopConfirmed(for: first))
-        XCTAssertTrue(replaced.owns(replacement))
+        XCTAssertTrue(replaced.beginStop(of: replacement))
     }
 
     func testNoOpScreenNoticePreservesLiveSourceInsteadOfResetting() {
         func outcome(
-            hasWindow: Bool = true,
             selectedSourceID: CGDirectDisplayID? = 2,
-            currentMatchID: CGDirectDisplayID? = 2,
-            isHostCandidate: Bool = false
+            currentMatchID: CGDirectDisplayID? = 2
         ) -> DisplayPreviewTopologyOutcome {
             DisplayPreviewTopologyPolicy.outcome(
-                hasWindow: hasWindow,
                 selectedSourceID: selectedSourceID,
-                currentMatchID: currentMatchID,
-                isHostCandidate: isHostCandidate
+                currentMatchID: currentMatchID
             )
         }
 
         XCTAssertEqual(outcome(), .preserveSource)
-        XCTAssertEqual(
-            outcome(isHostCandidate: true),
-            .preserveSource,
-            "Overlapping the source removes it from the host-filtered candidate list but must not reset the preview"
-        )
         XCTAssertEqual(outcome(currentMatchID: nil), .reset)
-        XCTAssertEqual(outcome(currentMatchID: nil, isHostCandidate: true), .reset)
         XCTAssertEqual(outcome(selectedSourceID: nil, currentMatchID: nil), .ignore)
-        XCTAssertEqual(outcome(hasWindow: false), .ignore)
         XCTAssertEqual(
             outcome(currentMatchID: 3),
             .reset,
             "A reconnected display with a new CGDirectDisplayID must restart capture"
-        )
-        XCTAssertEqual(
-            outcome(currentMatchID: 3, isHostCandidate: true),
-            .reset,
-            "Host candidacy must never mask a genuinely changed source"
         )
     }
 

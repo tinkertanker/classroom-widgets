@@ -2,13 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { buildCodeFillBlankActivity, buildFillBlankActivity, parseAnswers } from './activityBuilders';
 import type { CodeFillBlankState, FillBlankState } from './activityBuilders';
 
-/**
- * Tests for the REAL fill-blank and code-fill-blank activity builders that are
- * sent to the server and drive student scoring (previously these tests
- * exercised in-file copies that had silently diverged from the shipping code,
- * one with a different blank-marker syntax).
- */
-
 function makeState(overrides: Partial<FillBlankState> = {}): FillBlankState {
   return {
     template: 'The {{mitochondria}} is the powerhouse of the {{cell}}.',

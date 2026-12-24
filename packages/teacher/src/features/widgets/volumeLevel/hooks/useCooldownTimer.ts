@@ -3,7 +3,6 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 interface UseCooldownTimerOptions {
   duration?: number;
   onCooldownStart?: () => void;
-  onCooldownEnd?: () => void;
 }
 
 /**
@@ -12,8 +11,7 @@ interface UseCooldownTimerOptions {
  */
 export function useCooldownTimer({
   duration = 5,
-  onCooldownStart,
-  onCooldownEnd
+  onCooldownStart
 }: UseCooldownTimerOptions = {}) {
   const [cooldownTime, setCooldownTime] = useState(0);
   const [isInCooldown, setIsInCooldown] = useState(false);
@@ -34,13 +32,12 @@ export function useCooldownTimer({
             intervalRef.current = null;
           }
           setIsInCooldown(false);
-          onCooldownEnd?.();
           return 0;
         }
         return prevTime - 1;
       });
     }, 1000);
-  }, [duration, isInCooldown, onCooldownStart, onCooldownEnd]);
+  }, [duration, isInCooldown, onCooldownStart]);
 
   // Stop the countdown if the widget is removed mid-cooldown.
   useEffect(() => () => {
@@ -50,19 +47,9 @@ export function useCooldownTimer({
     }
   }, []);
 
-  const cancelCooldown = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    setIsInCooldown(false);
-    setCooldownTime(0);
-  }, []);
-
   return {
     cooldownTime,
     isInCooldown,
-    startCooldown,
-    cancelCooldown
+    startCooldown
   };
 }

@@ -2,13 +2,11 @@ import React from 'react';
 import { render, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Regression coverage for T5-A and T5-B:
-//  - T5-A: `isConnecting` was wired to a `socket.io-client` event that is never
-//    emitted, and the recovery lifecycle was spread over two booleans and two
-//    refs. Both are now a single `connectionPhase` union in real state.
-//  - T5-B: `activeRooms` and `participantCounts` were parallel Maps kept in sync
-//    by hand, and participant updates were written without checking that a room
-//    existed. The count now lives on the room entry.
+// Failure modes guarded here:
+// - the connection and recovery lifecycle is one `connectionPhase` value, so its
+//   parts cannot disagree;
+// - a participant count lives on its room entry, so an update for an unknown
+//   room is ignored and a closed room leaves no stale count.
 
 const storeState = vi.hoisted(() => ({
   current: {

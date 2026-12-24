@@ -7,12 +7,6 @@
  * Format: { code: string, message: string }
  */
 const ERROR_CODES = {
-  // Session errors
-  INVALID_SESSION: {
-    code: 'INVALID_SESSION',
-    message: 'Session not found or expired'
-  },
-
   // Room errors
   ROOM_NOT_FOUND: {
     code: 'ROOM_NOT_FOUND',
@@ -70,18 +64,16 @@ const ERROR_CODES = {
  * Create a standardized error response
  * @param {string} errorCode - Error code from ERROR_CODES
  * @param {string} [customMessage] - Optional custom message to override default
- * @param {Object} [details] - Optional additional details
  * @returns {Object} Standardized error response
  */
-function createErrorResponse(errorCode, customMessage, details) {
+function createErrorResponse(errorCode, customMessage) {
   const errorDef = ERROR_CODES[errorCode] || ERROR_CODES.INTERNAL_ERROR;
 
   return {
     success: false,
     error: {
       code: errorDef.code,
-      message: customMessage || errorDef.message,
-      ...(details && { details })
+      message: customMessage || errorDef.message
     }
   };
 }

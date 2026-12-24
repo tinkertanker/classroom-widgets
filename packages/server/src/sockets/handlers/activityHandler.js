@@ -32,7 +32,6 @@ module.exports = function activityHandler(io, socket, sessionManager, getCurrent
       return;
     }
 
-    // Validate widget ID
     const widgetValidation = validators.widgetId(data.widgetId);
     if (!widgetValidation.valid) {
       logger.warn('activity:update', widgetValidation.error);
@@ -45,7 +44,6 @@ module.exports = function activityHandler(io, socket, sessionManager, getCurrent
     }
     const { room, roomId } = guard;
 
-    // Update activity
     if (data.activity) {
       if (data.activity.type && data.activity.items && data.activity.targets) {
         // Full activity update
@@ -56,7 +54,6 @@ module.exports = function activityHandler(io, socket, sessionManager, getCurrent
       }
     }
 
-    // Broadcast state update to all participants
     const stateData = {
       widgetId: data.widgetId,
       activity: room.getStudentActivity(),
@@ -145,7 +142,6 @@ module.exports = function activityHandler(io, socket, sessionManager, getCurrent
 
     room.reset();
 
-    // Broadcast state update to all participants
     const stateData = {
       widgetId: data.widgetId,
       activity: room.getStudentActivity(),
@@ -197,7 +193,6 @@ module.exports = function activityHandler(io, socket, sessionManager, getCurrent
       socketId: socket.id
     });
 
-    // Rate limit
     const rateLimitResult = eventRateLimiter(socket, EVENTS.ACTIVITY.SUBMIT);
     if (!rateLimitResult.allowed) {
       if (callback) {
@@ -234,7 +229,6 @@ module.exports = function activityHandler(io, socket, sessionManager, getCurrent
     }
     const { room } = guard;
 
-    // Check if activity is active
     if (!room.isActive) {
       logger.debug('activity:submit', 'Activity is not active', { widgetId });
       if (callback) {
@@ -248,7 +242,6 @@ module.exports = function activityHandler(io, socket, sessionManager, getCurrent
 
     const participant = session.getParticipant(socket.id);
 
-    // Submit the answer
     const result = room.submitAnswer(socket.id, answers, id => Boolean(session.getParticipant(id)));
 
     if (result.success) {
@@ -258,7 +251,6 @@ module.exports = function activityHandler(io, socket, sessionManager, getCurrent
         total: result.results.total
       });
 
-      // Send callback to student
       if (callback) {
         callback(createSuccessResponse({
           widgetId,
@@ -355,7 +347,6 @@ module.exports = function activityHandler(io, socket, sessionManager, getCurrent
       return;
     }
 
-    // Clear the student's response
     room.clearStudentResponse(socket.id);
 
     // Send updated state back to the student
@@ -369,7 +360,6 @@ module.exports = function activityHandler(io, socket, sessionManager, getCurrent
       }));
     }
 
-    // Also emit the state update
     socket.emit(EVENTS.ACTIVITY.RETRY_READY, {
       widgetId,
       actions: stateData.actions,

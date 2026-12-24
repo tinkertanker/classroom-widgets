@@ -1,11 +1,12 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 
+const SMOOTHING_SAMPLES = 10;
+const UPDATE_INTERVAL_MS = 100;
+
 interface UseVolumeAnalyzerOptions {
   isEnabled: boolean;
   isInCooldown?: boolean;
   threshold: number;
-  smoothingSamples?: number;
-  updateInterval?: number;
   onThresholdExceeded?: () => void;
 }
 
@@ -17,8 +18,6 @@ export function useVolumeAnalyzer({
   isEnabled,
   isInCooldown = false,
   threshold,
-  smoothingSamples = 10,
-  updateInterval = 100,
   onThresholdExceeded
 }: UseVolumeAnalyzerOptions) {
   const [volume, setVolume] = useState(0);
@@ -42,7 +41,6 @@ export function useVolumeAnalyzer({
     onThresholdExceededRef.current = onThresholdExceeded;
   }, [onThresholdExceeded]);
 
-  // Reset volume when disabled
   useEffect(() => {
     if (!isEnabled) {
       setVolume(0);
@@ -61,41 +59,37 @@ export function useVolumeAnalyzer({
     let sum = 0;
     for (let i = 0; i < dataArrayRef.current.length; i++) {
       const value = dataArrayRef.current[i] - 128; // Centering the data around 0
-      sum += value * value; // Squaring by multiplication for efficiency
+      sum += value * value;
     }
     const rms = Math.sqrt(sum / dataArrayRef.current.length);
-    const normalizedVolume = (rms / 128) * 100; // Normalize the volume to a percentage
+    const normalizedVolume = (rms / 128) * 100;
 
-    // Add to volume history
     volumeHistoryRef.current.push(normalizedVolume);
     
-    // Keep only the last smoothingSamples samples
-    if (volumeHistoryRef.current.length > smoothingSamples) {
+    if (volumeHistoryRef.current.length > SMOOTHING_SAMPLES) {
       volumeHistoryRef.current.shift();
     }
     
-    // Calculate moving average
     const averageVolume = volumeHistoryRef.current.reduce((a, b) => a + b, 0) / volumeHistoryRef.current.length;
     
-    setVolume(Math.min(averageVolume, 100)); // Cap at 100%
+    setVolume(Math.min(averageVolume, 100));
 
-    // Check if the average volume exceeds the threshold and cooldown is not active
     if (isEnabledRef.current && averageVolume > thresholdRef.current && !isCooldownRef.current) {
       onThresholdExceededRef.current?.();
     }
 
     return averageVolume;
-  }, [smoothingSamples]);
+  }, []);
   const startMonitoring = useCallback((analyser: AnalyserNode) => {
     const intervalId = setInterval(() => {
       analyzeVolume(analyser);
-    }, updateInterval);
+    }, UPDATE_INTERVAL_MS);
 
     return () => {
       clearInterval(intervalId);
       dataArrayRef.current = null;
     };
-  }, [analyzeVolume, updateInterval]);
+  }, [analyzeVolume]);
 
   return {
     volume,

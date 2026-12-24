@@ -36,7 +36,7 @@
     --board-3: #a9692b;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
+    :root {
       color-scheme: dark;
       --bg: #2d2926;
       --surface: #3d3835;
@@ -58,28 +58,6 @@
       --board-2: #6a3f1d;
       --board-3: #915a26;
     }
-  }
-  :root[data-theme="dark"] {
-    color-scheme: dark;
-    --bg: #2d2926;
-    --surface: #3d3835;
-    --surface-sunk: #353130;
-    --border: #514b44;
-    --grid: #48423d;
-    --text: #faf9f7;
-    --text-2: #d6d2cc;
-    --text-3: #b8b2a8;
-    --sage: #52a26e;
-    --sage-strong: #67a47f;
-    --sage-tint: #2d5c3c;
-    --sage-wash: #2f3b32;
-    --up: #8fbba0;
-    --down: #e8bb99;
-    --danger: #efc0c0;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 8px 24px rgb(0 0 0 / 0.2);
-    --board-1: #4a2b14;
-    --board-2: #6a3f1d;
-    --board-3: #915a26;
   }
 
   * { box-sizing: border-box; }
@@ -266,8 +244,7 @@
   .token-form input:focus { outline: 2px solid var(--sage); outline-offset: -1px; border-color: transparent; }
   .primary { border: 0; border-radius: 8px; padding: 10px 16px; background: var(--sage-strong); color: #fff; font-weight: 500; font-size: 14px; cursor: pointer; }
   .primary:hover { filter: brightness(1.06); }
-  :root[data-theme="dark"] .primary { color: #1a3323; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .primary { color: #1a3323; } }
+  @media (prefers-color-scheme: dark) { :root .primary { color: #1a3323; } }
 
   @media (prefers-reduced-motion: reduce) {
     .live-dot { animation: none; }

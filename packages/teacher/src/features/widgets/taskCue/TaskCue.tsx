@@ -2,13 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import * as React from 'react'
 import type { IconType } from 'react-icons';
 import { 
-  FaVolumeXmark,     // Silence
-  FaVolumeLow,       // Whisper
-  FaComments,        // Discuss with neighbour
-  FaUser,            // Work alone
-  FaPeopleGroup,     // Work together
-  FaMugHot,          // Break time
-  FaBroom            // Clean up
+  FaVolumeXmark,
+  FaVolumeLow,
+  FaComments,
+  FaUser,
+  FaPeopleGroup,
+  FaMugHot,
+  FaBroom
 } from 'react-icons/fa6';
 import changeSoundFile from './change.wav';
 import { getMasterVolume } from '../../../store/audioVolumeStore';
@@ -61,7 +61,7 @@ function TaskCue({ isActive = false, savedState, onStateChange }: TaskCueProps) 
     }, [savedState?.index]);
 
     return (
-        <div className="w-full h-full overflow-hidden flex flex-col rounded-lg" id="widget1">
+        <div className="w-full h-full overflow-hidden flex flex-col rounded-lg">
             <div className="flex-1 flex flex-col justify-center items-center px-3 pt-3">
                 <div 
                     className="clickable w-full h-full flex flex-col items-center justify-center space-y-4 cursor-pointer hover:opacity-80 transition-opacity"
@@ -79,7 +79,7 @@ function TaskCue({ isActive = false, savedState, onStateChange }: TaskCueProps) 
             </div>
             {isActive && (
                 <div data-widget-controls className="mt-[10px] px-3 pb-3">
-                    <div id="widget1inside" className="flex flex-wrap justify-center gap-1">
+                    <div className="flex flex-wrap justify-center gap-1">
                         {taskModes.map((mode, i) => {
                             const Icon = mode.icon;
                             return (

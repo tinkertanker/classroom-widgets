@@ -32,19 +32,6 @@ test('cleanupInactiveSessions deletes old sessions with no participants', () => 
   }
 });
 
-test('createSession returns the existing session for a known code', () => {
-  const manager = new SessionManager();
-  try {
-    const first = manager.createSession();
-    const again = manager.createSession(first.code);
-
-    assert.equal(again, first);
-    assert.equal(manager.getStats().activeSessions, 1);
-  } finally {
-    manager.stopCleanupInterval();
-  }
-});
-
 test('createSession throws once MAX_SESSIONS is reached instead of growing without bound', () => {
   const manager = new SessionManager();
   try {
@@ -53,9 +40,6 @@ test('createSession throws once MAX_SESSIONS is reached instead of growing witho
     }
 
     assert.throws(() => manager.createSession(), /capacity/);
-
-    // Existing sessions must still be retrievable by code
-    assert.ok(manager.createSession('FAKE0'));
   } finally {
     manager.stopCleanupInterval();
   }

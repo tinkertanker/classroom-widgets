@@ -1,7 +1,5 @@
 // BAML schema for parsing voice commands
-// This provides type-safe LLM-powered command extraction
 
-// Define the command output structure
 class VoiceCommand {
   action string @description("The action to perform (e.g., CREATE_TIMER, RESET_TIMER, RANDOMISE)")
   target string @description("The widget target (e.g., timer, randomiser, list, poll)")
@@ -26,7 +24,6 @@ class FeedbackMessage {
   shouldSpeak bool? @description("Whether to use text-to-speech (defaults to true)")
 }
 
-// Main function for parsing voice commands
 // The widget/action catalog is NOT hardcoded here: it is passed in at call time by
 // BAMLVoiceCommandService.js, which derives it from the generated constants that come
 // from packages/shared/voiceCommandDefinitions.json (the single source of truth).
@@ -58,7 +55,6 @@ function ParseVoiceCommand(transcript: string, widgetTargets: string[], actionNa
   "#
 }
 
-// Client configuration for Ollama
 // NOTE: Ollama provider uses OpenAI-compatible endpoints at /v1
 client OllamaClient {
   provider ollama

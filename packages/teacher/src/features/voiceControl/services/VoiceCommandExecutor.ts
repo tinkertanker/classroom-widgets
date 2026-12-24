@@ -12,7 +12,6 @@ import {
   launchWidget
 } from './commands/createCommands';
 import {
-  deleteTimer,
   pauseRTFeedback,
   pauseTimer,
   playSound,
@@ -34,16 +33,12 @@ import {
  * controlCommands.
  */
 export class VoiceCommandExecutor {
-  /**
-   * Execute a voice command
-   */
   async executeCommand(commandResponse: VoiceCommandResponse): Promise<ExecutionResult> {
     const { command } = commandResponse;
     debug('🎯 Executing voice command:', command);
 
     try {
       switch (command.action) {
-        // ===== TIMER COMMANDS =====
         case 'CREATE_TIMER':
           return await createTimer(command);
         case 'RESET_TIMER':
@@ -52,21 +47,15 @@ export class VoiceCommandExecutor {
           return await pauseTimer();
         case 'STOP_TIMER':
           return await stopTimer();
-        case 'DELETE_TIMER':
-          return await deleteTimer();
 
-        // ===== RANDOMISER COMMANDS =====
         case 'RANDOMISE':
-        case 'TRIGGER_RANDOMISER':
           return await randomise();
         case 'CREATE_RANDOMISER':
           return await createWidget(WidgetType.RANDOMISER, 'CREATE_RANDOMISER');
 
-        // ===== LIST COMMANDS =====
         case 'CREATE_LIST':
           return await createList(command);
 
-        // ===== POLL COMMANDS =====
         case 'CREATE_POLL':
           return await createPoll(command);
         case 'START_POLL':
@@ -74,7 +63,6 @@ export class VoiceCommandExecutor {
         case 'STOP_POLL':
           return await stopPoll();
 
-        // ===== QUESTIONS COMMANDS =====
         case 'CREATE_QUESTIONS':
           return await createWidget(WidgetType.QUESTIONS, 'CREATE_QUESTIONS');
         case 'START_QUESTIONS':
@@ -82,7 +70,6 @@ export class VoiceCommandExecutor {
         case 'STOP_QUESTIONS':
           return await stopQuestions();
 
-        // ===== RT FEEDBACK COMMANDS =====
         case 'CREATE_RT_FEEDBACK':
           return await createWidget(WidgetType.RT_FEEDBACK, 'CREATE_RT_FEEDBACK');
         case 'START_RT_FEEDBACK':
@@ -90,33 +77,27 @@ export class VoiceCommandExecutor {
         case 'PAUSE_RT_FEEDBACK':
           return await pauseRTFeedback();
 
-        // ===== LINK SHARE COMMANDS =====
         case 'CREATE_LINK_SHARE':
           return await createWidget(WidgetType.LINK_SHARE, 'CREATE_LINK_SHARE');
 
-        // ===== TEXT BANNER COMMANDS =====
         case 'CREATE_TEXT_BANNER':
           return await createTextBanner(command);
 
-        // ===== SOUND EFFECTS COMMANDS =====
         case 'CREATE_SOUND_EFFECTS':
           return await createWidget(WidgetType.SOUND_EFFECTS, 'CREATE_SOUND_EFFECTS');
         case 'PLAY_SOUND':
           return await playSound(command);
 
-        // ===== TASK CUE COMMANDS =====
         case 'CREATE_TASK_CUE':
           return await createTaskCue(command);
         case 'SET_TASK_CUE_MODE':
           return await setTaskCueMode(command);
 
-        // ===== TRAFFIC LIGHT COMMANDS =====
         case 'CREATE_TRAFFIC_LIGHT':
           return await createTrafficLight(command);
         case 'SET_TRAFFIC_LIGHT':
           return await setTrafficLight(command);
 
-        // ===== OTHER WIDGET CREATE COMMANDS =====
         case 'CREATE_IMAGE_DISPLAY':
           return await createWidget(WidgetType.IMAGE_DISPLAY);
         case 'CREATE_QRCODE':
@@ -134,7 +115,6 @@ export class VoiceCommandExecutor {
         case 'CREATE_SNAKE':
           return await createWidget(WidgetType.SNAKE);
 
-        // ===== GENERIC LAUNCH COMMAND =====
         case 'LAUNCH_WIDGET':
           return await launchWidget(command);
 
@@ -155,5 +135,4 @@ export class VoiceCommandExecutor {
   }
 }
 
-// Export singleton instance
 export const voiceCommandExecutor = new VoiceCommandExecutor();

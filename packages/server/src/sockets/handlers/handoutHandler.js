@@ -19,7 +19,6 @@ module.exports = function handoutHandler(io, socket, sessionManager, getCurrentS
       return;
     }
 
-    // Validate widget ID
     const widgetValidation = validators.widgetId(data.widgetId);
     if (!widgetValidation.valid) {
       logger.warn('handout:add', widgetValidation.error);
@@ -32,7 +31,6 @@ module.exports = function handoutHandler(io, socket, sessionManager, getCurrentS
     }
     const { room, roomId: handoutRoomId } = guard;
 
-    // Validate content
     if (!data.content || typeof data.content !== 'string') {
       logger.warn('handout:add', 'Invalid content');
       return;
@@ -48,10 +46,8 @@ module.exports = function handoutHandler(io, socket, sessionManager, getCurrentS
     const normalizedContent = validators.normalizeUrl(content, 'all');
     const isLink = validators.isLink(normalizedContent, 'all');
 
-    // Add item
     const item = room.addItem(normalizedContent, isLink);
 
-    // Broadcast to all in the room
     io.to(`${session.code}:${handoutRoomId}`).emit(EVENTS.HANDOUT.ITEM_ADDED, {
       ...item,
       widgetId: data.widgetId
@@ -70,7 +66,6 @@ module.exports = function handoutHandler(io, socket, sessionManager, getCurrentS
       return;
     }
 
-    // Validate widget ID
     const widgetValidation = validators.widgetId(data.widgetId);
     if (!widgetValidation.valid) {
       logger.warn('handout:delete', widgetValidation.error);
@@ -97,7 +92,6 @@ module.exports = function handoutHandler(io, socket, sessionManager, getCurrentS
   socket.on(EVENTS.HANDOUT.REQUEST_STATE, (data) => {
     const { sessionCode, widgetId } = data;
 
-    // Validate input
     const sessionValidation = validators.sessionCode(sessionCode);
     if (!sessionValidation.valid) {
       logger.warn('handout:requestState', sessionValidation.error);

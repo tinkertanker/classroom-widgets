@@ -33,10 +33,6 @@ interface UsePollSocketReturn {
   handleVote: (optionIndex: number) => void;
 }
 
-/**
- * Custom hook to manage poll socket events and state
- * Extracts all socket logic from PollActivity component
- */
 export const usePollSocket = ({
   socket,
   roomCode,
@@ -82,7 +78,6 @@ export const usePollSocket = ({
     return () => clearTimeout(timer);
   }, [submission, transition]);
 
-  // Use shared hook for widget state changes
   useWidgetStateChange({
     socket,
     roomCode,
@@ -95,13 +90,10 @@ export const usePollSocket = ({
     }
   });
 
-  // Socket event listeners for poll-specific events
   useEffect(() => {
     if (!socket) return;
 
-    // Poll data updates
     const handleDataUpdate = (data: { pollData: PollData; results?: Results; widgetId?: string }) => {
-      // Only process if this update is for our widget
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
         if (data.pollData) {
           // The zero-vote broadcast may have been missed while disconnected.
@@ -123,9 +115,7 @@ export const usePollSocket = ({
       }
     };
 
-    // Vote updates
     const handleVoteUpdate = (data: Results & { widgetId?: string }) => {
-      // Only process if this update is for our widget
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
         setResults(data);
         
@@ -136,9 +126,7 @@ export const usePollSocket = ({
       }
     };
 
-    // Vote confirmation
     const handleVoteConfirmed = (data: { success: boolean; widgetId?: string }) => {
-      // Only process if this confirmation is for our widget
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
         transition({ type: 'confirmed', success: data.success });
       }
@@ -150,14 +138,12 @@ export const usePollSocket = ({
     };
     const handleConnect = () => setIsConnected(true);
 
-    // Register listeners
     socket.on('disconnect', handleDisconnect);
     socket.on('connect', handleConnect);
     socket.on('poll:stateUpdate', handleDataUpdate);
     socket.on('poll:voteUpdate', handleVoteUpdate);
     socket.on('session:poll:voteConfirmed', handleVoteConfirmed);
 
-    // Request initial state if needed
     let timer: NodeJS.Timeout | undefined;
     const hasInitialData = initialPollData && initialPollData.question && initialPollData.options;
     if (!hasInitialData) {
@@ -168,7 +154,6 @@ export const usePollSocket = ({
       }, 100);
     }
 
-    // Cleanup
     return () => {
       if (timer) clearTimeout(timer);
       socket.off('disconnect', handleDisconnect);

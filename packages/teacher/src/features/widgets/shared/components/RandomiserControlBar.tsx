@@ -91,5 +91,3 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
 
   return null;
 };
-
-export default RandomiserControlBar;

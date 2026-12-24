@@ -1,5 +1,3 @@
-// Global Error Boundary - Catches all unhandled errors in the app
-
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { errorService, ErrorCode } from '@/services/ErrorService';
 import { Button, Card } from '@/components/ui';
@@ -34,7 +32,6 @@ class GlobalErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    // Log to error service
     errorService.logError({
       code: ErrorCode.UNKNOWN_ERROR,
       message: 'Unhandled application error',
@@ -46,7 +43,6 @@ class GlobalErrorBoundary extends Component<Props, State> {
       timestamp: Date.now()
     });
 
-    // Update state with error info
     this.setState({
       errorInfo
     });

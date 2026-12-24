@@ -9,17 +9,14 @@ interface ProximityState {
 // Distance threshold in pixels - mouse closer than this gets full opacity
 const PROXIMITY_THRESHOLD = 150;
 
-// Calculate distance from a point to a rectangle
 function distanceToRect(
   mouseX: number,
   mouseY: number,
   rect: DOMRect
 ): number {
-  // Find closest point on rectangle to mouse
   const closestX = Math.max(rect.left, Math.min(mouseX, rect.right));
   const closestY = Math.max(rect.top, Math.min(mouseY, rect.bottom));
 
-  // Calculate distance from mouse to closest point
   const dx = mouseX - closestX;
   const dy = mouseY - closestY;
 
@@ -33,7 +30,6 @@ export function useHudProximity(active = true) {
     bottom: true,
   });
 
-  // Refs to store the HUD element references
   const topLeftRef = useRef<HTMLElement | null>(null);
   const topRightRef = useRef<HTMLElement | null>(null);
   const bottomRef = useRef<HTMLElement | null>(null);
@@ -49,21 +45,18 @@ export function useHudProximity(active = true) {
       bottom: true,
     };
 
-    // Check top-left region
     if (topLeftRef.current) {
       const rect = topLeftRef.current.getBoundingClientRect();
       const distance = distanceToRect(mouseX, mouseY, rect);
       newState.topLeft = distance < PROXIMITY_THRESHOLD;
     }
 
-    // Check top-right region
     if (topRightRef.current) {
       const rect = topRightRef.current.getBoundingClientRect();
       const distance = distanceToRect(mouseX, mouseY, rect);
       newState.topRight = distance < PROXIMITY_THRESHOLD;
     }
 
-    // Check bottom region
     if (bottomRef.current) {
       const rect = bottomRef.current.getBoundingClientRect();
       const distance = distanceToRect(mouseX, mouseY, rect);
@@ -71,7 +64,6 @@ export function useHudProximity(active = true) {
     }
 
     setIsNear(prev => {
-      // Only update if something changed
       if (
         prev.topLeft !== newState.topLeft ||
         prev.topRight !== newState.topRight ||
@@ -96,12 +88,10 @@ export function useHudProximity(active = true) {
       }
       lastUpdateRef.current = now;
 
-      // Cancel any pending animation frame
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
       }
 
-      // Schedule update on next animation frame
       rafRef.current = requestAnimationFrame(() => {
         updateProximity(e.clientX, e.clientY);
       });
@@ -128,7 +118,6 @@ export function useHudProximity(active = true) {
     };
   }, [active, updateProximity]);
 
-  // Function to register HUD elements
   const registerHudElement = useCallback((
     region: 'topLeft' | 'topRight' | 'bottom',
     element: HTMLElement | null

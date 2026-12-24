@@ -47,13 +47,7 @@ interface UseTimerCountdownProps {
   restoredState?: TimerPersistedState;
 }
 
-/**
- * Hook to manage timer countdown logic
- * Handles start, pause, resume, restart, and time calculations
- * Supports state persistence via restoredState and getPersistedState
- */
 export function useTimerCountdown({ onTimeUp, restoredState }: UseTimerCountdownProps = {}) {
-  // Compute restored values once on mount
   const restoredRef = useRef(restoredState);
   const hasRestoredRef = useRef(false);
 
@@ -190,7 +184,6 @@ export function useTimerCountdown({ onTimeUp, restoredState }: UseTimerCountdown
   const pauseTimer = useCallback(() => {
     clearScheduledTick();
     setStatus({ kind: 'paused' });
-    // Store the current time when pausing
     pausedTimeRef.current = time;
     startTimeRef.current = null;
   }, [clearScheduledTick, time]);
@@ -200,7 +193,6 @@ export function useTimerCountdown({ onTimeUp, restoredState }: UseTimerCountdown
       const now = Date.now();
 
       setStatus({ kind: 'running', endTime: now + time * 1000 });
-      // Reset the start time when resuming
       startTimeRef.current = now;
       pausedTimeRef.current = time;
     }
@@ -258,7 +250,6 @@ export function useTimerCountdown({ onTimeUp, restoredState }: UseTimerCountdown
     return nextTime;
   }, [getRunningRemainingTime, status, time]);
 
-  // Calculate progress percentage
   const progress = initialTime > 0 ? time / initialTime : 0;
 
   // Get persistable state snapshot. The wire format stays the historical
@@ -277,7 +268,6 @@ export function useTimerCountdown({ onTimeUp, restoredState }: UseTimerCountdown
   return {
     time,
     initialTime,
-    status,
     isRunning,
     isPaused,
     timerFinished,

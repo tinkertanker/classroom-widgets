@@ -20,5 +20,3 @@ export const NetworkedWidgetStats: React.FC<NetworkedWidgetStatsProps> = ({ chil
     </div>
   );
 };
-
-export default NetworkedWidgetStats;

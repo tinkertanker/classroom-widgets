@@ -1,5 +1,3 @@
-// BottomBar - The bottom HUD with widget launcher buttons
-
 import React, { useState, useEffect } from 'react';
 import { clsx } from 'clsx';
 import { FaBars, FaBug, FaMicrophone } from 'react-icons/fa6';
@@ -69,7 +67,6 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
     }));
   };
 
-  // Ref callback for registering bottom HUD region
   const bottomRef = React.useCallback((node: HTMLDivElement | null) => {
     registerHudElement('bottom', node);
   }, [registerHudElement]);
@@ -93,7 +90,6 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Check for Cmd/Ctrl + Shift + D
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'D') {
         e.preventDefault();
         handleDebugLaunchAll();
@@ -155,17 +151,14 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
     window.activateVoiceControl?.();
   };
 
-  // Debug function to launch all widgets
   const handleDebugLaunchAll = () => {
     const addWidget = useWorkspaceStore.getState().addWidget;
     const allWidgetTypes = widgetRegistry.getAll();
 
-    // Grid configuration
-    const MARGIN = 50; // Margin from edges
-    const SPACING = 30; // Spacing between widgets
-    const COLUMNS = 5; // Number of columns
+    const MARGIN = 50;
+    const SPACING = 30;
+    const COLUMNS = 5;
 
-    // Sort widgets by category for better organization
     const sortedWidgets = [...allWidgetTypes].sort((a, b) => {
       const categoryOrder = ['TEACHING_TOOLS', 'INTERACTIVE', 'FUN', 'NETWORKED'];
       const aIndex = categoryOrder.indexOf(a.category || '');
@@ -173,30 +166,24 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
       return aIndex - bIndex;
     });
 
-    // Track row heights for proper vertical spacing
     let currentY = MARGIN;
     let rowMaxHeight = 0;
     let currentRow = -1;
 
-    // Calculate positions for all widgets
     sortedWidgets.forEach((config, index) => {
       const row = Math.floor(index / COLUMNS);
       const col = index % COLUMNS;
 
-      // Get the widget's default size
       const size = config.defaultSize || { width: 350, height: 350 };
 
-      // Start new row if needed
       if (row !== currentRow) {
         currentY += rowMaxHeight + SPACING;
         rowMaxHeight = 0;
         currentRow = row;
       }
 
-      // Track max height in current row
       rowMaxHeight = Math.max(rowMaxHeight, size.height);
 
-      // Calculate position
       const x = MARGIN + col * (Math.max(size.width, 350) + SPACING);
       const y = currentY;
 
@@ -204,38 +191,6 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
       // random suffix, so synchronous adds are safe — staggered timers would
       // also pile up across repeated invocations and outlive unmount
       addWidget(config.type, { x, y });
-    });
-
-    // Calculate total area needed
-    const totalWidth = MARGIN * 2 + COLUMNS * (350 + SPACING);
-    const totalHeight = currentY + rowMaxHeight + MARGIN;
-
-    // Show a notification
-    showModal({
-      title: 'Debug: All Widgets Launched',
-      content: (
-        <div className="p-4">
-          <p className="text-warm-gray-700 dark:text-warm-gray-300">
-            Launched {sortedWidgets.length} widgets in a grid layout.
-          </p>
-          <p className="text-sm text-warm-gray-600 dark:text-warm-gray-400 mt-2">
-            Widgets are arranged in {COLUMNS} columns with {SPACING}px spacing.
-          </p>
-          <p className="text-sm text-warm-gray-600 dark:text-warm-gray-400 mt-1">
-            Total area: {totalWidth} × {totalHeight} pixels
-          </p>
-          <div className="mt-3 text-xs text-warm-gray-500 dark:text-warm-gray-400">
-            <p className="font-semibold">Widgets by category:</p>
-            <ul className="mt-1 space-y-1">
-              <li>• Teaching Tools: {sortedWidgets.filter(w => w.category === 'teaching_tools').length}</li>
-              <li>• Interactive: {sortedWidgets.filter(w => w.category === 'interactive').length}</li>
-              <li>• Fun: {sortedWidgets.filter(w => w.category === 'fun').length}</li>
-              <li>• Networked: {sortedWidgets.filter(w => w.category === 'networked').length}</li>
-            </ul>
-          </div>
-        </div>
-      ),
-      className: 'max-w-md bg-soft-white dark:bg-warm-gray-800 rounded-lg shadow-xl'
     });
   };
 
@@ -258,16 +213,13 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
           hudProximity.peekWrapper(isNear.bottom || showMenu)
         )}
       >
-        {/* Main widget buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Left section */}
           <div className="flex items-center gap-2 flex-shrink-0">
             {/* Trash icon (hidden on narrow screens) */}
             <div className="max-[540px]:hidden">
               <TrashZone />
             </div>
 
-            {/* More widgets button */}
             <button
             type="button"
             onClick={handleShowMoreWidgets}
@@ -297,11 +249,9 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
             </div>
           </button>
 
-            {/* Separator */}
             <div className="w-px h-8 bg-warm-gray-300 dark:bg-warm-gray-600 max-[540px]:hidden" />
           </div>
 
-          {/* Middle section - recent widget buttons */}
           <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide flex-1 min-w-0 max-[540px]:hidden">
             {toolbarWidgetConfigs.map((config) => (
               <WidgetButton
@@ -316,11 +266,9 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
             ))}
           </div>
 
-          {/* Right section */}
           <div className="flex flex-wrap items-center justify-end gap-2 flex-shrink-0">
             <div className="w-px h-8 bg-warm-gray-300 dark:bg-warm-gray-600 max-[540px]:hidden" />
 
-            {/* Stickers button (hidden on narrow screens) */}
           <button
             type="button"
             onClick={handleShowStickers}
@@ -372,7 +320,6 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
               </button>
             )}
 
-            {/* Debug button - only in development */}
             {process.env.NODE_ENV === 'development' && (
               <button
               type="button"
@@ -398,7 +345,6 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
             </button>
             )}
 
-            {/* Menu button */}
             <div className="min-[540px]:relative">
               <button
               type="button"
@@ -410,7 +356,6 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
               <span className="text-xs max-[540px]:text-[10px] text-center leading-tight">Menu</span>
             </button>
 
-              {/* Menu dropdown */}
               {showMenu && (
                 <BottomBarMenu onClose={() => setShowMenu(false)} onToggleLayout={onToggleLayout} />
               )}

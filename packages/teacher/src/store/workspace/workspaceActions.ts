@@ -14,10 +14,6 @@ import { loadStorageSynced } from './workspacePersistence';
 type StoreSet = StoreApi<WorkspaceStore>['setState'];
 type StoreGet = StoreApi<WorkspaceStore>['getState'];
 
-// =============================================================================
-// Workspace Management Helpers
-// =============================================================================
-
 /**
  * Get workspace metadata list from V2 storage
  */
@@ -39,9 +35,6 @@ export function getWorkspaceListFromStorage(): { currentId: string; list: Worksp
   return { currentId: v2Data.currentWorkspaceId, list };
 }
 
-/**
- * Count existing workspaces with default naming pattern to generate next name
- */
 function getNextWorkspaceName(): string {
   const v2Data = loadStorageSynced();
   if (!v2Data) return 'Workspace 1';
@@ -84,19 +77,10 @@ function applyWorkspaceSnapshot(
   };
 }
 
-// =============================================================================
-// Workspace management actions
-// =============================================================================
-
 export const createWorkspaceActions = (set: StoreSet, get: StoreGet): Pick<
   WorkspaceStore,
-  'refreshWorkspaceList' | 'switchWorkspace' | 'createWorkspace' | 'deleteWorkspace' | 'renameWorkspace'
+  'switchWorkspace' | 'createWorkspace' | 'deleteWorkspace' | 'renameWorkspace'
 > => ({
-  refreshWorkspaceList: () => {
-    const { currentId, list } = getWorkspaceListFromStorage();
-    set({ currentWorkspaceId: currentId, workspaceList: list });
-  },
-
   switchWorkspace: (workspaceId: string) => {
     const v2Data = loadStorageSynced();
     if (!v2Data || !v2Data.workspaces[workspaceId]) {

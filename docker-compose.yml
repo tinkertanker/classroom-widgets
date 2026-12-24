@@ -14,8 +14,6 @@ services:
         - VITE_LINK_SHORTENER_ENABLED=${VITE_LINK_SHORTENER_ENABLED:-false}
     ports:
       - "3000:80"
-    environment:
-      - NODE_ENV=development
     depends_on:
       - backend
     networks:

@@ -25,13 +25,12 @@ import {
 const SESSION_LOST_MESSAGE = "We couldn't reconnect you to the session. Enter the code again to rejoin.";
 const App: React.FC = () => {
   const [joinedRooms, setJoinedRooms] = useState<JoinedRoom[]>([]);
-  const [currentSessionCode, setCurrentSessionCode] = useState<string>(''); // Track current session
+  const [currentSessionCode, setCurrentSessionCode] = useState<string>('');
   const [minimizedRooms, setMinimizedRooms] = useState<Set<string>>(new Set());
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [adminSocket, setAdminSocket] = useState<Socket | null>(null);
   const { enteringRooms, leavingRooms, animateRoomEnter, animateRoomLeave, animateAllRoomsLeave } = useRoomAnimations();
   const [studentName, setStudentName] = useState(() => {
-    // Try to get saved name from localStorage
     return localStorage.getItem('studentName') || '';
   });
   const [isDarkMode, setIsDarkMode] = useState(() => {
@@ -53,14 +52,12 @@ const App: React.FC = () => {
   const [primarySocket, setPrimarySocket] = useState<Socket | null>(null);
   const socketRefs = useRef<Map<string, Socket>>(new Map());
 
-  // Save student name to localStorage when it changes
   useEffect(() => {
     if (studentName) {
       localStorage.setItem('studentName', studentName);
     }
   }, [studentName]);
 
-  // Manage dark mode
   useEffect(() => {
     localStorage.setItem('darkMode', JSON.stringify(isDarkMode));
     if (isDarkMode) {
@@ -74,7 +71,6 @@ const App: React.FC = () => {
     setIsDarkMode((prev: boolean) => !prev);
   };
 
-  // Session recovery after hot reload
   const { isRecovering } = useSessionRecovery({
     socket: primarySocket,
     sessionCode: currentSessionCode,
@@ -109,7 +105,6 @@ const App: React.FC = () => {
   });
 
 
-  // Cleanup sockets on unmount
   useEffect(() => {
     return () => {
       socketRefs.current.forEach(socket => socket.close());
@@ -117,7 +112,6 @@ const App: React.FC = () => {
   }, []);
 
   const handleJoin = async (code: string, name: string) => {
-    // Check for admin mode
     if (code.toUpperCase() === 'ADMIN') {
       const socket = getSocket();
       setAdminSocket(socket);
@@ -125,7 +119,6 @@ const App: React.FC = () => {
       return;
     }
 
-    // Check if already joined this session
     if (joinedRooms.some(room => room.code === code)) {
       throw new Error('Already joined this session');
     }
@@ -135,12 +128,10 @@ const App: React.FC = () => {
       throw new Error('You can only join one session at a time. Please leave the current session first.');
     }
 
-    // Update student name if provided
     if (name && name !== studentName) {
       setStudentName(name);
     }
 
-    // Check if session exists
     const response = await fetch(`/api/sessions/${code}/exists`);
     if (response.status === 429) {
       throw new Error('Too many attempts. Please wait a moment and try again.');
@@ -151,11 +142,9 @@ const App: React.FC = () => {
       throw new Error('Invalid session code');
     }
 
-    // Create new socket connection for this session
     const newSocket = getSocket();
     const sessionId = `${code}-${Date.now()}`;
 
-    // Store socket reference
     socketRefs.current.set(sessionId, newSocket);
     setPrimarySocket(newSocket);
 
@@ -163,7 +152,6 @@ const App: React.FC = () => {
     // student was offline; the first join's failure is reported by the form.
     let hasJoined = false;
 
-    // Set up socket event handlers
     newSocket.on('connect', () => {
       setIsConnected(true);
       newSocket.emit('session:join', { code, name: name || studentName, studentId: newSocket.id });
@@ -171,12 +159,10 @@ const App: React.FC = () => {
 
     newSocket.on('session:joined', (joinData: SessionJoinedEvent) => {
       if (joinData.success && joinData.activeRooms) {
-        // Set current session code
         setCurrentSessionCode(code);
         setSessionEndMessage(null);
         hasJoined = true;
 
-        // Join all active rooms in the session
         joinData.activeRooms.forEach((roomData) => {
           const newRoom = createJoinedRoom({
             code,
@@ -184,7 +170,7 @@ const App: React.FC = () => {
             widgetId: roomData.widgetId,
             data: roomData.room,
             studentName: name || studentName,
-            studentId: newSocket.id || '', // Populate studentId
+            studentId: newSocket.id || '',
             socket: newSocket
           });
           const roomId = newRoom.id;
@@ -202,7 +188,7 @@ const App: React.FC = () => {
         // joinOutcome below; throwing here would only be an uncaught error.
         newSocket.close();
         socketRefs.current.delete(sessionId);
-        setCurrentSessionCode(''); // Clear session code
+        setCurrentSessionCode('');
         setIsConnected(false);
         if (hasJoined) {
           setJoinedRooms([]);
@@ -232,7 +218,6 @@ const App: React.FC = () => {
       newSocket.once('session:joined', settle);
     });
 
-    // Handle new rooms being created in the session
     newSocket.on('session:roomCreated', (data: SessionRoomCreatedEvent) => {
       const newRoom = createJoinedRoom({
         code,
@@ -245,15 +230,12 @@ const App: React.FC = () => {
       });
       const roomId = newRoom.id;
 
-      // Add room if not already exists
       setJoinedRooms(prev => upsertJoinedRoom(prev, newRoom));
 
       animateRoomEnter(roomId);
     });
 
-    // Handle rooms being closed in the session
     newSocket.on('session:roomClosed', (data: SessionRoomEvent) => {
-      // Find and remove the room of this type for this session
       setJoinedRooms(prev => {
         const roomToRemove = prev.find(r =>
           r.code === code &&
@@ -269,9 +251,7 @@ const App: React.FC = () => {
       });
     });
 
-    // Handle unified widget state changes
     newSocket.on('session:widgetStateChanged', (data: SessionWidgetStateChangedEvent) => {
-      // Update the isActive state for the specific widget
       setJoinedRooms(prev => prev.map(room => {
         if (room.code === code && room.type === data.roomType && room.widgetId === data.widgetId) {
           return {
@@ -284,7 +264,6 @@ const App: React.FC = () => {
       }));
     });
 
-    // Handle host disconnect/reconnect
     newSocket.on('session:hostDisconnected', () => {
       setHostConnected(false);
     });
@@ -295,12 +274,10 @@ const App: React.FC = () => {
 
     // Handle session closed (host disconnected for too long)
     newSocket.on('session:closed', () => {
-      // Clear session state
       setJoinedRooms([]);
       setCurrentSessionCode('');
       setSessionEndMessage('Your teacher ended the session. Enter a new code above to join another.');
       setHostConnected(true);
-      // Close socket connections
       socketRefs.current.forEach((socket) => socket.close());
       socketRefs.current.clear();
     });
@@ -318,19 +295,16 @@ const App: React.FC = () => {
   };
 
   const handleLeaveSession = () => {
-    // Animate all rooms leaving
     const roomIds = joinedRooms.map(room => room.id);
     animateAllRoomsLeave(roomIds, () => {
       setJoinedRooms([]);
     });
 
-    // Close all socket connections for this session
     socketRefs.current.forEach((socket) => {
       socket.close();
     });
     socketRefs.current.clear();
 
-    // Clear current session and connection state
     setCurrentSessionCode('');
     setIsConnected(false);
     setPrimarySocket(null);
@@ -357,14 +331,12 @@ const App: React.FC = () => {
     }
   };
 
-  // Render admin panel if in admin mode
   if (isAdminMode && adminSocket) {
     return <AdminPanel socket={adminSocket} onClose={handleCloseAdmin} />;
   }
 
   return (
     <div className="min-h-screen bg-[#f7f5f2] dark:bg-warm-gray-900 font-sans flex flex-col">
-      {/* Sticky header with join form */}
       <div
         ref={headerRef}
         className={`
@@ -391,7 +363,6 @@ const App: React.FC = () => {
         />
       </div>
 
-      {/* Main content wrapper */}
       <div className="flex-1 flex flex-col">
         {/* Spacer to prevent content from going under fixed header */}
         <div
@@ -399,9 +370,7 @@ const App: React.FC = () => {
           className="transition-[height] duration-300 ease-in-out flex-shrink-0"
         />
 
-        {/* Content area - flexbox container */}
         <div className="flex-1 flex flex-col px-3 py-4">
-          {/* Joined rooms list - centered container with flex items */}
           {joinedRooms.length > 0 && (
             <div className="w-full max-w-[800px] mx-auto flex flex-col gap-6 items-stretch">
             {joinedRooms.map((room) => (
@@ -422,7 +391,6 @@ const App: React.FC = () => {
           {/* Stays mounted so screen readers announce the message when it appears */}
           <p className="sr-only" role="status" aria-live="polite">{sessionEndMessage ?? ''}</p>
 
-          {/* Empty state */}
           {joinedRooms.length === 0 && (
             <div className="flex-1 flex items-center justify-center">
               <div className="text-center text-warm-gray-600 dark:text-warm-gray-400">

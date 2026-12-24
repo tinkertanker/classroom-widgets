@@ -2,12 +2,10 @@ import React, { createContext, useContext, useState, useCallback, useMemo, useId
 import ReactDOM from 'react-dom';
 
 interface ModalOptions {
-  title?: string;
+  title: string;
   content: ReactNode;
-  showCloseButton?: boolean;
   onClose?: () => void;
   className?: string;
-  overlayClassName?: string;
   noPadding?: boolean;
 }
 
@@ -106,7 +104,7 @@ export const ModalProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       {children}
       {isOpen && modalOptions && ReactDOM.createPortal(
         <div
-          className={modalOptions.overlayClassName || "fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[1100]"}
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[1100]"
           onClick={handleOverlayClick}
         >
           <div
@@ -114,39 +112,24 @@ export const ModalProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             role="dialog"
             data-dashboard-interactive="true"
             aria-modal="true"
-            aria-labelledby={modalOptions.title ? modalTitleId : undefined}
-            aria-label={modalOptions.title ? undefined : 'Dialog'}
+            aria-labelledby={modalTitleId}
             className={modalOptions.className || "bg-soft-white dark:bg-warm-gray-800 rounded-lg shadow-xl max-w-2xl max-h-[70vh] overflow-auto"}
             onClick={(e) => e.stopPropagation()}
           >
-            {modalOptions.title && (
-              <div className="flex justify-between items-center px-6 py-4 border-b border-warm-gray-200 dark:border-warm-gray-700">
-                <h2 id={modalTitleId} className="text-xl font-semibold text-warm-gray-800 dark:text-warm-gray-100">
-                  {modalOptions.title}
-                </h2>
-                {modalOptions.showCloseButton !== false && (
-                  <button
-                    type="button"
-                    onClick={hideModal}
-                    aria-label="Close dialog"
-                    className="text-warm-gray-500 hover:text-warm-gray-700 dark:text-warm-gray-400 dark:hover:text-warm-gray-200 text-2xl leading-none"
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-            )}
-            <div className={modalOptions.noPadding ? '' : (modalOptions.title ? 'p-6' : 'relative p-6')}>
-              {!modalOptions.title && modalOptions.showCloseButton !== false && !modalOptions.noPadding && (
-                <button
-                  type="button"
-                  onClick={hideModal}
-                  aria-label="Close dialog"
-                  className="absolute top-4 right-4 text-warm-gray-500 hover:text-warm-gray-700 dark:text-warm-gray-400 dark:hover:text-warm-gray-200 text-2xl leading-none z-10"
-                >
-                  ×
-                </button>
-              )}
+            <div className="flex justify-between items-center px-6 py-4 border-b border-warm-gray-200 dark:border-warm-gray-700">
+              <h2 id={modalTitleId} className="text-xl font-semibold text-warm-gray-800 dark:text-warm-gray-100">
+                {modalOptions.title}
+              </h2>
+              <button
+                type="button"
+                onClick={hideModal}
+                aria-label="Close dialog"
+                className="text-warm-gray-500 hover:text-warm-gray-700 dark:text-warm-gray-400 dark:hover:text-warm-gray-200 text-2xl leading-none"
+              >
+                ×
+              </button>
+            </div>
+            <div className={modalOptions.noPadding ? '' : 'p-6'}>
               {modalOptions.content}
             </div>
           </div>

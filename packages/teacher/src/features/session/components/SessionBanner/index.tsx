@@ -1,5 +1,4 @@
 // SessionBanner - Dynamic island-style session display with expand/collapse animation
-// Extracted from TopControls for reusability
 
 import React, { useState, useRef, useEffect } from 'react';
 import { FaWifi, FaXmark } from 'react-icons/fa6';
@@ -7,12 +6,7 @@ import { clsx } from 'clsx';
 import { useSession } from '../../../../contexts/SessionContext';
 import { hudContainer, zIndex } from '@shared/utils/styles';
 
-interface SessionBannerProps {
-  className?: string;
-}
-
 interface ActiveSessionBannerProps {
-  className: string;
   connected: boolean;
   connectionPhase: ReturnType<typeof useSession>['connectionPhase'];
   displayUrl?: string;
@@ -23,7 +17,6 @@ interface ActiveSessionBannerProps {
 }
 
 const ActiveSessionBanner: React.FC<ActiveSessionBannerProps> = ({
-  className,
   connected,
   connectionPhase,
   displayUrl,
@@ -34,7 +27,6 @@ const ActiveSessionBanner: React.FC<ActiveSessionBannerProps> = ({
 }) => {
   const [isExpanded, setIsExpanded] = useState(true);
   const [isReconnecting, setIsReconnecting] = useState(false);
-  const sessionIslandRef = useRef<HTMLDivElement>(null);
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retryInFlightRef = useRef(false);
   const recovering = connectionPhase === 'recovering';
@@ -53,14 +45,12 @@ const ActiveSessionBanner: React.FC<ActiveSessionBannerProps> = ({
     }
   };
 
-  // Auto-expand when disconnected to show status
   useEffect(() => {
     if (!connected) {
       setIsExpanded(true);
     }
   }, [connected]);
 
-  // Clear timeout on unmount
   useEffect(() => {
     return () => {
       if (reconnectTimeoutRef.current) {
@@ -69,7 +59,6 @@ const ActiveSessionBanner: React.FC<ActiveSessionBannerProps> = ({
     };
   }, []);
 
-  // Handle reconnection attempt
   const handleReconnect = React.useCallback(() => {
     if (!connected && socket && !socket.connected) {
       // Clear any existing timeout before creating a new one
@@ -112,8 +101,7 @@ const ActiveSessionBanner: React.FC<ActiveSessionBannerProps> = ({
   // SessionBanner keeps slightly stronger blur for readability of session code
   return (
     <div
-      ref={sessionIslandRef}
-      className={clsx("relative", className)}
+      className="relative"
     >
       {/* WiFi Icon Button - always stays inline */}
       <div
@@ -260,9 +248,7 @@ const ActiveSessionBanner: React.FC<ActiveSessionBannerProps> = ({
   );
 };
 
-const SessionBanner: React.FC<SessionBannerProps> = ({
-  className = ''
-}) => {
+const SessionBanner: React.FC = () => {
   const session = useSession();
   const { sessionCode, isConnected: connected, closeSession: onClose, serverUrl, studentAppUrl } = session;
 
@@ -273,7 +259,6 @@ const SessionBanner: React.FC<SessionBannerProps> = ({
   return (
     <ActiveSessionBanner
       key={sessionCode}
-      className={className}
       connected={connected}
       connectionPhase={session.connectionPhase}
       displayUrl={displayUrl}

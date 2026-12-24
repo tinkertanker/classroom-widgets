@@ -26,23 +26,16 @@ export const useOrphanedRoomCleanup = ({
   const boardNetworkedWidgetIds = useWorkspaceStore((state) => networkedWidgetIds(state.widgets).join('\n'));
 
   // Clean up orphaned rooms - called after recovery or when widgets are deleted
-  // Uses the new session:cleanupRooms event for more efficient server-side cleanup
   const cleanupOrphanedRooms = useCallback(() => {
     if (!socket?.connected || !sessionCode) return;
 
-    // The networked widgets currently on the board
     const activeWidgetIds = networkedWidgetIds(useWorkspaceStore.getState().widgets);
 
-    console.log('[UnifiedSession] cleanupOrphanedRooms: Found networked widgets:', activeWidgetIds);
-
-    // Send cleanup request to server with list of active widget IDs
-    // Server will close any rooms not in this list
     socket.emit('session:cleanupRooms', {
       sessionCode,
       activeWidgetIds
     });
 
-    // Update local state to remove orphaned rooms
     setActiveRooms(prev => {
       const next = new Map(prev);
       let hasChanges = false;
@@ -78,33 +71,14 @@ export const useOrphanedRoomCleanup = ({
   // Schedule cleanup after recovery completes and widgets have had time to mount
   // This handles the case where widgets were deleted while offline
   useEffect(() => {
-    console.log('[UnifiedSession] Cleanup useEffect triggered:', {
-      connectionPhase,
-      socketConnected: socket?.connected,
-      sessionCode
-    });
-
     // Only run once the session is established (recovered or freshly created)
-    if (connectionPhase !== 'recovered') {
-      console.log('[UnifiedSession] Cleanup skipped: not ready');
-      return;
-    }
-    if (!socket?.connected || !sessionCode) {
-      console.log('[UnifiedSession] Cleanup skipped: no socket or session');
-      return;
-    }
+    if (connectionPhase !== 'recovered') return;
+    if (!socket?.connected || !sessionCode) return;
 
     // Wait for widgets to mount before cleaning up orphaned rooms
     // This delay ensures React has rendered all widgets before we check
-    console.log('[UnifiedSession] Scheduling cleanup in 2 seconds...');
-    const cleanupTimer = setTimeout(() => {
-      console.log('[UnifiedSession] Running post-recovery cleanup NOW');
-      cleanupOrphanedRooms();
-    }, 2000); // 2 second delay to allow widgets to mount
+    const cleanupTimer = setTimeout(cleanupOrphanedRooms, 2000);
 
-    return () => {
-      console.log('[UnifiedSession] Cleanup timer cancelled');
-      clearTimeout(cleanupTimer);
-    };
+    return () => clearTimeout(cleanupTimer);
   }, [connectionPhase, socket?.connected, sessionCode, cleanupOrphanedRooms]);
 };

@@ -1,5 +1,3 @@
-// Clock - Displays current time with optional class end time and progress indicator
-
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { clsx } from 'clsx';
 import { FaClock, FaXmark } from 'react-icons/fa6';
@@ -17,11 +15,9 @@ const Clock: React.FC = () => {
   const [selectedPeriod, setSelectedPeriod] = useState<'AM' | 'PM'>('PM');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Get persisted class end time from store
   const classEndTime = useWorkspaceStore((state) => state.classEndTime);
   const setClassEndTime = useWorkspaceStore((state) => state.setClassEndTime);
 
-  // Convert timestamp to Date object
   const endTime = useMemo(() => {
     if (!classEndTime) return null;
     return new Date(classEndTime);
@@ -43,7 +39,6 @@ const Clock: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -57,7 +52,6 @@ const Clock: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isDropdownOpen]);
 
-  // Calculate remaining time
   const getRemainingTime = (): { minutes: number; display: string } | null => {
     if (!endTime) return null;
 
@@ -76,7 +70,6 @@ const Clock: React.FC = () => {
     return { minutes: diffMinutes, display: `${mins}m` };
   };
 
-  // Get color class based on remaining time
   const getColorClass = (): string => {
     const remaining = getRemainingTime();
     if (!remaining) return 'text-warm-gray-600 dark:text-warm-gray-300';
@@ -113,7 +106,6 @@ const Clock: React.FC = () => {
     setIsDropdownOpen(true);
   };
 
-  // Set end time from picker
   const handleSetTime = () => {
     let hours24 = selectedHour;
     if (selectedPeriod === 'PM' && selectedHour !== 12) {
@@ -134,7 +126,6 @@ const Clock: React.FC = () => {
     setIsDropdownOpen(false);
   };
 
-  // Clear end time
   const handleClearEndTime = (e: React.MouseEvent) => {
     e.stopPropagation();
     setClassEndTime(null);
@@ -169,7 +160,6 @@ const Clock: React.FC = () => {
     return picks;
   }, [isDropdownOpen]); // Recalculate when dropdown opens
 
-  // Format quick pick time for display
   const formatQuickPick = (date: Date) => {
     const h = date.getHours();
     const m = date.getMinutes();
@@ -181,13 +171,11 @@ const Clock: React.FC = () => {
     return `${hour12}:${m.toString().padStart(2, '0')}${period}`;
   };
 
-  // Handle quick pick selection
   const handleQuickPick = (pickTime: Date) => {
     setClassEndTime(pickTime.getTime());
     setIsDropdownOpen(false);
   };
 
-  // Format current time
   const hours = time.getHours();
   const minutes = time.getMinutes();
   const ampm = hours >= 12 ? 'PM' : 'AM';
@@ -199,7 +187,6 @@ const Clock: React.FC = () => {
 
   return (
     <div ref={dropdownRef} className="relative">
-      {/* Clock Display - Clickable */}
       <button
         type="button"
         onClick={() => {
@@ -216,7 +203,6 @@ const Clock: React.FC = () => {
         )}
         title={endTime ? `Class ends at ${endTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Click to set class end time'}
       >
-        {/* Current Time */}
         <span className="text-sm font-medium">
           {displayHours}
           <span className="clock-colon-blink">:</span>
@@ -224,7 +210,6 @@ const Clock: React.FC = () => {
           <span className="ml-1 text-xs opacity-75">{ampm}</span>
         </span>
 
-        {/* Remaining Time Badge */}
         {remaining && (
           <>
             <span className="text-warm-gray-400 dark:text-warm-gray-500">·</span>
@@ -234,7 +219,6 @@ const Clock: React.FC = () => {
             )}>
               {remaining.display}
             </span>
-            {/* Clear button */}
             <button
               type="button"
               onClick={handleClearEndTime}
@@ -247,7 +231,6 @@ const Clock: React.FC = () => {
         )}
       </button>
 
-      {/* Dropdown for setting end time */}
       {isDropdownOpen && (
         <div className={clsx(
           'absolute top-full left-0 mt-2 w-72',
@@ -256,7 +239,6 @@ const Clock: React.FC = () => {
           'border border-warm-gray-200 dark:border-warm-gray-700',
           'p-4 z-50'
         )}>
-          {/* Header */}
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2 text-sm font-medium text-warm-gray-700 dark:text-warm-gray-300">
               <FaClock className="w-3.5 h-3.5" />
@@ -271,7 +253,6 @@ const Clock: React.FC = () => {
             </button>
           </div>
 
-          {/* Quick Picks */}
           <div className="grid grid-cols-3 gap-1.5 mb-4">
             {getQuickPicks.map((pickTime, index) => (
               <button
@@ -299,9 +280,7 @@ const Clock: React.FC = () => {
             <div className="flex-1 h-px bg-warm-gray-200 dark:bg-warm-gray-700" />
           </div>
 
-          {/* Time Picker */}
           <div className="flex items-center justify-center gap-2 mb-4">
-            {/* Hour Select */}
             <select
               value={selectedHour}
               onChange={(e) => setSelectedHour(parseInt(e.target.value))}
@@ -321,7 +300,6 @@ const Clock: React.FC = () => {
 
             <span className="text-2xl font-medium text-warm-gray-500">:</span>
 
-            {/* Minute Select */}
             <select
               value={selectedMinute}
               onChange={(e) => setSelectedMinute(parseInt(e.target.value))}
@@ -339,7 +317,6 @@ const Clock: React.FC = () => {
               ))}
             </select>
 
-            {/* AM/PM Toggle */}
             <div className="flex flex-col gap-0.5">
               <button
                 type="button"
@@ -368,7 +345,6 @@ const Clock: React.FC = () => {
             </div>
           </div>
 
-          {/* Set Button */}
           <button
             type="button"
             onClick={handleSetTime}
@@ -382,7 +358,6 @@ const Clock: React.FC = () => {
             Set End Time
           </button>
 
-          {/* Current End Time Display */}
           {endTime && (
             <>
               <div className="h-px bg-warm-gray-200 dark:bg-warm-gray-700 my-3" />

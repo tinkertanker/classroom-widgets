@@ -21,7 +21,6 @@ interface StudentResponse {
   studentName: string;
   score: number;
   total: number;
-  timestamp: number;
 }
 
 /**
@@ -29,17 +28,14 @@ interface StudentResponse {
  * differs between them comes from `variant` (see ./variants).
  */
 function FillBlankWidget({ variant, widgetId, savedState, onStateChange }: WidgetProps & { variant: FillBlankVariant }) {
-  // State
   const [activityData, setActivityData] = useState<FillBlankData>(() => savedState?.activityData || variant.defaults);
 
   const [responseCount, setResponseCount] = useState(0);
   const [responses, setResponses] = useState<StudentResponse[]>([]);
   const [answersRevealed, setAnswersRevealed] = useState(false);
 
-  // Hooks
   const { showModal, hideModal } = useModal();
 
-  // Networked widget hook
   const {
     hasRoom,
     isStarting,
@@ -54,7 +50,6 @@ function FillBlankWidget({ variant, widgetId, savedState, onStateChange }: Widge
     roomType: 'activity'
   });
 
-  // Active state management
   const { isActive: isWidgetActive, toggleActive: rawToggleActive } = useNetworkedWidgetState({
     widgetId,
     roomType: 'activity',
@@ -71,7 +66,6 @@ function FillBlankWidget({ variant, widgetId, savedState, onStateChange }: Widge
     rawToggleActive();
   }, [isWidgetActive, activityData.template, rawToggleActive]);
 
-  // Socket event handlers
   const socketEvents = useMemo(() => ({
     'activity:stateUpdate': (data: any) => {
       if (data.widgetId === widgetId) {
@@ -87,8 +81,7 @@ function FillBlankWidget({ variant, widgetId, savedState, onStateChange }: Widge
           studentId: data.studentId,
           studentName: data.studentName,
           score: data.results.score,
-          total: data.results.total,
-          timestamp: Date.now()
+          total: data.results.total
         }].slice(-5));
       }
     }
@@ -112,7 +105,6 @@ function FillBlankWidget({ variant, widgetId, savedState, onStateChange }: Widge
     });
   }, [hasRoom, session.sessionCode, widgetId, activityData, variant, emit]);
 
-  // Toggle reveal answers
   const toggleRevealAnswers = useCallback(() => {
     if (!hasRoom || !session.sessionCode || !widgetId || !canEdit()) return;
 
@@ -126,7 +118,6 @@ function FillBlankWidget({ variant, widgetId, savedState, onStateChange }: Widge
     });
   }, [hasRoom, session.sessionCode, widgetId, answersRevealed, emit, canEdit]);
 
-  // Reset responses
   const resetActivity = useCallback(() => {
     if (!hasRoom || !session.sessionCode || !widgetId || !canEdit()) return;
 
@@ -161,7 +152,6 @@ function FillBlankWidget({ variant, widgetId, savedState, onStateChange }: Widge
     });
   }, [showModal, hideModal, activityData, canEdit, editorScope, variant]);
 
-  // Save state
   useEffect(() => {
     onStateChange?.({
       activityData,
@@ -231,14 +221,11 @@ function FillBlankWidget({ variant, widgetId, savedState, onStateChange }: Widge
   return (
     <div className={widgetWrapper}>
       <div className={`${widgetContainer} relative`}>
-        {/* Statistics */}
         <NetworkedWidgetStats label={variant.title}>
           {responseCount} response{responseCount !== 1 ? 's' : ''}
         </NetworkedWidgetStats>
 
-        {/* Content */}
         <div className="flex-1 flex flex-col relative p-4 pt-8 overflow-y-auto">
-          {/* Overlays */}
           <NetworkedWidgetOverlays
             isActive={isWidgetActive}
             isConnected={session.isConnected}
@@ -320,7 +307,6 @@ function FillBlankWidget({ variant, widgetId, savedState, onStateChange }: Widge
         </div>
       </div>
 
-      {/* Control bar */}
       <NetworkedWidgetControlBar
         isActive={isWidgetActive}
         isReady={session.isReady}

@@ -6,7 +6,6 @@ const { installSafeSocketEvents } = require('./safeSocketEvents');
 const { closeRoomAndNotify } = require('./closeRoom');
 const { logger } = require('../utils/logger');
 
-// Import individual socket handlers
 const sessionHandler = require('./handlers/sessionHandler');
 const pollHandler = require('./handlers/pollHandler');
 const linkShareHandler = require('./handlers/linkShareHandler');
@@ -39,7 +38,6 @@ function setupSocketHandlers(io, sessionManager) {
     // Only the join handler can establish a validated participant identity.
     const getCurrentSessionCode = () => socket.data.sessionCode;
 
-    // Setup all handlers
     sessionHandler(io, socket, sessionManager, getCurrentSessionCode);
     pollHandler(io, socket, sessionManager, getCurrentSessionCode);
     linkShareHandler(io, socket, sessionManager, getCurrentSessionCode);
@@ -50,7 +48,6 @@ function setupSocketHandlers(io, sessionManager) {
     adminHandler(io, socket, sessionManager);
     usageHandler(io, socket);
 
-    // Handle disconnection
     socket.on('disconnect', () => {
       if (SOCKET_DEBUG) {
         logger.info(`Socket disconnected: ${socket.id}`);
@@ -67,7 +64,6 @@ function setupSocketHandlers(io, sessionManager) {
         if (session.hostSocketId === socket.id) {
           logger.info(`Host disconnected from session ${session.code}`);
 
-          // Mark host as disconnected
           session.hostDisconnectedAt = Date.now();
 
           // Notify all students that the teacher has disconnected
@@ -81,7 +77,6 @@ function setupSocketHandlers(io, sessionManager) {
           const changedFeedbackRooms = session.getActiveRoomEntries()
             .filter(({ room }) => room.feedbackData instanceof Map && room.feedbackData.has(socket.id));
 
-          // Remove participant from session
           session.removeParticipant(socket.id);
 
           if (session.hostSocketId) {
@@ -98,28 +93,6 @@ function setupSocketHandlers(io, sessionManager) {
             io.to(session.hostSocketId).emit(EVENTS.SESSION.PARTICIPANT_UPDATE, {
               count: session.getParticipantCount()
             });
-          }
-          
-          // Remove participant from all rooms they're in.
-          // Snapshot first - room.removeParticipant may trigger cleanup that
-          // mutates session.activeRooms during iteration on some code paths.
-          const roomEntries = Array.from(session.activeRooms.entries());
-          for (const [roomId, room] of roomEntries) {
-            if (room.participants && room.participants.has(socket.id)) {
-              room.removeParticipant(socket.id);
-
-              // Parse room type from roomId
-              const [roomType] = roomId.split(':');
-
-              // Notify host of room participant count update
-              if (room.hostSocketId) {
-                io.to(room.hostSocketId).emit(EVENTS.SESSION.PARTICIPANT_UPDATE, {
-                  count: room.getParticipantCount(),
-                  roomType: roomType,
-                  widgetId: room.widgetId
-                });
-              }
-            }
           }
         }
       }

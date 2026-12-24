@@ -11,7 +11,6 @@ import { getPollColor } from '@shared/constants/pollColors';
 import PollSettings from './PollSettings';
 import { getDefaultPollQuestion } from './pollQuestions';
 import { useWidget } from '@shared/hooks/useWidget';
-import { debug } from '@shared/utils/debug';
 import type { WidgetProps } from '../shared/widgetProps';
 import { getEmptyStateButtonText, getEmptyStateDisabled } from '../shared/utils/networkedWidgetHelpers';
 import type { PollData, PollDataUpdateData, PollResults, PollVoteUpdateData } from '@shared/types/socket.types';
@@ -21,7 +20,6 @@ function isPollStartable(pollData: PollData): boolean {
 }
 
 function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
-  // State
   const [pollData, setPollData] = useState<PollData>(() => {
     if (savedState?.pollData) {
       return savedState.pollData;
@@ -41,11 +39,9 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
 
   const [hasAutoResized, setHasAutoResized] = useState(false);
 
-  // Hooks
   const { showModal, hideModal } = useModal();
   const { widget, resize } = useWidget(widgetId || '');
 
-  // Networked widget hook
   const {
     hasRoom,
     isStarting,
@@ -60,7 +56,6 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
     roomType: 'poll'
   });
 
-  // Active state management
   const { isActive: isWidgetActive, toggleActive } = useNetworkedWidgetState({
     widgetId,
     roomType: 'poll',
@@ -71,9 +66,7 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
   // Socket event handlers (widget-specific only, state change handled by useNetworkedWidgetState)
   const socketEvents = useMemo(() => ({
     'poll:stateUpdate': (data: PollDataUpdateData) => {
-      debug('[Poll] Received poll:stateUpdate:', data, 'for widget:', widgetId);
       if (data.widgetId === widgetId) {
-        debug('[Poll] Processing stateUpdate for our widget');
         if (data.pollData) {
           setPollData(data.pollData);
         }
@@ -87,9 +80,7 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
       }
     },
     'poll:voteUpdate': (data: PollVoteUpdateData) => {
-      debug('[Poll] Received poll:voteUpdate:', data, 'for widget:', widgetId);
       if (data.widgetId === widgetId) {
-        debug('[Poll] Updating vote results');
         setResults(prevResults => ({
           ...prevResults,
           votes: data.votes,
@@ -99,13 +90,11 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
     }
   }), [widgetId]);
 
-  // Use socket events hook for automatic event management
   const { emit } = useSocketEvents({
     events: socketEvents,
     isActive: hasRoom
   });
 
-  // Reset votes
   const reset = useCallback(() => {
     if (!widgetId || !hasRoom) return;
     emit('session:reset', {
@@ -114,7 +103,6 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
     });
   }, [widgetId, hasRoom, emit, session.sessionCode]);
 
-  // Actions
   const updatePoll = useCallback((data: Partial<PollData>) => {
     if (!canEdit()) return;
     const newPollData = { ...pollData, ...data };
@@ -130,29 +118,19 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
   }, [pollData, hasRoom, emit, session.sessionCode, widgetId, canEdit]);
 
   const handleToggleActive = useCallback(() => {
-    debug('[Poll] handleToggleActive called, current state:', isWidgetActive, 'hasRoom:', hasRoom);
+    if (!hasRoom) return;
 
-    if (!hasRoom) {
-      debug('[Poll] Cannot toggle - no room exists');
-      return;
-    }
+    if (!isPollStartable(pollData)) return;
 
-    if (!isPollStartable(pollData)) {
-      debug('[Poll] Cannot toggle - invalid question or options');
-      return;
-    }
-
-    debug('[Poll] Toggling active state');
     toggleActive();
 
     // Always send the poll data when toggling state
-    debug('[Poll] Sending poll data with state change');
     emit('session:poll:update', {
       sessionCode: session.sessionCode!,
       widgetId: widgetId!,
       pollData
     });
-  }, [pollData, isWidgetActive, hasRoom, toggleActive, emit, session.sessionCode, widgetId]);
+  }, [pollData, hasRoom, toggleActive, emit, session.sessionCode, widgetId]);
 
   const openSettings = useCallback(() => {
     showModal({
@@ -175,7 +153,6 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
             const visibleOptions = Math.min(data.options.length, maxOptions);
             const calculatedHeight = baseHeight + (visibleOptions * optionHeight);
 
-            debug(`[Poll] Auto-resizing after settings change to height: ${calculatedHeight} for ${data.options.length} options`);
             resize({ width: widget.size.width, height: calculatedHeight });
           }
           return true;
@@ -189,7 +166,6 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
   const resetVotes = useCallback(() => {
     if (!hasRoom || !canEdit()) return;
 
-    debug('[Poll] Resetting votes');
     reset();
 
     // Clear local results immediately for responsive UI
@@ -213,13 +189,11 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
       const visibleOptions = Math.min(pollData.options.length, maxOptions);
       const calculatedHeight = baseHeight + (visibleOptions * optionHeight);
 
-      debug(`[Poll] Auto-resizing new widget to height: ${calculatedHeight} for ${pollData.options.length} options`);
       resize({ width: widget.size.width, height: calculatedHeight });
       setHasAutoResized(true);
     }
   }, [widget, resize, widgetId, savedState, hasAutoResized, pollData.options.length]);
 
-  // Save state
   useEffect(() => {
     onStateChange?.({
       pollData,
@@ -230,20 +204,14 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
   // Handle recovery data - restore poll data after page refresh
   useEffect(() => {
     if (recoveryData && recoveryData.roomData) {
-      debug('[Poll] Recovery data available:', recoveryData);
-
       // Only apply recovered poll data if it has meaningful content
       if (recoveryData.roomData.pollData &&
           recoveryData.roomData.pollData.question &&
           recoveryData.roomData.pollData.options &&
           recoveryData.roomData.pollData.options.length > 0) {
-        debug('[Poll] Applying recovered poll data');
         setPollData(recoveryData.roomData.pollData);
-      } else {
-        debug('[Poll] Recovery data has empty poll data, keeping default question');
       }
 
-      // Apply recovered results if available
       if (recoveryData.roomData.results) {
         setResults(recoveryData.roomData.results);
       }
@@ -256,7 +224,6 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
       const timer = setTimeout(() => {
         // For new rooms (no recovery data), send our local data if we have any
         if (!recoveryData && pollData.question && pollData.options.length > 0) {
-          debug('[Poll] New room detected, sending initial poll data');
           emit('session:poll:update', {
             sessionCode: session.sessionCode!,
             widgetId: widgetId!,
@@ -268,7 +235,6 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
     }
   }, [hasRoom]); // Only trigger when hasRoom changes
 
-  // Empty state - show when no room exists
   if (!hasRoom) {
     return (
       <NetworkedWidgetEmpty
@@ -294,18 +260,14 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
     );
   }
 
-  // Active state
   return (
     <div className={widgetWrapper}>
       <div className={`${widgetContainer} relative`}>
-        {/* Statistics */}
         <NetworkedWidgetStats label="Poll">
           {results.totalVotes} vote{results.totalVotes !== 1 ? 's' : ''}
         </NetworkedWidgetStats>
 
-        {/* Poll content */}
         <div className="flex-1 flex flex-col relative p-4 pt-8 overflow-y-auto">
-          {/* Overlays */}
           <NetworkedWidgetOverlays
             isActive={isWidgetActive}
             isConnected={session.isConnected}

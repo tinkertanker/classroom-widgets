@@ -89,7 +89,6 @@ const SubmissionRow = React.memo(function SubmissionRow({ submission, isReady, o
 });
 
 function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
-  // State
   const [submissions, setSubmissions] = useState<Submission[]>(
     savedState?.submissions || []
   );
@@ -98,7 +97,6 @@ function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
   );
   const { value: copyStatus, setTemporaryValue: showCopyStatus } = useTemporaryState<CopyStatus>('idle', 2000);
 
-  // Networked widget hook
   const {
     hasRoom,
     isStarting,
@@ -112,7 +110,6 @@ function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
     roomType: 'linkShare'
   });
 
-  // Active state management
   const { isActive: isWidgetActive, toggleActive } = useNetworkedWidgetState({
     widgetId,
     roomType: 'linkShare',
@@ -140,13 +137,11 @@ function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
     }
   }), [widgetId]);
 
-  // Use socket events hook for automatic event management
   const { emit } = useSocketEvents({
     events: socketEvents,
     isActive: hasRoom
   });
 
-  // Actions
   const handleDeleteSubmission = useCallback((submissionId: string) => {
     if (!widgetId || !hasRoom) return;
     emit('session:linkShare:delete', {
@@ -208,7 +203,6 @@ function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
     ? 'Could not copy to clipboard'
     : '';
 
-  // Save state
   useEffect(() => {
     onStateChange?.({
       submissions,
@@ -248,7 +242,6 @@ function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
     }
   }, [hasRoom, widgetId, acceptMode, emit, session.sessionCode]);
 
-  // Empty state - show when no room exists
   if (!hasRoom) {
     return (
       <NetworkedWidgetEmpty
@@ -274,11 +267,9 @@ function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
     );
   }
 
-  // Active state
   return (
     <div className={widgetWrapper}>
       <div className={`${widgetContainer} relative`}>
-        {/* Statistics */}
         <NetworkedWidgetStats label="Drop Box">
           {submissions.length} submission{submissions.length !== 1 ? 's' : ''}
         </NetworkedWidgetStats>
@@ -292,7 +283,6 @@ function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
           pausedMessage="Drop Box is paused"
         />
 
-        {/* Submissions list */}
         <div className="flex-1 overflow-y-auto space-y-2 p-4 pt-8">
           {submissions.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-warm-gray-400 dark:text-warm-gray-600">
@@ -314,7 +304,6 @@ function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
         </div>
       </div>
 
-      {/* Control bar */}
       <NetworkedWidgetControlBar
         isActive={isWidgetActive}
         isReady={session.isReady}
@@ -325,7 +314,6 @@ function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
         showClear={submissions.length > 0}
         activeLabel="Pause submissions"
         inactiveLabel="Resume submissions"
-        showSettings={false}
         clearVariant="clear"
         requireClearConfirmation={true}
         clearConfirmationMessage="Are you sure you want to clear all submissions?"

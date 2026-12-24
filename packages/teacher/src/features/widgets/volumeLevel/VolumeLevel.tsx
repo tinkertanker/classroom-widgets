@@ -35,10 +35,8 @@ const AudioVolumeMonitor: React.FC<AudioVolumeMonitorProps> = ({ savedState, onS
     });
     const { threshold, isEnabled } = state;
 
-    // Sound management
     const { playSound } = useAlertSound({ soundFile: ramBellSoundFile, volume: 0.3 });
 
-    // Cooldown timer
     const { cooldownTime, isInCooldown, startCooldown } = useCooldownTimer({
         duration: 5,
         onCooldownStart: () => {
@@ -46,7 +44,6 @@ const AudioVolumeMonitor: React.FC<AudioVolumeMonitorProps> = ({ savedState, onS
         }
     });
 
-    // Volume analyzer with threshold detection
     const {
         normalizedVolume,
         startMonitoring
@@ -54,8 +51,6 @@ const AudioVolumeMonitor: React.FC<AudioVolumeMonitorProps> = ({ savedState, onS
         isEnabled,
         isInCooldown,
         threshold,
-        smoothingSamples: 10,
-        updateInterval: 100,
         onThresholdExceeded: () => {
             if (!isInCooldown) {
                 startCooldown();
@@ -63,18 +58,14 @@ const AudioVolumeMonitor: React.FC<AudioVolumeMonitorProps> = ({ savedState, onS
         }
     });
 
-    // Audio stream management
     useAudioStream({
         isEnabled,
         onStreamReady: useCallback((_stream: MediaStream, _audioContext: AudioContext, analyser: AnalyserNode) => {
-            // Start monitoring when stream is ready
             const cleanup = startMonitoring(analyser);
-            // Store cleanup function for later
             return cleanup;
         }, [startMonitoring])
     });
 
-    // Audio visualization
     const { bars, strokeColor, centerY, barSpacing, rgb } = useAudioVisualization({
         isEnabled,
         normalizedVolume,
@@ -89,7 +80,6 @@ const AudioVolumeMonitor: React.FC<AudioVolumeMonitorProps> = ({ savedState, onS
                 {/* Oscilloscope-style waveform visualization */}
                 <div className={`relative w-64 h-24 ${!isEnabled ? 'opacity-50' : ''} transition-opacity duration-300`}>
                     <svg viewBox="0 0 300 100" className="w-full h-full">
-                        {/* Background center line */}
                         <line
                             x1="0"
                             y1={centerY}
@@ -101,7 +91,6 @@ const AudioVolumeMonitor: React.FC<AudioVolumeMonitorProps> = ({ savedState, onS
                             opacity="0.5"
                         />
                         
-                        {/* Oscilloscope bars */}
                         {bars.map((bar, index) => (
                             <rect
                                 key={index}
@@ -118,14 +107,12 @@ const AudioVolumeMonitor: React.FC<AudioVolumeMonitorProps> = ({ savedState, onS
                             />
                         ))}
                     </svg>
-                    {/* Volume percentage display - overlapping */}
                     {isEnabled && (
                         <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 text-sm text-warm-gray-400 dark:text-warm-gray-500">
                             {Math.round(normalizedVolume * 100)}%
                         </div>
                     )}
                 </div>
-                {/* Volume threshold control */}
                 <div className="mt-3 w-64 flex items-center gap-2">
                     <span className="text-sm text-warm-gray-700 dark:text-warm-gray-300" title="Sound level threshold">
                         Threshold:
@@ -143,7 +130,6 @@ const AudioVolumeMonitor: React.FC<AudioVolumeMonitorProps> = ({ savedState, onS
                     />
                 </div>
                 <div className="flex flex-row mt-4 items-center justify-between w-64">
-                    {/* Bell icon - left aligned */}
                     <div className={`flex items-center space-x-2 ${
                         isInCooldown ? 'opacity-40' : 'opacity-100'
                     } transition-opacity duration-300`}>
@@ -155,7 +141,6 @@ const AudioVolumeMonitor: React.FC<AudioVolumeMonitorProps> = ({ savedState, onS
                         )}
                     </div>
                     
-                    {/* Microphone and toggle - right aligned */}
                     <div className="flex items-center space-x-3">
                         <FaMicrophone className={`w-5 h-5 ${
                             isEnabled ? 'text-warm-gray-600 dark:text-warm-gray-400' : 'text-warm-gray-400 dark:text-warm-gray-600'

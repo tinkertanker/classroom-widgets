@@ -3,17 +3,12 @@ import { useAudioVolumeStore } from '../../../../store/audioVolumeStore';
 
 interface UseRandomiserAudioOptions {
   soundFile: string;
-  volume?: number;
 }
 
-/**
- * Hook to manage randomiser celebration sound playback
- */
-export function useRandomiserAudio({ soundFile, volume = 1 }: UseRandomiserAudioOptions) {
+export function useRandomiserAudio({ soundFile }: UseRandomiserAudioOptions) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const masterVolume = useAudioVolumeStore((state) => state.volume);
 
-  // Initialize audio element
   useEffect(() => {
     const audio = new Audio(soundFile);
     audioRef.current = audio;
@@ -28,11 +23,10 @@ export function useRandomiserAudio({ soundFile, volume = 1 }: UseRandomiserAudio
 
   useEffect(() => {
     if (audioRef.current) {
-      audioRef.current.volume = volume * masterVolume;
+      audioRef.current.volume = masterVolume;
     }
-  }, [masterVolume, volume]);
+  }, [masterVolume]);
 
-  // Play celebration sound
   const playCelebration = useCallback(() => {
     if (audioRef.current) {
       audioRef.current.pause();
@@ -43,7 +37,6 @@ export function useRandomiserAudio({ soundFile, volume = 1 }: UseRandomiserAudio
     }
   }, []);
 
-  // Stop sound
   const stopSound = useCallback(() => {
     if (audioRef.current) {
       audioRef.current.pause();

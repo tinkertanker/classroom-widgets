@@ -5,7 +5,6 @@ import { storeImage, loadImage, deleteImage } from '../../../services/imageStora
 
 const STORAGE_LOAD_ERROR = 'Unable to load image. Please try again.';
 const STORAGE_SAVE_ERROR = 'Unable to save image. Please try again.';
-const STORAGE_DELETE_ERROR = 'Unable to remove image. Please try again.';
 
 interface ImageDisplayState {
   imageKey: string | null;
@@ -32,7 +31,6 @@ const ImageDisplay: React.FC<ImageDisplayProps> = ({ widgetId, savedState, onSta
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
   // Mirrors the persisted key synchronously, so an async store that finishes
   // before the re-render still sees the key it just wrote, and so the reload
   // effect below can tell our own update apart from an external one.
@@ -79,7 +77,7 @@ const ImageDisplay: React.FC<ImageDisplayProps> = ({ widgetId, savedState, onSta
         .then(url => applyLoadedImage(changeId, url))
         .catch(() => applyImageLoadError(changeId));
     } else if (savedState?.imageUrl) {
-      // Migrate legacy base64 imageUrl to IndexedDB
+      // A data URL in imageUrl comes from App's paste handler or from state saved before images moved to IndexedDB
       const newKey = widgetId ? `image-${widgetId}` : `image-${Date.now()}`;
       const legacyImageUrl = savedState.imageUrl;
       void storeImage(newKey, legacyImageUrl)
@@ -124,44 +122,31 @@ const ImageDisplay: React.FC<ImageDisplayProps> = ({ widgetId, savedState, onSta
       .catch(() => applyImageLoadError(changeId));
   }, [persistedImageKey]);
 
-  // Update image and notify parent
-  const updateImage = async (dataUrl: string | null, changeId = beginImageChange()) => {
+  const updateImage = async (dataUrl: string, changeId = beginImageChange()) => {
     try {
-      if (dataUrl) {
-        const key = widgetId ? `image-${widgetId}-${changeId}` : `image-${Date.now()}-${changeId}`;
-        const previousKey = imageKeyRef.current;
-        await storeImage(key, dataUrl);
-        if (!isCurrentImageChange(changeId)) {
-          void deleteImage(key).catch(() => undefined);
-          return;
-        }
-        imageKeyRef.current = key;
-        setError(null);
-        setImageUrl(dataUrl);
-        setPersistedState({ imageKey: key });
-        if (previousKey && previousKey !== key) {
-          void deleteImage(previousKey).catch(() => undefined);
-        }
-      } else {
-        if (imageKeyRef.current) {
-          await deleteImage(imageKeyRef.current);
-          if (!isCurrentImageChange(changeId)) return;
-          imageKeyRef.current = null;
-        }
-        setError(null);
-        setImageUrl(null);
-        setPersistedState({ imageKey: null });
+      const key = widgetId ? `image-${widgetId}-${changeId}` : `image-${Date.now()}-${changeId}`;
+      const previousKey = imageKeyRef.current;
+      await storeImage(key, dataUrl);
+      if (!isCurrentImageChange(changeId)) {
+        void deleteImage(key).catch(() => undefined);
+        return;
+      }
+      imageKeyRef.current = key;
+      setError(null);
+      setImageUrl(dataUrl);
+      setPersistedState({ imageKey: key });
+      if (previousKey && previousKey !== key) {
+        void deleteImage(previousKey).catch(() => undefined);
       }
     } catch {
       if (isCurrentImageChange(changeId)) {
-        setError(dataUrl ? STORAGE_SAVE_ERROR : STORAGE_DELETE_ERROR);
+        setError(STORAGE_SAVE_ERROR);
       }
     }
   };
 
   const MAX_IMAGE_SIZE = 3 * 1024 * 1024; // 3MB
 
-  // Handle file selection
   const handleFileSelect = (file: File) => {
     if (!file.type.startsWith('image/')) return;
     const changeId = beginImageChange();
@@ -194,7 +179,6 @@ const ImageDisplay: React.FC<ImageDisplayProps> = ({ widgetId, savedState, onSta
     return Math.sqrt(dx * dx + dy * dy) > 5;
   };
 
-  // Handle click to open file dialog
   const handleClick = (e: React.MouseEvent) => {
     if (wasDrag(e)) return;
     if (!imageUrl) {
@@ -202,7 +186,6 @@ const ImageDisplay: React.FC<ImageDisplayProps> = ({ widgetId, savedState, onSta
     }
   };
 
-  // Handle file input change
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -210,7 +193,6 @@ const ImageDisplay: React.FC<ImageDisplayProps> = ({ widgetId, savedState, onSta
     }
   };
 
-  // Handle drag events
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -237,7 +219,6 @@ const ImageDisplay: React.FC<ImageDisplayProps> = ({ widgetId, savedState, onSta
   // Handle paste events (only when this widget is active/focused)
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
-      // Only handle paste if this widget is active/focused
       if (!isActive) {
         return;
       }
@@ -262,7 +243,6 @@ const ImageDisplay: React.FC<ImageDisplayProps> = ({ widgetId, savedState, onSta
     return () => document.removeEventListener('paste', handlePaste);
   }, [isActive]);
 
-  // Handle double-click to change image
   const handleDoubleClick = (e: React.MouseEvent) => {
     if (wasDrag(e)) return;
     if (imageUrl) {
@@ -272,7 +252,6 @@ const ImageDisplay: React.FC<ImageDisplayProps> = ({ widgetId, savedState, onSta
 
   return (
     <div
-      ref={containerRef}
       className={`${widgetContainer} items-center justify-center relative overflow-hidden cursor-pointer transition-all duration-200 ${
         isDragging
           ? 'bg-sage-100 dark:bg-sage-900/30'

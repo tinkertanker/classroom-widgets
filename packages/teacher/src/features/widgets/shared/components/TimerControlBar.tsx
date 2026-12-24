@@ -18,8 +18,6 @@ interface TimerControlBarProps {
   onPause: () => void;
   onResume: () => void;
   onRestart: () => void;
-  disabled?: boolean;
-  className?: string;
   onSoundModeToggle?: () => void;
   soundModeIcon?: React.ReactNode;
   soundModeTitle?: string;
@@ -42,8 +40,6 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
   onPause,
   onResume,
   onRestart,
-  disabled = false,
-  className,
   onSoundModeToggle,
   soundModeIcon,
   soundModeTitle,
@@ -57,13 +53,12 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
   onTargetTimeToggle
 }) => {
   return (
-    <WidgetControlBar className={className}>
+    <WidgetControlBar>
       {timerFinished ? (
         <button
           type="button"
           className={cn(buttons.primary, "px-3 py-1.5 text-sm")}
           onClick={onRestart}
-          disabled={disabled}
         >
           {'\u21BB'} Restart
         </button>
@@ -72,7 +67,6 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
           type="button"
           className={cn(buttons.primary, "px-3 py-1.5 text-sm")}
           onClick={onStart}
-          disabled={disabled}
         >
           {'\u25B6'} Start
         </button>
@@ -83,7 +77,6 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
               type="button"
               className={cn(buttons.primary, "px-3 py-1.5 text-sm")}
               onClick={onPause}
-              disabled={disabled}
             >
               {'\u23F8'} Pause
             </button>
@@ -93,7 +86,6 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
               type="button"
               className={cn(buttons.primary, "px-3 py-1.5 text-sm")}
               onClick={onResume}
-              disabled={disabled}
             >
               {'\u25B6'} Resume
             </button>
@@ -102,7 +94,6 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
             type="button"
             className={cn(buttons.primary, "px-3 py-1.5 text-sm")}
             onClick={onRestart}
-            disabled={disabled}
           >
             {'\u21BB'} Restart
           </button>
@@ -114,7 +105,6 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
           <button
             type="button"
             onClick={onTargetTimeToggle}
-            disabled={disabled}
             className={cn(
               buttons.primary,
               "inline-flex items-center justify-center px-3.5 py-[9px] text-sm leading-none",
@@ -134,7 +124,6 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
           <button
             type="button"
             onClick={onQuickAddToggle}
-            disabled={disabled}
             className={cn(
               buttons.primary,
               "px-3 py-1.5 text-sm",
@@ -153,7 +142,6 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
           <button
             type="button"
             onClick={onSoundModeToggle}
-            disabled={disabled}
             className="p-2 text-warm-gray-500 hover:text-warm-gray-700 dark:text-warm-gray-400 dark:hover:text-warm-gray-200 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-700 rounded transition-colors"
             title={soundModeTitle || 'Toggle sound mode'}
           >
@@ -165,7 +153,6 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
           <button
             type="button"
             onClick={onMuteToggle}
-            disabled={disabled}
             className={cn(
               'p-2 rounded transition-colors',
               muted
@@ -183,5 +170,3 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
     </WidgetControlBar>
   );
 };
-
-export default TimerControlBar;

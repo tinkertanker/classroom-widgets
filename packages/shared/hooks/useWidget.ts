@@ -1,7 +1,4 @@
-// Widget-specific hooks for easy state management
-
 import { useCallback } from 'react';
-import { useShallow } from 'zustand/shallow';
 import { useWorkspaceStore } from '@/store/workspaceStore';
 import { useWorkspaceUiStore } from '@/store/workspaceUiStore';
 import { Position, Size, WidgetType } from '../types';
@@ -9,7 +6,6 @@ import { findAvailablePosition } from '../utils/widgetHelpers';
 import { widgetRegistry } from '@/services/WidgetRegistry';
 import { isDesktopDashboardMode } from '../utils/dashboardMode';
 
-// Hook for individual widget instances
 export function useWidget(widgetId: string) {
   const widget = useWorkspaceStore(
     useCallback((state) => state.widgets.find(w => w.id === widgetId), [widgetId])
@@ -41,7 +37,6 @@ export function useWidget(widgetId: string) {
   };
 }
 
-// Hook for widget drag state
 export function useWidgetDrag(widgetId: string) {
   // Subscribe only to whether THIS widget is being dragged
   // This prevents all widgets from re-rendering when any widget starts/stops dragging
@@ -59,12 +54,10 @@ export function useWidgetDrag(widgetId: string) {
   };
 }
 
-// Hook for creating a new widget
 export function useCreateWidget() {
   const addWidget = useWorkspaceStore((state) => state.addWidget);
 
   const createWidget = useCallback((type: WidgetType, position?: Position) => {
-    // If position is provided, use it
     if (position) {
       return addWidget(type, position);
     }
@@ -73,11 +66,9 @@ export function useCreateWidget() {
     // the toolbar would otherwise re-render on every widget move/focus change
     const { widgets, scale } = useWorkspaceStore.getState();
     
-    // Get widget default size from registry
     const widgetConfig = widgetRegistry.get(type);
     const widgetSize = widgetConfig?.defaultSize || { width: 350, height: 350 };
     
-    // Calculate position based on viewport
     const boardContainer = (document.querySelector('.board-scroll-container') || document.querySelector('.column-board-container')) as HTMLElement;
     if (boardContainer) {
       const scrollLeft = boardContainer.scrollLeft;
@@ -96,7 +87,6 @@ export function useCreateWidget() {
         });
       }
       
-      // Create viewport info for findAvailablePosition
       const viewport = {
         x: scrollLeft / scale,
         y: scrollTop / scale,
@@ -104,7 +94,6 @@ export function useCreateWidget() {
         height: viewportHeight / scale
       };
       
-      // Create widget positions map with size info
       const widgetPositions = new Map();
       widgets.forEach(widget => {
         const widgetConfig = widgetRegistry.get(widget.type);
@@ -122,30 +111,19 @@ export function useCreateWidget() {
         widgetSize.width,
         widgetSize.height,
         widgetPositions,
-        scale,
         viewport
       );
       
       return addWidget(type, availablePosition);
     }
     
-    // Fallback to default position
     return addWidget(type);
   }, [addWidget]);
 
   return createWidget;
 }
 
-// Hook for workspace-wide widget operations
 export function useWidgets() {
-  const widgets = useWorkspaceStore(useShallow((state) => state.widgets));
-  const removeWidget = useWorkspaceStore((state) => state.removeWidget);
   const resetWorkspace = useWorkspaceStore((state) => state.resetWorkspace);
-  
-  return {
-    widgets,
-    removeWidget,
-    removeAll: resetWorkspace,
-    count: widgets.length
-  };
+  return { removeAll: resetWorkspace };
 }

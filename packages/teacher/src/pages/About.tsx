@@ -81,9 +81,7 @@ const About: React.FC = () => {
         <meta property="og:description" content="Learn about Classroom Widgets — free, no-login tools for teachers. Timers, live polls, Q&A, randomisers, real-time feedback and more. Built by Tinkercademy." />
         <link rel="canonical" href="https://widgets.tk.sg/about" />
       </Helmet>
-      {/* Floating Widgets */}
       <FloatingWidgets />
-      {/* Navigation */}
       <nav className="bg-white/80 dark:bg-warm-gray-800/80 backdrop-blur-md shadow-sm sticky top-0 z-50 border-b border-warm-gray-200 dark:border-warm-gray-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center gap-2 min-[360px]:gap-3 h-16">

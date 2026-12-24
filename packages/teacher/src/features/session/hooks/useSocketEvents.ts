@@ -4,18 +4,13 @@ import type {
   ServerEventName,
   ServerEventData,
   ClientEventName,
-  ClientEventData,
-  ClientToServerEvents
+  ClientEventData
 } from '@shared/types/socket.types';
 
 /** A handler per server event, each receiving that event's payload type. */
 export type SocketEventHandlers = {
   [K in ServerEventName]?: (data: ServerEventData<K>) => void;
 };
-
-/** The payload a client event's acknowledgement callback receives. */
-type AckResponse<T extends ClientEventName> =
-  Parameters<ClientToServerEvents[T]> extends [unknown, (response: infer R) => void] ? R : never;
 
 interface UseSocketEventsProps {
   events: SocketEventHandlers;
@@ -24,7 +19,6 @@ interface UseSocketEventsProps {
 
 interface UseSocketEventsReturn {
   emit: <T extends ClientEventName>(event: T, data: ClientEventData<T>) => void;
-  emitWithAck: <T extends ClientEventName>(event: T, data: ClientEventData<T>) => Promise<AckResponse<T>>;
 }
 
 // Object.keys widens to string[]; the keys of a handler map are event names.
@@ -101,29 +95,6 @@ export function useSocketEvents({
 
     socket.emit(event, data);
   }, [socket, sessionCode, canEditSession]);
-
-  // Emit with acknowledgment and type safety
-  const emitWithAck = useCallback(async <T extends ClientEventName>(event: T, data: ClientEventData<T>): Promise<AckResponse<T>> => {
-    if (!socket?.connected || !sessionCode || !canEditSession()) {
-      console.warn(`[SocketEvents] Cannot emit ${event} - session not ready`);
-      throw new Error('Session not ready');
-    }
-
-    return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        reject(new Error(`Timeout waiting for ${event} acknowledgment`));
-      }, 10000);
-
-      socket.emit(event, data, (response: AckResponse<T> & { error?: string }) => {
-        clearTimeout(timeout);
-        if (response.error) {
-          reject(new Error(response.error));
-        } else {
-          resolve(response);
-        }
-      });
-    });
-  }, [socket, sessionCode, canEditSession]);
   
-  return { emit, emitWithAck };
+  return { emit };
 }

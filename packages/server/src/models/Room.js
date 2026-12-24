@@ -15,16 +15,10 @@ class Room {
     this.isActive = false;
   }
 
-  /**
-   * Update the last activity timestamp
-   */
   updateActivity() {
     this.lastActivity = Date.now();
   }
 
-  /**
-   * Add a participant to the room
-   */
   addParticipant(socketId, participantData) {
     this.participants.set(socketId, {
       id: socketId,
@@ -34,9 +28,6 @@ class Room {
     this.updateActivity();
   }
 
-  /**
-   * Remove a participant from the room
-   */
   removeParticipant(socketId) {
     const removed = this.participants.delete(socketId);
     if (removed) {
@@ -45,16 +36,10 @@ class Room {
     return removed;
   }
 
-  /**
-   * Get the count of participants
-   */
   getParticipantCount() {
     return this.participants.size;
   }
 
-  /**
-   * Check if the room is inactive
-   */
   isInactive(inactivityTimeout = 2 * 60 * 60 * 1000) {
     return Date.now() - this.lastActivity > inactivityTimeout;
   }
@@ -105,9 +90,6 @@ class Room {
     return true;
   }
 
-  /**
-   * Convert room to JSON representation
-   */
   toJSON() {
     return {
       code: this.code,

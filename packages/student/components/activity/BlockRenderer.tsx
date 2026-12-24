@@ -20,10 +20,6 @@ const KNOWN_BLOCK_TYPES: ReadonlyArray<SpecificUIBlock['type']> = [
 const isSpecificBlock = (block: UIBlock): block is SpecificUIBlock =>
   KNOWN_BLOCK_TYPES.includes(block.type);
 
-/**
- * Renders a UI block based on its type
- * This is the core component that maps recipe blocks to React components
- */
 export function BlockRenderer({ block }: BlockRendererProps) {
   if (!isSpecificBlock(block)) {
     console.warn(`Unknown block type: ${block.type}`);

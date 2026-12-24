@@ -8,25 +8,20 @@ const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
 
-// Import configurations
 const serverConfig = require('./config/server.config');
 
-// Import middleware
 const { socketAuth } = require('./middleware/socketAuth');
 const { stopRateLimiterCleanup } = require('./middleware/rateLimit');
 const { AuthorizationError, expressErrorHandler, setupGlobalErrorHandlers } = require('./middleware/errorHandler');
 const { logger } = require('./utils/logger');
 
-// Import services
 const SessionManager = require('./services/SessionManager');
 const { usageLog } = require('./services/usageLog');
 const { createAdminAuth } = require('./services/adminAuth');
 const { getLiveStats, LiveHistory } = require('./services/liveStats');
 
-// Import socket manager
 const { setupSocketHandlers } = require('./sockets/socketManager');
 
-// Import routes
 const apiRoutes = require('./routes/api');
 const staticRoutes = require('./routes/static');
 const { createAdminRouter } = require('./routes/admin');
@@ -48,9 +43,6 @@ const isLocalDevelopmentOrigin = (origin) => {
   }
 };
 
-/**
- * Initialize and configure the server
- */
 class AppServer {
   constructor() {
     this.app = express();
@@ -60,7 +52,6 @@ class AppServer {
     this.liveHistory = new LiveHistory();
     this.liveSampleHandle = null;
     
-    // Setup global error handlers
     setupGlobalErrorHandlers();
   }
 
@@ -91,9 +82,6 @@ class AppServer {
     callback(new AuthorizationError('Not allowed by CORS'));
   }
 
-  /**
-   * Configure Express middleware
-   */
   configureMiddleware() {
     // Security headers. CSP off here because static student bundle inlines styles
     // and the CSP would need a per-deployment policy; revisit when ready.
@@ -121,7 +109,6 @@ class AppServer {
       this.app.use(staticRoutes);
     }
 
-    // CORS configuration
     this.app.use(cors({
       origin: AppServer.corsOriginDelegate,
       credentials: serverConfig.CORS.CREDENTIALS,
@@ -159,9 +146,6 @@ class AppServer {
     return getLiveStats(this.io, this.sessionManager, { history: this.liveHistory, usageLog });
   }
 
-  /**
-   * Configure Socket.IO
-   */
   configureSocketIO() {
     this.io = new Server(this.server, {
       cors: {
@@ -174,21 +158,14 @@ class AppServer {
       maxHttpBufferSize: serverConfig.SOCKET_IO.MAX_HTTP_BUFFER_SIZE
     });
 
-    // Socket.IO middleware
     this.io.use(socketAuth(this.sessionManager));
 
-    // Setup socket handlers
     setupSocketHandlers(this.io, this.sessionManager);
   }
 
-  /**
-   * Configure routes
-   */
   configureRoutes() {
-    // API routes
     this.app.use('/api', apiRoutes(this.sessionManager));
 
-    // Health check endpoint
     this.app.get('/health', (req, res) => {
       const stats = this.sessionManager.getStats();
       res.json({
@@ -199,9 +176,6 @@ class AppServer {
       });
     });
 
-    // Static file serving moved to configureMiddleware() to avoid CORS issues
-
-    // 404 handler
     this.app.use((req, res) => {
       res.status(404).json({
         success: false,
@@ -213,12 +187,8 @@ class AppServer {
     this.app.use(expressErrorHandler);
   }
 
-  /**
-   * Start the server
-   */
   async start() {
     try {
-      // Configure everything
       this.configureMiddleware();
       this.configureSocketIO();
       this.configureRoutes();
@@ -227,7 +197,6 @@ class AppServer {
       this.liveSampleHandle = setInterval(() => this.getLiveStats(), 60_000);
       this.liveSampleHandle.unref();
 
-      // Start listening
       const port = serverConfig.PORT;
       this.server.listen(port, () => {
         console.log(JSON.stringify({
@@ -235,27 +204,9 @@ class AppServer {
           node: process.version,
           brotli: process.versions.brotli
         }));
-        console.log(`
-╔═══════════════════════════════════════════════════════════╗
-║                                                           ║
-║   🚀 Classroom Widgets Server Started Successfully! 🚀    ║
-║                                                           ║
-╠═══════════════════════════════════════════════════════════╣
-║                                                           ║
-║   Environment: ${serverConfig.IS_PRODUCTION ? 'Production' : 'Development'}                              ║
-║   Port: ${port}                                          ║
-║   CORS: ${serverConfig.CORS.ALLOWED_ORIGINS.join(', ')}                     ║
-║                                                           ║
-║   API Endpoints:                                          ║
-║   - Health Check: http://localhost:${port}/health         ║
-║   - API Base: http://localhost:${port}/api                ║
-║   - Socket.IO: ws://localhost:${port}                     ║
-║                                                           ║
-╚═══════════════════════════════════════════════════════════╝
-        `);
+        console.log(`Server started: environment=${serverConfig.IS_PRODUCTION ? 'production' : 'development'} port=${port} cors=${serverConfig.CORS.ALLOWED_ORIGINS.join(',')}`);
       });
 
-      // Graceful shutdown handling
       this.setupGracefulShutdown();
 
     } catch (error) {
@@ -264,9 +215,6 @@ class AppServer {
     }
   }
 
-  /**
-   * Setup graceful shutdown
-   */
   setupGracefulShutdown() {
     const shutdown = async (signal) => {
       console.log(`\n${signal} received. Starting graceful shutdown...`);
@@ -286,7 +234,6 @@ class AppServer {
           console.log('HTTP server closed');
         });
 
-        // Close all socket connections
         if (this.io) {
           this.io.close(() => {
             console.log('Socket.IO server closed');
@@ -304,13 +251,11 @@ class AppServer {
       }
     };
 
-    // Listen for termination signals
     process.on('SIGTERM', () => shutdown('SIGTERM'));
     process.on('SIGINT', () => shutdown('SIGINT'));
   }
 }
 
-// Create and start the server
 if (require.main === module) {
   const server = new AppServer();
   server.start().catch(error => {

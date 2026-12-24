@@ -15,12 +15,10 @@ const SESSION_DEBUG = process.env.SESSION_DEBUG === 'true';
  * Get the server origin from socket handshake or use default
  */
 function getServerOrigin(socket) {
-  // Try to get origin from handshake headers
   const origin = socket.handshake.headers.origin;
   if (origin) {
     return origin;
   }
-  // Fallback to constructing from host header
   const host = socket.handshake.headers.host;
   if (host) {
     const protocol = socket.handshake.secure ? 'https' : 'http';
@@ -29,9 +27,6 @@ function getServerOrigin(socket) {
   return null;
 }
 
-/**
- * Handle session-related socket events
- */
 module.exports = function sessionHandler(io, socket, sessionManager, getCurrentSessionCode) {
 
   // Host creates or gets existing session
@@ -61,7 +56,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         return;
       }
       
-      // Check if host already has a session
       let existingSession = sessionManager.findSessionByHost(socket.id);
 
       // If no session found by socket.id but existingCode provided, check that
@@ -69,7 +63,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         const candidate = sessionManager.getSession(existingCode);
         if (candidate && candidate.reclaimHost(hostToken)) {
           existingSession = candidate;
-          // Update the hostSocketId to the new socket.id
           existingSession.hostSocketId = socket.id;
 
           // Clear host disconnected state and cancel timeout
@@ -99,12 +92,10 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         return;
       }
 
-      // Get the student app URL for this server
       const serverOrigin = getServerOrigin(socket);
       const studentAppUrl = serverConfig.getStudentAppUrl(serverOrigin);
 
       if (existingSession) {
-        // Rejoin session room
         socket.join(`session:${existingSession.code}`);
 
         // Rejoin all active widget rooms for the host
@@ -121,7 +112,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
           hostToken: existingSession.hostToken
         });
       } else {
-        // Create new session
         const session = sessionManager.createSession();
         session.hostSocketId = socket.id;
         usageLog.record({ e: 'session_start' });
@@ -215,7 +205,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         return;
       }
       
-      // Check session-level participant limit
       if (session.getParticipantCount() >= LIMITS.MAX_PARTICIPANTS_PER_SESSION) {
         socket.emit('session:joined', {
           success: false,
@@ -234,18 +223,9 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
       socket.data.sessionCode = code;
       usageLog.record({ e: 'student_join' });
       
-      // Join session room
       socket.join(`session:${code}`);
       
-      // Get active rooms data
       const activeRoomsData = session.getActiveRoomsForStudents();
-      if (SESSION_DEBUG) {
-        logger.info('[sessionHandler] Active rooms for session:', code, activeRoomsData.map(r => ({
-          type: r.roomType,
-          widgetId: r.widgetId,
-          hasPollData: r.roomType === 'poll' ? !!r.room?.pollData?.question : 'N/A'
-        })));
-      }
 
       // A student joining refreshes every room in the session (they join them
       // all), so an idle room is not expired right after someone joins it.
@@ -253,25 +233,17 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
       // disconnected teacher's session still closes after the reconnect grace.
       session.getActiveRoomEntries().forEach(({ room }) => room.updateActivity());
 
-      // Join all active widget rooms
       activeRoomsData.forEach(roomData => {
         const roomId = roomData.widgetId ? `${roomData.roomType}:${roomData.widgetId}` : roomData.roomType;
         socket.join(`${code}:${roomId}`);
-        if (SESSION_DEBUG) {
-          logger.info('[sessionHandler] Student joined room:', `${code}:${roomId}`);
-        }
       });
 
-      if (SESSION_DEBUG) {
-        logger.info('[sessionHandler] Sending session:joined response with', activeRoomsData.length, 'active rooms');
-      }
       socket.emit('session:joined', {
         success: true,
         activeRooms: activeRoomsData,
         participantId: socket.id
       });
       
-      // Notify host of participant count
       if (session.hostSocketId) {
         io.to(session.hostSocketId).emit(EVENTS.SESSION.PARTICIPANT_UPDATE, {
           count: session.getParticipantCount()
@@ -294,9 +266,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         logger.info('[SessionHandler] CREATE_ROOM received:', { sessionCode, roomType, widgetId, socketId: socket.id });
       }
       const actualSessionCode = sessionCode || getCurrentSessionCode();
-      if (SESSION_DEBUG) {
-        logger.info('[SessionHandler] Looking up session:', actualSessionCode);
-      }
       const session = sessionManager.getSession(actualSessionCode);
 
       if (!session || !session.isHost(socket.id)) {
@@ -317,7 +286,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
       const existingRoom = session.getRoom(roomType, widgetId);
       if (existingRoom) {
         existingRoom.updateActivity();
-        // Rejoin the room
         const roomId = widgetId ? `${roomType}:${widgetId}` : roomType;
         socket.join(`${session.code}:${roomId}`);
         callback({ 
@@ -328,20 +296,12 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         return;
       }
 
-      // Check room limit
       if (session.activeRooms.size >= LIMITS.MAX_ROOMS_PER_SESSION) {
         callback({ success: false, error: 'Maximum rooms limit reached' });
         return;
       }
 
-      // Create new room
-      if (SESSION_DEBUG) {
-        logger.info('[SessionHandler] Creating new room:', { roomType, widgetId });
-      }
       const room = session.createRoom(roomType, widgetId);
-      if (SESSION_DEBUG) {
-        logger.info('[SessionHandler] Room created successfully:', { roomType: room.getType(), widgetId: room.widgetId });
-      }
       const roomId = widgetId ? `${roomType}:${widgetId}` : roomType;
       socket.join(`${session.code}:${roomId}`);
       
@@ -360,13 +320,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
       
       // Notify all session participants about new room
       const sessionRoomName = `session:${session.code}`;
-      const socketsInRoom = io.sockets.adapter.rooms.get(sessionRoomName);
-      if (SESSION_DEBUG) {
-        logger.info('[SessionHandler] Emitting session:roomCreated to:', sessionRoomName);
-        logger.info('[SessionHandler] Sockets in session room:', socketsInRoom ? Array.from(socketsInRoom) : 'none');
-        logger.info('[SessionHandler] Current socket ID:', socket.id);
-        logger.info('[SessionHandler] Is current socket in session room?', socketsInRoom?.has(socket.id));
-      }
 
       // Students get the student view of the room (no question askers, link
       // submissions or activity answers); only the host gets the full room.
@@ -377,9 +330,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         roomData: room.toStudentJSON()
       });
       socket.emit('session:roomCreated', { ...roomCreated, roomData: room.toJSON() });
-      if (SESSION_DEBUG) {
-        logger.info('[SessionHandler] Room creation complete, returning success');
-      }
 
       // Send initial state to all participants using the unified event
       io.to(`session:${session.code}`).emit(EVENTS.SESSION.WIDGET_STATE_CHANGED, {
@@ -388,19 +338,12 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         isActive: room.isActive
       });
 
-      // Return room data to the teacher
-      if (SESSION_DEBUG) {
-        logger.info('[SessionHandler] Calling callback with success');
-      }
       if (typeof callback === 'function') {
         callback({
           success: true,
           isExisting: false,
           roomData: room.toJSON()
         });
-        if (SESSION_DEBUG) {
-          logger.info('[SessionHandler] Callback called successfully');
-        }
       } else {
         console.error('[SessionHandler] callback is not a function:', typeof callback);
       }
@@ -423,7 +366,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         return;
       }
       
-      // Notify all participants that session is closing
       io.to(`session:${session.code}`).emit(EVENTS.SESSION.CLOSED);
       
       // Remove all participants from session rooms
@@ -448,7 +390,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         });
       }
       
-      // Delete the session
       sessionManager.deleteSession(session.code);
     } catch (error) {
       console.error('Error closing session:', error);
@@ -471,25 +412,18 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         return;
       }
 
-      if (SESSION_DEBUG) {
-        logger.info('[SessionHandler] Closing room:', { roomType, widgetId });
-      }
       closeRoomAndNotify(io, session, roomType, widgetId);
     } catch (error) {
       console.error('Error closing room:', error);
     }
   });
   
-  // Unified widget state update handler
   socket.on(EVENTS.SESSION.UPDATE_WIDGET_STATE, async (data) => {
     if (SESSION_DEBUG) {
       logger.info('[server] Received session:updateWidgetState:', data);
     }
     try {
       const { sessionCode, roomType, widgetId, isActive } = data;
-      if (SESSION_DEBUG) {
-        logger.info('[server] Getting session for code:', sessionCode);
-      }
       const session = sessionManager.getSession(sessionCode || getCurrentSessionCode());
 
       if (!session) {
@@ -517,9 +451,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         return;
       }
 
-      if (SESSION_DEBUG) {
-        logger.info('[server] Updating room isActive from', room.isActive, 'to', isActive);
-      }
       room.isActive = isActive;
       room.updateActivity();
 
@@ -533,26 +464,12 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         socket.join(sessionRoom);
       }
 
-      if (SESSION_DEBUG) {
-        logger.info('[server] Broadcasting state change to session:', sessionRoom);
-        const roomSockets = io.sockets.adapter.rooms.get(sessionRoom);
-        logger.info('[server] Sockets in session room:', roomSockets ? Array.from(roomSockets) : 'No room exists');
-      }
-
-      // Broadcast unified state change to all participants
       const eventData = {
         roomType,
         widgetId,
         isActive
       };
-      if (SESSION_DEBUG) {
-        logger.info('[server] Emitting WIDGET_STATE_CHANGED with data:', eventData);
-      }
       io.to(sessionRoom).emit(EVENTS.SESSION.WIDGET_STATE_CHANGED, eventData);
-
-      if (SESSION_DEBUG) {
-        logger.info('[server] State change broadcast complete');
-      }
 
       session.updateActivity();
     } catch (error) {
@@ -601,7 +518,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
     try {
       const { sessionCode, activeWidgetIds } = data;
 
-      // Validate input
       const sessionValidation = validators.sessionCode(sessionCode);
       if (!sessionValidation.valid) {
         logger.warn('session:cleanupRooms', sessionValidation.error);
@@ -634,7 +550,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         }
       });
 
-      // Close orphaned rooms
       for (const roomInfo of roomsToClose) {
         logger.info('session:cleanupRooms', 'Closing orphaned room', {
           widgetId: roomInfo.widgetId,

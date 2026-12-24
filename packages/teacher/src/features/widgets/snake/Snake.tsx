@@ -54,21 +54,19 @@ export const generateRandomFood = (occupiedSegments: Position[]): Position | nul
 const Snake: React.FC = () => {
   const [snake, setSnake] = useState<Position[]>([{ x: 10, y: 10 }]);
   const [food, setFood] = useState<Position>({ x: 15, y: 15 });
-  const [direction, setDirection] = useState<Direction>(Direction.RIGHT);
   const [gameOver, setGameOver] = useState(false);
   const [isPaused, setIsPaused] = useState(true);
   const [score, setScore] = useState(0);
   const [speed, setSpeed] = useState(INITIAL_SPEED);
-  const directionRef = useRef(direction);
+  const directionRef = useRef<Direction>(Direction.RIGHT);
   // The direction of the last step actually taken. Two quick turns between
   // ticks (e.g. Up then Left while moving Right) must not reverse the snake.
-  const movedDirectionRef = useRef(direction);
+  const movedDirectionRef = useRef<Direction>(Direction.RIGHT);
   const gameLoopRef = useRef<NodeJS.Timeout | null>(null);
 
   const resetGame = useCallback(() => {
     setSnake([{ x: 10, y: 10 }]);
     setFood({ x: 15, y: 15 });
-    setDirection(Direction.RIGHT);
     directionRef.current = Direction.RIGHT;
     movedDirectionRef.current = Direction.RIGHT;
     setGameOver(false);
@@ -99,7 +97,6 @@ const Snake: React.FC = () => {
           break;
       }
 
-      // Check wall collision
       if (head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE) {
         setGameOver(true);
         setIsPaused(true);
@@ -108,7 +105,6 @@ const Snake: React.FC = () => {
 
       const isEatingFood = head.x === food.x && head.y === food.y;
 
-      // Check self collision
       if (isSnakeSelfCollision(newSnake, head, isEatingFood)) {
         setGameOver(true);
         setIsPaused(true);
@@ -118,7 +114,6 @@ const Snake: React.FC = () => {
       newSnake.unshift(head);
       movedDirectionRef.current = directionRef.current;
 
-      // Check if food eaten
       if (isEatingFood) {
         setScore(prev => prev + 10);
         const newFood = generateRandomFood(newSnake);
@@ -140,7 +135,6 @@ const Snake: React.FC = () => {
     });
   }, [gameOver, isPaused, food, score]);
 
-  // Handle keyboard input
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
       if (gameOver || isTypingTarget(e.target)) return;
@@ -164,7 +158,6 @@ const Snake: React.FC = () => {
       };
 
       if (opposites[movedDirectionRef.current] !== newDirection) {
-        setDirection(newDirection);
         directionRef.current = newDirection;
       }
 
@@ -178,7 +171,6 @@ const Snake: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, [gameOver, isPaused]);
 
-  // Game loop
   useEffect(() => {
     if (gameLoopRef.current) {
       clearInterval(gameLoopRef.current);
@@ -203,7 +195,6 @@ const Snake: React.FC = () => {
 
   return (
     <div className={`${widgetContainer} items-center justify-center p-4 gap-4`}>
-      {/* Header */}
       <div className="w-full flex justify-between items-center">
         <div className={`${text.primary} text-lg font-bold`}>
           Score: {score}
@@ -228,7 +219,6 @@ const Snake: React.FC = () => {
         </div>
       </div>
 
-      {/* Game Board */}
       <div className="relative bg-gray-900 dark:bg-gray-950 rounded-lg p-2">
         <div
           style={{
@@ -268,14 +258,12 @@ const Snake: React.FC = () => {
         </div>
       </div>
 
-      {/* Game Status */}
       {gameOver && (
         <div className="text-xl font-bold text-red-500">
           Game Over!
         </div>
       )}
 
-      {/* Instructions */}
       {isPaused && !gameOver && (
         <div className={`${text.secondary} text-sm text-center`}>
           Use arrow keys to control the snake

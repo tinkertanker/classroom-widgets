@@ -435,7 +435,7 @@ const {
 Manages socket event listeners with automatic cleanup:
 
 ```typescript
-const { emit, emitWithAck } = useUnifiedSocketEvents({
+const { emit } = useUnifiedSocketEvents({
   events: {
     'poll:stateUpdate': (data) => { /* Handle update */ },
     'poll:voteUpdate': (data) => { /* Handle votes */ },

@@ -1,42 +1,25 @@
 import React from 'react';
 
 interface SmallScreenWarningProps {
-  minWidth?: number;
-  currentWidth?: number;
+  minWidth: number;
   scale?: number;
 }
 
 const SmallScreenWarning: React.FC<SmallScreenWarningProps> = ({
-  minWidth = 768,
-  currentWidth,
+  minWidth,
   scale = 1
 }) => {
-  const [internalWidth, setInternalWidth] = React.useState(() => {
-    if (currentWidth !== undefined) {
-      return currentWidth;
-    }
-
-    if (typeof window !== 'undefined') {
-      return window.innerWidth;
-    }
-
-    return minWidth;
-  });
-  const windowWidth = currentWidth ?? internalWidth;
+  const [windowWidth, setWindowWidth] = React.useState(window.innerWidth);
   const effectiveWidth = Math.round(windowWidth / (scale || 1));
 
   React.useEffect(() => {
-    if (currentWidth !== undefined) {
-      return;
-    }
-
     const handleResize = () => {
-      setInternalWidth(window.innerWidth);
+      setWindowWidth(window.innerWidth);
     };
 
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [currentWidth]);
+  }, []);
 
   return (
     <div className="fixed inset-0 bg-warm-gray-900 text-white flex items-center justify-center p-4 z-[9999]">

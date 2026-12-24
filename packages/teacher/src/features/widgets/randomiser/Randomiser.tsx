@@ -11,7 +11,8 @@ import {
   useChoiceManager,
   useSlotMachineAnimation,
   useRandomiserAudio,
-  useResponsiveHeight
+  useResponsiveHeight,
+  SPIN_DURATION_MS
 } from './hooks';
 import { widgetWrapper, widgetContainer } from '@shared/utils/styles';
 import { RandomiserControlBar } from '../shared/components';
@@ -21,11 +22,9 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
   const [result, setResult] = useState("Enter a list to randomise!");
   const [buttonSettings, setButtonSettings] = useState<"normal" | "result">("normal");
 
-  // Use global modal and confetti
   const { showModal, hideModal } = useModal();
   const { triggerConfetti } = useConfetti();
 
-  // Choice management
   const {
     input,
     setInput,
@@ -47,7 +46,6 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
     if (savedState?.removedChoices) updateRemovedChoices(savedState.removedChoices);
   }, [savedState?.removedChoices, updateRemovedChoices]);
 
-  // Slot machine animation
   const {
     selectedItemIndex,
     isSpinning,
@@ -63,12 +61,10 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
     }
   });
 
-  // Audio management
   const { playCelebration, stopSound } = useRandomiserAudio({
     soundFile: celebrateSoundFile
   });
 
-  // Responsive height calculations
   const { textRef, boxRef, shouldAlignTop } = useResponsiveHeight();
 
   const openSettings = () => {
@@ -108,7 +104,6 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
     updateChoices(processedChoices);
 
     if (processedChoices.length !== 0) {
-      // Filter out removed items
       const activeChoices = getActiveChoices();
 
       if (activeChoices.length === 0) {
@@ -155,7 +150,6 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
   return (
     <div className={widgetWrapper} ref={widgetRef}>
       <div className={`${widgetContainer} relative`}>
-        {/* Main content area */}
         <div className="flex-1 overflow-hidden p-4">
           <div
             className={`w-full h-full rounded transition-colors duration-200 cursor-pointer ${
@@ -184,7 +178,7 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
                     items={displayChoices}
                     selectedIndex={selectedItemIndex}
                     isSpinning={isSpinning}
-                    duration={3600}
+                    duration={SPIN_DURATION_MS}
                   />
                 </div>
               ) : (

@@ -15,8 +15,7 @@ export const findAvailablePosition = (
   widgetWidth: number,
   widgetHeight: number,
   widgetPositions: WidgetPositionsMap,
-  scale: number = 1,
-  viewport?: { x: number; y: number; width: number; height: number }
+  viewport: { x: number; y: number; width: number; height: number }
 ): Point => {
   const padding = 20; // Minimum space between widgets
   
@@ -24,40 +23,15 @@ export const findAvailablePosition = (
   const CANVAS_WIDTH = 3000;
   const CANVAS_HEIGHT = 2000;
   
-  // Use provided viewport or estimate from window size
-  let viewportWidth: number;
-  let viewportHeight: number;
-  let visibleLeft: number;
-  let visibleTop: number;
-  let visibleRight: number;
-  let visibleBottom: number;
-  
-  if (viewport) {
-    // Use the actual viewport from ViewportCanvas
-    viewportWidth = viewport.width;
-    viewportHeight = viewport.height;
-    visibleLeft = viewport.x;
-    visibleTop = viewport.y;
-    visibleRight = Math.min(CANVAS_WIDTH, viewport.x + viewport.width);
-    visibleBottom = Math.min(CANVAS_HEIGHT, viewport.y + viewport.height);
-    
-    // Using actual viewport from ViewportCanvas
-  } else {
-    // Fallback: estimate viewport based on window size and scale
-    viewportWidth = Math.min(window.innerWidth / scale, CANVAS_WIDTH);
-    viewportHeight = Math.min(window.innerHeight / scale, CANVAS_HEIGHT);
-    
-    // Default to top-left corner for fallback
-    visibleLeft = 0;
-    visibleTop = 0;
-    visibleRight = Math.min(CANVAS_WIDTH, viewportWidth);
-    visibleBottom = Math.min(CANVAS_HEIGHT, viewportHeight);
-    
-    // Using estimated viewport based on window size
-  }
+  const viewportWidth = viewport.width;
+  const viewportHeight = viewport.height;
+  const visibleLeft = viewport.x;
+  const visibleTop = viewport.y;
+  const visibleRight = Math.min(CANVAS_WIDTH, viewport.x + viewport.width);
+  const visibleBottom = Math.min(CANVAS_HEIGHT, viewport.y + viewport.height);
   
   // Define safe placement area with margins
-  const margin = 50; // Reduced margin for more placement area
+  const margin = 50;
   const toolbarHeight = 80;
   
   const placementArea = {
@@ -79,16 +53,11 @@ export const findAvailablePosition = (
     placementArea.bottom = Math.min(CANVAS_HEIGHT, viewportCenterY + widgetHeight + 200);
   }
   
-  // Widget placement configuration ready
-  
   // Collect all existing widgets (check ALL widgets, not just those in viewport)
   const existingWidgets: Array<{id: string, pos: WidgetPosition, width: number, height: number}> = [];
   widgetPositions.forEach((pos, id) => {
-    // Width and height are now required fields in WidgetPosition
     existingWidgets.push({ id, pos, width: pos.width, height: pos.height });
   });
-  
-  // Collect existing widgets for overlap checking
   
   // Helper function to check overlap
   const checkOverlap = (x: number, y: number): boolean => {
@@ -164,7 +133,6 @@ export const findAvailablePosition = (
       }
     }
   }
-  // Spiral strategy completed
   
   // Strategy 3: Dense grid pattern
   const gridSpacing = Math.max(50, Math.min(widgetWidth, widgetHeight) / 4);
@@ -265,28 +233,8 @@ export const findAvailablePosition = (
     }
   }
   
-  // Return position with minimal overlap
-  
   return { 
     x: Math.round(bestPosition.x), 
     y: Math.round(bestPosition.y)
   };
-};
-
-// Check if position is over trash
-export const isOverTrash = (x: number, y: number): boolean => {
-  const trashElement = document.getElementById("trash");
-  if (!trashElement) return false;
-  
-  const trashLocation = trashElement.getBoundingClientRect();
-  // Create a larger hitbox that extends upward
-  const extendedTop = trashLocation.y - trashLocation.height; // Extend upward by one trash height
-  
-  // x and y are already in viewport coordinates from the drag event
-  return (
-    x >= trashLocation.x &&
-    x <= trashLocation.x + trashLocation.width &&
-    y >= extendedTop &&
-    y <= trashLocation.y + trashLocation.height
-  );
 };

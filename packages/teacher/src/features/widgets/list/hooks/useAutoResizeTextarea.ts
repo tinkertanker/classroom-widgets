@@ -1,20 +1,15 @@
 import { useCallback, useRef } from 'react';
 
-/**
- * Hook to manage auto-resizing textarea behavior
- */
 export function useAutoResizeTextarea() {
   const textareaRefs = useRef<Map<string, HTMLTextAreaElement>>(new Map());
   const cursorPositions = useRef<Map<string, number>>(new Map());
 
-  // Auto-resize textarea to fit content
   const adjustHeight = useCallback((element: HTMLTextAreaElement) => {
     // Temporarily set to auto to get the true scrollHeight
     element.style.height = 'auto';
     element.style.height = element.scrollHeight + 'px';
   }, []);
 
-  // Handle input event for auto-resize
   const handleInput = useCallback((e: React.FormEvent<HTMLTextAreaElement>) => {
     const target = e.target as HTMLTextAreaElement;
     adjustHeight(target);
@@ -25,13 +20,11 @@ export function useAutoResizeTextarea() {
     }
   }, [adjustHeight]);
 
-  // Handle focus event to ensure proper height
   const handleFocus = useCallback((e: React.FocusEvent<HTMLTextAreaElement>) => {
     const target = e.target as HTMLTextAreaElement;
     adjustHeight(target);
   }, [adjustHeight]);
 
-  // Handle click to save cursor position
   const handleClick = useCallback((e: React.MouseEvent<HTMLTextAreaElement>) => {
     const target = e.target as HTMLTextAreaElement;
     const id = target.getAttribute('data-item-id');
@@ -69,17 +62,8 @@ export function useAutoResizeTextarea() {
         // Adjust height on re-render to maintain correct size
         adjustHeight(el);
       }
-    } else {
-      // Cleanup - element is being removed from DOM (exiting edit mode)
-      // We'll get the id from the keys when iterating, but for now just clear all removed ones
-      // This happens when switching from editing to non-editing mode
     }
   }, [adjustHeight]);
-
-  // Get textarea element by item ID
-  const getTextarea = useCallback((id: string) => {
-    return textareaRefs.current.get(id);
-  }, []);
 
   // Cleanup function to call when exiting edit mode
   const cleanupTextarea = useCallback((id: string) => {
@@ -92,8 +76,6 @@ export function useAutoResizeTextarea() {
     handleFocus,
     handleClick,
     textareaRef,
-    getTextarea,
-    adjustHeight,
     cleanupTextarea
   };
 }

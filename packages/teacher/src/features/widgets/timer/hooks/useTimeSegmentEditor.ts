@@ -4,17 +4,11 @@ import { secondsToTimeSegments } from '../clockTime';
 interface UseTimeSegmentEditorProps {
   initialValues?: string[];
   isRunning: boolean;
-  onValuesChange?: (values: string[], timeValues: number[]) => void;
 }
 
-/**
- * Hook to manage time segment editing (hours, minutes, seconds)
- * Handles keyboard navigation, validation, and input management
- */
 export function useTimeSegmentEditor({ 
   initialValues = ['00', '01', '00'],
-  isRunning,
-  onValuesChange 
+  isRunning
 }: UseTimeSegmentEditorProps) {
   const [values, setValues] = useState(initialValues);
   const [timeValues, setTimeValues] = useState(initialValues.map(v => Number(v)));
@@ -42,7 +36,6 @@ export function useTimeSegmentEditor({
       const newValues = [...values];
       const numValue = parseInt(tempValue) || 0;
       
-      // Validate ranges
       let validValue = numValue;
       if (editingSegment === 0) { // hours
         validValue = Math.min(99, numValue);
@@ -56,10 +49,8 @@ export function useTimeSegmentEditor({
       setValues(newValues);
       setTimeValues(newTimeValues);
       setEditingSegment(null);
-      
-      onValuesChange?.(newValues, newTimeValues);
     }
-  }, [editingSegment, tempValue, values, onValuesChange]);
+  }, [editingSegment, tempValue, values]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {

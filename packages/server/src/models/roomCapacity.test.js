@@ -4,8 +4,7 @@ const QuestionsRoom = require('./QuestionsRoom');
 const LinkShareRoom = require('./LinkShareRoom');
 const { LIMITS } = require('../config/constants');
 
-// Resource-exhaustion regression tests: these caps exist in constants but
-// were previously never enforced, letting students grow server memory
+// Resource-exhaustion tests: these caps stop students growing server memory
 // without bound.
 
 describe('QuestionsRoom capacity', () => {
@@ -65,10 +64,10 @@ describe('QuestionsRoom behavior', () => {
     assert.equal(room.markAnswered('nope'), false);
     assert.equal(room.deleteQuestion('nope'), false);
     assert.equal(room.getQuestionCount(), 1);
-    assert.equal(room.getUnansweredCount(), 1);
+    assert.equal(q.answered, false);
 
     assert.equal(room.markAnswered(q.id), true);
-    assert.equal(room.getUnansweredCount(), 0);
+    assert.equal(q.answered, true);
     assert.equal(room.deleteQuestion(q.id), true);
     assert.equal(room.getQuestionCount(), 0);
   });

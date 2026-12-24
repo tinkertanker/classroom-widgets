@@ -32,9 +32,7 @@ function buildIntentRegex(keywords) {
 /** Build the ordered pattern table (each call returns fresh RegExp objects) */
 function buildVoiceCommandPatterns() {
   return [
-    // ========================================
     // TIMER WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:start|create|add|make).*timer.*?(\d+)\s*(?:minute|min)/i,
       action: 'CREATE_TIMER',
@@ -76,9 +74,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.90
     },
 
-    // ========================================
     // RANDOMISER WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:let'?s\s+)?(?:pick|choose|select).*(?:random|next).*(?:person|student|name)/i,
       action: 'RANDOMISE',
@@ -112,9 +108,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.88
     },
 
-    // ========================================
     // LIST WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:launch|create|make|add).*list.*(?:with|tasks?|items?).*\(1\)(.*?)(?:\(2\)|$)/i,
       action: 'CREATE_LIST',
@@ -145,9 +139,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.85
     },
 
-    // ========================================
     // POLL WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:create|start|make).*poll/i,
       action: 'CREATE_POLL',
@@ -173,9 +165,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.90
     },
 
-    // ========================================
     // QUESTIONS WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:enable|start|open|activate).*question/i,
       action: 'START_QUESTIONS',
@@ -201,9 +191,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.88
     },
 
-    // ========================================
     // RT FEEDBACK WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:create|add).*(?:feedback|rt feedback)/i,
       action: 'CREATE_RT_FEEDBACK',
@@ -229,9 +217,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.88
     },
 
-    // ========================================
     // LINK SHARE WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:create|add).*link.*shar/i,
       action: 'CREATE_LINK_SHARE',
@@ -241,9 +227,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.88
     },
 
-    // ========================================
     // TEXT BANNER WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:create|show|display)[^"']*banner[^"']*["']([^"']+)["']/i,
       action: 'CREATE_TEXT_BANNER',
@@ -261,9 +245,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.85
     },
 
-    // ========================================
     // SOUND EFFECTS WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:create|add).*sound.*effect/i,
       action: 'CREATE_SOUND_EFFECTS',
@@ -281,9 +263,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.92
     },
 
-    // ========================================
     // TASK CUE WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:create|add).*(?:task cue|work mode)/i,
       action: 'CREATE_TASK_CUE',
@@ -301,9 +281,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.90
     },
 
-    // ========================================
     // TRAFFIC LIGHT WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:create|add).*traffic.*light/i,
       action: 'CREATE_TRAFFIC_LIGHT',
@@ -321,9 +299,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.90
     },
 
-    // ========================================
     // IMAGE DISPLAY WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:create|add|show).*image/i,
       action: 'CREATE_IMAGE_DISPLAY',
@@ -333,9 +309,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.85
     },
 
-    // ========================================
     // QR CODE WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:create|generate|make).*qr.*code/i,
       action: 'CREATE_QRCODE',
@@ -345,9 +319,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.88
     },
 
-    // ========================================
     // STICKER/STAMP WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:add|place|create).*(?:sticker|stamp)/i,
       action: 'CREATE_STICKER',
@@ -357,9 +329,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.85
     },
 
-    // ========================================
     // VISUALISER WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:create|add).*(?:visualiser|visualizer|audio.*visual)/i,
       action: 'CREATE_VISUALISER',
@@ -369,9 +339,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.88
     },
 
-    // ========================================
     // VOLUME MONITOR WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:create|add).*(?:volume|sound).*(?:monitor|level|meter)/i,
       action: 'CREATE_VOLUME_MONITOR',
@@ -381,9 +349,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.88
     },
 
-    // ========================================
     // LINK SHORTENER WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:create|add).*link.*shorten/i,
       action: 'CREATE_LINK_SHORTENER',
@@ -393,9 +359,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.88
     },
 
-    // ========================================
     // GAME WIDGET COMMANDS
-    // ========================================
     {
       pattern: /(?:create|add|play).*tic.*tac.*toe/i,
       action: 'CREATE_TIC_TAC_TOE',
@@ -413,9 +377,7 @@ function buildVoiceCommandPatterns() {
       confidence: 0.88
     },
 
-    // ========================================
     // GENERIC LAUNCH COMMANDS
-    // ========================================
     {
       pattern: /launch\s+(?:the\s+)?(?:(traffic\s+light)|(timer|randomiser|list|poll|questions|feedback|banner|sound|game|qr|sticker))\s*(?:widget)?/i,
       action: 'LAUNCH_WIDGET',

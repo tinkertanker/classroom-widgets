@@ -26,7 +26,6 @@ module.exports = function pollHandler(io, socket, sessionManager, getCurrentSess
       return;
     }
 
-    // Validate widget ID
     const widgetValidation = validators.widgetId(data.widgetId);
     if (!widgetValidation.valid) {
       logger.warn('poll:update', widgetValidation.error);
@@ -61,7 +60,6 @@ module.exports = function pollHandler(io, socket, sessionManager, getCurrentSess
   socket.on(EVENTS.POLL.REQUEST_STATE, (data) => {
     const { sessionCode, widgetId } = data;
 
-    // Validate input
     const sessionValidation = validators.sessionCode(sessionCode);
     if (!sessionValidation.valid) {
       logger.warn('poll:requestState', sessionValidation.error);
@@ -100,7 +98,6 @@ module.exports = function pollHandler(io, socket, sessionManager, getCurrentSess
     const { sessionCode, widgetId, optionIndex } = data;
     logger.debug('poll:vote', 'Received vote', { sessionCode, widgetId, optionIndex });
 
-    // Check rate limit
     const rateLimitResult = eventRateLimiter(socket, EVENTS.POLL.VOTE);
     if (!rateLimitResult.allowed) {
       socket.emit(EVENTS.POLL.VOTE_CONFIRMED, {
@@ -131,7 +128,6 @@ module.exports = function pollHandler(io, socket, sessionManager, getCurrentSess
     }
     const { room, roomId: pollRoomId } = guard;
 
-    // Check if poll is active
     if (!room.isActive) {
       logger.debug('poll:vote', 'Poll is not active', { widgetId });
       socket.emit(EVENTS.POLL.VOTE_CONFIRMED, {
@@ -141,7 +137,6 @@ module.exports = function pollHandler(io, socket, sessionManager, getCurrentSess
       return;
     }
 
-    // Validate option index
     const optionCount = room.pollData?.options?.length || 0;
     const optionValidation = validators.pollOption(optionIndex, optionCount);
     if (!optionValidation.valid) {
@@ -152,12 +147,10 @@ module.exports = function pollHandler(io, socket, sessionManager, getCurrentSess
       return;
     }
 
-    // Record vote
     if (room.vote(socket.id, optionIndex)) {
       logger.debug('poll:vote', 'Vote recorded', { socketId: socket.id });
       socket.emit(EVENTS.POLL.VOTE_CONFIRMED, createSuccessResponse({ widgetId }));
 
-      // Emit updated results to all in the room
       const voteUpdateData = {
         votes: room.getVoteCounts(),
         totalVotes: room.getTotalVotes(),

@@ -25,7 +25,6 @@ function collectRecipeIds(blocks, type, property, ids = new Set()) {
 class ActivityRoom extends Room {
   constructor(code, widgetId = null) {
     super(code, widgetId);
-    this.activityType = null; // 'fill-blank' | 'sorting' | 'sequencing' | 'matching'
     this.activity = null; // Full activity definition with UI recipe
     this.responses = new Map(); // socketId -> { answers, results, submittedAt }
     this.showImmediateFeedback = true;
@@ -41,7 +40,6 @@ class ActivityRoom extends Room {
    * Set activity data from teacher
    */
   setActivity(activityData) {
-    this.activityType = activityData.type;
     this.activity = {
       id: activityData.id || `activity-${Date.now()}`,
       type: activityData.type,
@@ -118,10 +116,8 @@ class ActivityRoom extends Room {
     // so a student cannot park megabytes of junk in server memory.
     const normalized = this.normalizeAnswers(answers);
 
-    // Evaluate the submission
     const results = this.evaluateAnswers(normalized);
 
-    // Store the response
     this.responses.set(socketId, {
       answers: normalized,
       results,
@@ -244,7 +240,6 @@ class ActivityRoom extends Room {
       }
     }
 
-    // Evaluate drag-drop placements
     for (const target of targets) {
       const accepts = Array.isArray(target.accepts) ? target.accepts : [];
       const placement = placementByTarget.get(target.id);
@@ -253,19 +248,16 @@ class ActivityRoom extends Room {
         : undefined;
 
       if (placement) {
-        // Check if the placed item is in the accepts list
         if (accepts.includes(placement.itemId)) {
           correct.push(target.id);
         } else {
           incorrect.push(target.id);
         }
       } else if (typeof textInput === 'string' && textInput !== '') {
-        // Check text input
-        const userInput = textInput;
         const correctItems = accepts.map(itemId => itemById.get(itemId)?.content || '');
 
         const evalMode = this.textEvaluationMode(target);
-        const isCorrect = this.evaluateTextInput(userInput, correctItems, evalMode);
+        const isCorrect = this.evaluateTextInput(textInput, correctItems, evalMode);
 
         if (isCorrect) {
           correct.push(target.id);
@@ -374,7 +366,6 @@ class ActivityRoom extends Room {
    */
   getActions(socketId) {
     const hasSubmitted = this.responses.has(socketId);
-    const response = this.responses.get(socketId);
 
     const actions = [
       {
@@ -389,7 +380,7 @@ class ActivityRoom extends Room {
     if (this.allowRetry && (hasSubmitted || socketId === null)) {
       actions.push({
         type: 'retry',
-        enabled: this.isActive && this.allowRetry,
+        enabled: this.isActive,
         label: 'Try Again'
       });
     }
@@ -426,7 +417,6 @@ class ActivityRoom extends Room {
   toJSON() {
     return {
       ...super.toJSON(),
-      activityType: this.activityType,
       activity: this.activity,
       responseCount: this.getResponseCount(),
       answersRevealed: this.answersRevealed,

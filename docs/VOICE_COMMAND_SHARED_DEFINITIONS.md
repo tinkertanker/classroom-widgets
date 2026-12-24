@@ -96,13 +96,6 @@ This command:
 Generated TypeScript file containing:
 
 ```typescript
-// Auto-generated interfaces
-export interface WidgetDefinition { ... }
-export interface ActionDefinition { ... }
-
-// All widget definitions
-export const VOICE_WIDGET_DEFINITIONS: Record<string, WidgetDefinition>;
-
 // Target name to WidgetType mapping
 export const VOICE_WIDGET_TARGET_MAP: Record<string, string> = {
   'timer': 'TIMER',
@@ -110,15 +103,6 @@ export const VOICE_WIDGET_TARGET_MAP: Record<string, string> = {
   'trafficlight': 'TRAFFIC_LIGHT',
   // ... etc
 };
-
-// All valid action names
-export const VOICE_ACTION_NAMES = [
-  'CREATE_TIMER',
-  'CREATE_TASK_CUE',
-  'LAUNCH_WIDGET',
-  'UNKNOWN',
-  // ... etc
-];
 ```
 
 ### Backend: `server/src/shared/constants/voiceCommandDefinitions.js`
@@ -126,25 +110,15 @@ export const VOICE_ACTION_NAMES = [
 Generated JavaScript file containing:
 
 ```javascript
-// All widget definitions (same as frontend)
+// All widget definitions
 const VOICE_WIDGET_DEFINITIONS = { ... };
 
-// Target name mapping (same as frontend)
-const VOICE_WIDGET_TARGET_MAP = { ... };
-
-// Action names list (same as frontend)
+// Action names list
 const VOICE_ACTION_NAMES = [ ... ];
-
-// Helper function for Ollama prompts
-function generateOllamaWidgetDocs() {
-  // Auto-generates widget documentation for AI
-}
 
 module.exports = {
   VOICE_WIDGET_DEFINITIONS,
-  VOICE_WIDGET_TARGET_MAP,
-  VOICE_ACTION_NAMES,
-  generateOllamaWidgetDocs
+  VOICE_ACTION_NAMES
 };
 ```
 
@@ -190,8 +164,7 @@ const ACTION_NAMES = [...VOICE_ACTION_NAMES];
 const result = await this.client.ParseVoiceCommand(transcript, WIDGET_TARGETS, ACTION_NAMES);
 ```
 
-It deliberately sends names only rather than `generateOllamaWidgetDocs()`, whose
-full per-action descriptions are too long for the small local model. See
+It deliberately sends names only: full per-action descriptions are too long for the small local model. See
 [BAML_INTEGRATION.md](BAML_INTEGRATION.md).
 
 The generated action list includes the JSON file's `genericActions` as well as

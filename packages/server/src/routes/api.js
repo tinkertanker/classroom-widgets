@@ -7,15 +7,9 @@ const { createShortenRouter } = require('./shorten');
 const { createDownloadsRouter } = require('./downloads');
 const { isValidAdminToken } = require('../utils/adminToken');
 
-/**
- * API routes for RESTful endpoints
- */
 module.exports = (sessionManager) => {
   const router = express.Router();
 
-  /**
-   * Get server statistics
-   */
   router.get('/stats', (req, res) => {
     const stats = sessionManager.getStats();
     res.json({
@@ -71,9 +65,6 @@ module.exports = (sessionManager) => {
     });
   }));
 
-  /**
-   * Voice command processing endpoint
-   */
   router.use('/voice-command', voiceCommandRoutes);
   router.use('/shorten', createShortenRouter());
   router.use('/downloads', createDownloadsRouter());

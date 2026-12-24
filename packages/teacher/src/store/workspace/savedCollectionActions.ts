@@ -14,10 +14,6 @@ import { loadStorageSynced } from './workspacePersistence';
 type StoreSet = StoreApi<WorkspaceStore>['setState'];
 type StoreGet = StoreApi<WorkspaceStore>['getState'];
 
-// =============================================================================
-// Saved Collection Helpers
-// =============================================================================
-
 /** Which of the three saved-item dictionaries a CRUD call operates on */
 type CollectionKey = keyof SavedCollections;
 
@@ -114,10 +110,6 @@ function deleteCollectionItem(
 
   setState({ savedCollections: { ...v2Data.savedCollections } });
 }
-
-// =============================================================================
-// Saved Collections Management
-// =============================================================================
 
 export const createSavedCollectionActions = (set: StoreSet, get: StoreGet): Pick<
   WorkspaceStore,

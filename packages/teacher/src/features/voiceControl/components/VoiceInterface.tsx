@@ -27,7 +27,6 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
   const [voiceState, setVoiceState] = useState<VoiceInterfaceState>('idle');
   const [parsedCommand, setParsedCommand] = useState<VoiceCommandResponse | null>(null);
   const [processedTranscript, setProcessedTranscript] = useState<string | null>(null);
-  const isProcessingRef = useRef<boolean>(false);
   const processedRequestIdsRef = useRef<Set<string>>(new Set());
   const isOpenRef = useRef<boolean>(isOpen);
   const timeoutIdsRef = useRef<number[]>([]);
@@ -70,7 +69,6 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
 
   const invalidateInFlightCommand = useCallback(() => {
     processingGenerationRef.current += 1;
-    isProcessingRef.current = false;
     cancelSpeech();
   }, [cancelSpeech]);
 
@@ -80,7 +78,6 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
   const wasOpenRef = useRef(isOpen);
   if (wasOpenRef.current && !isOpen) {
     processingGenerationRef.current += 1;
-    isProcessingRef.current = false;
   }
   wasOpenRef.current = isOpen;
 
@@ -152,7 +149,6 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
     };
   }, [isOpen, clearScheduledActions, invalidateInFlightCommand, stopRecording, resetState]);
 
-  // Handle keyboard shortcuts
   useEffect(() => {
     if (!isOpen) return;
 
@@ -181,7 +177,6 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isListening, voiceState, stopRecording, handleClose, handleRetry]);
 
-  // Handle transcript completion
   useEffect(() => {
     if (!isOpen || !transcript || isGathering || isListening || voiceState === 'idle') {
       return;
@@ -202,7 +197,6 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
 
     processedRequestIdsRef.current.add(transcript);
     const requestId = ++processingGenerationRef.current;
-    isProcessingRef.current = true;
     setVoiceState('processing');
     playFeedback('processing');
 
@@ -216,7 +210,6 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
 
         // On success: play feedback sound, speak feedback, and auto-close
         if (!isError) {
-          // Play done feedback sound
           playFeedback('done');
 
           // Speak feedback if available and shouldSpeak is true
@@ -239,11 +232,6 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
         if (requestId !== processingGenerationRef.current || !isOpenRef.current) return;
         debug.error('Command processing failed:', err);
         setVoiceState('error');
-      })
-      .finally(() => {
-        if (requestId === processingGenerationRef.current) {
-          isProcessingRef.current = false;
-        }
       });
   }, [transcript, isGathering, isListening, isOpen, voiceState, confidence, onTranscriptComplete, handleClose, playFeedback, scheduleAction, startRecording]);
 
@@ -284,7 +272,6 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
     }
   }, [isListening, isProcessing, isGathering, voiceState, error, playFeedback]);
 
-  // Audio visualizer
   const AudioVisualizer = () => {
     if (!isGathering) return null;
     return (
@@ -423,7 +410,6 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
         borders.primary,
         "overflow-hidden animate-in zoom-in-95 duration-200"
       )}>
-        {/* Header */}
         <div className="flex justify-between items-center px-6 py-4 border-b border-warm-gray-200 dark:border-warm-gray-700">
           <h2 className={cn(text.primary, "text-lg font-semibold flex items-center gap-2")}>
             <FaMicrophone className={text.secondary} />
@@ -444,12 +430,10 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
           </button>
         </div>
 
-        {/* Content */}
         <div className="px-6">
           <StatusContent />
         </div>
 
-        {/* Actions */}
         <div className="px-6 pb-6">
           <div className="flex gap-2">
             {isGathering && voiceState !== 'processing' && (

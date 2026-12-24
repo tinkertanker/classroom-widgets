@@ -1,7 +1,5 @@
 {
-  "$schema": "https://json-schema.org/draft-07/schema#",
   "description": "Shared voice command widget definitions - single source of truth for both frontend and backend",
-  "version": "1.0.0",
   "widgets": {
     "timer": {
       "displayName": "Timer",

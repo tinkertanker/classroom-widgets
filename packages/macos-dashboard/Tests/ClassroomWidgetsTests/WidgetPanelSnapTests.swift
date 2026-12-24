@@ -37,7 +37,6 @@ final class WidgetPanelSnapTests: XCTestCase {
         XCTAssertEqual(window.contentMinSize, NSSize(width: 271, height: 203))
         XCTAssertGreaterThan(window.contentMaxSize.width, 100_000)
         XCTAssertTrue(window.standardWindowButton(.zoomButton)?.isEnabled == true)
-        print("PASS #213 changed title/min/max/fixed-size/unbounded/aspect presentation on a real NSPanel")
     }
 
     @MainActor

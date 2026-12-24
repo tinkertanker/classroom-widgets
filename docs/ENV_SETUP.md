@@ -174,7 +174,7 @@ docker-compose -f docker-compose.prod.yml up -d
 # 1. Build apps
 pnpm build:all
 
-# 2. Configure nginx (see nginx.conf)
+# 2. Configure nginx (see nginx.conf; for HTTPS see "SSL/TLS Configuration" in docs/DEPLOYMENT.md)
 sudo cp nginx.conf /etc/nginx/sites-available/classroom-widgets
 sudo ln -s /etc/nginx/sites-available/classroom-widgets /etc/nginx/sites-enabled/
 

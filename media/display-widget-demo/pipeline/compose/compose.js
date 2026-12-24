@@ -122,7 +122,6 @@ const M = {};
   M.next = { x: nb.x + nb.w * .45, y: nb.y + nb.h * .55 }; }
 const mirrorLap = $('.mirror .desk', projRoot);
 const lapDesk = $('.desk', lapRoot);
-const extRoots = [$(':scope > .proj > .ext', projRoot) || $('.ext', projRoot), $('.ext', pvRoot)];
 
 // Device labels (two per device, crossfaded)
 const NEXT_BTN = M.next;
@@ -260,7 +259,7 @@ function placeRipple(root, t, screen) {
 }
 
 // ---------- per-root updaters ----------
-function updateLaptopDesk(desk, t, cur, isMirror) {
+function updateLaptopDesk(desk, t, cur) {
   // System Settings window
   const ss = $('.sysset', desk);
   const so = win(t, E.settingsOpen, E.settingsClose + .25, .3, .25);
@@ -279,7 +278,6 @@ function updateLaptopDesk(desk, t, cur, isMirror) {
   const notes = $('.notes', desk);
   const notesActive = (t < E.settingsOpen) || (t >= E.settingsClose && t < E.displayOpen) || (t >= E.notesClick && t < E.timerOpen);
   notes.classList.toggle('inactive', !notesActive);
-  ss.classList.toggle('inactive', false);
   // Display widget
   const dw = $('.dispw', desk);
   if (dw) {
@@ -298,7 +296,7 @@ function updateLaptopDesk(desk, t, cur, isMirror) {
   placeRipple(desk, t, 'laptop');
 }
 
-function updateExt(ext, t, cur, root) {
+function updateExt(ext, t) {
   const s2 = ease(ramp(t, E.slide2, E.slide2 + .35));
   $('.slide1', ext).style.opacity = 1 - s2; $('.slide2', ext).style.opacity = s2;
   // rain
@@ -377,7 +375,7 @@ window.renderAt = function (t) {
   const cl = cp.getTotalLength(); const cr = ease(ramp(t, E.cable - .6, E.cable + .2));
   cp.style.strokeDasharray = `${cl * cr} ${cl}`; cp.style.opacity = cr > 0 ? 1 : 0;
   // labels
-  labLapA.style.transform = `translateX(calc(-50% + ${dx}px))`; labLapB.style.transform = `translateX(calc(-50% + ${dx}px))`;
+  labLapA.style.transform = `translateX(calc(-50% + ${dx}px))`;
   const sceneIn = ease(ramp(t, E.scene - .2, E.scene + .6));
   const lb = ease(ramp(t, E.labelLaptop, E.labelLaptop + .5)), pb = ease(ramp(t, E.labelProj, E.labelProj + .5));
   labLapA.style.opacity = labelK * sceneIn * (1 - lb); labLapB.style.opacity = labelK * lb;
@@ -396,9 +394,9 @@ window.renderAt = function (t) {
   extEl.style.opacity = toExt >= .5 ? (1 - blackDip) : 0;
   $('#projGlow').style.opacity = win(t, E.liveGlow[0], E.liveGlow[1], .4, .4);
 
-  updateLaptopDesk(lapDesk, t, cur, false);
-  if (mirrorO > 0 && toExt < .5) updateLaptopDesk(mirrorLap, t, cur, true);
-  for (const ext of [extEl, $('.ext', pvRoot)]) updateExt(ext, t, cur);
+  updateLaptopDesk(lapDesk, t, cur);
+  if (mirrorO > 0 && toExt < .5) updateLaptopDesk(mirrorLap, t, cur);
+  for (const ext of [extEl, $('.ext', pvRoot)]) updateExt(ext, t);
   const projCur = !onLaptop(cur);
   for (const root of [$(':scope > .proj', projRoot), pvRoot]) {
     placeCursor(root, projCur && t >= E.extendOn, cur.x - VX, cur.y);

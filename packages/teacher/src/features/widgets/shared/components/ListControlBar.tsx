@@ -6,9 +6,6 @@ import { cn, buttons } from '@shared/utils/styles';
 interface ListControlBarProps {
   onAddItem: () => void;
   isLarge: boolean;
-  disabled?: boolean;
-  className?: string;
-  label?: string;
 }
 
 /**
@@ -17,13 +14,10 @@ interface ListControlBarProps {
  */
 export const ListControlBar: React.FC<ListControlBarProps> = ({
   onAddItem,
-  isLarge,
-  disabled = false,
-  className,
-  label = "Add Item"
+  isLarge
 }) => {
   return (
-    <WidgetControlBar className={className}>
+    <WidgetControlBar>
       <button
         type="button"
         className={cn(
@@ -32,13 +26,10 @@ export const ListControlBar: React.FC<ListControlBarProps> = ({
           isLarge ? "text-base py-2 px-3" : "text-sm py-1.5 px-3"
         )}
         onClick={onAddItem}
-        disabled={disabled}
       >
         <FaPlus className={isLarge ? "text-sm" : "text-xs"} />
-        {label}
+        Add Item
       </button>
     </WidgetControlBar>
   );
 };
-
-export default ListControlBar;

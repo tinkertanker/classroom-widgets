@@ -24,14 +24,9 @@ import { createSavedCollectionActions } from './workspace/savedCollectionActions
 
 export { widgetStateEqual } from './workspace/widgetStateEqual';
 
-// =============================================================================
-// Store Creation
-// =============================================================================
-
 export const useWorkspaceStore = create<WorkspaceStore>()(
   persist(
     (set, get) => ({
-  // Initial State
   widgets: [],
   background: BackgroundType.LOWPOLY,
   theme: 'light',
@@ -52,7 +47,6 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
   // Saved collections state (populated on rehydration)
   savedCollections: createDefaultSavedCollections(),
 
-  // Simple action implementations
   setSessionCode: (code) => set({ 
     sessionCode: code,
     sessionCreatedAt: code ? Date.now() : null 
@@ -90,20 +84,14 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
     }));
   },
 
-  // Workspace management actions
   ...createWorkspaceActions(set, get),
-
-  // =============================================================================
-  // Saved Collections Management
-  // =============================================================================
 
   ...createSavedCollectionActions(set, get)
     }),
     {
       name: 'workspace-storage', // Storage key name (used by custom adapter)
-      storage: createJSONStorage(() => workspaceStorage), // Use custom V2-aware storage adapter
+      storage: createJSONStorage(() => workspaceStorage),
       partialize: (state): PersistedWorkspaceState => ({
-        // Only persist essential data
         widgets: state.widgets,
         background: state.background,
         theme: state.theme,
@@ -127,8 +115,8 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
           // This handles old localStorage formats that may not have new properties
           if (state && state.bottomBar) {
             state.bottomBar = {
-              ...defaultBottomBar,  // Start with defaults
-              ...state.bottomBar,   // Override with stored values
+              ...defaultBottomBar,
+              ...state.bottomBar,
               // Ensure recentWidgets is valid array, fallback to default if not
               recentWidgets: Array.isArray(state.bottomBar.recentWidgets)
                 ? state.bottomBar.recentWidgets
@@ -150,7 +138,6 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
 
             // If no storage exists, create default V2 storage with a workspace
             if (!v2Data) {
-              console.log('[WorkspaceStore] No existing storage found, creating default workspace');
               v2Data = createDefaultStorageV2();
               saveStorage(v2Data);
             }
