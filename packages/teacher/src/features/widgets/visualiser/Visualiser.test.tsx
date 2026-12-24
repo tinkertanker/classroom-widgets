@@ -147,4 +147,30 @@ describe('Visualiser', () => {
       audio: false
     }));
   });
+
+  it('selects the camera the browser actually opened, and can switch to the first one listed', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const track = { label: 'Document camera', stop: vi.fn(), getSettings: () => ({ deviceId: 'camera-2' }) };
+    const stream = { getTracks: () => [track], getVideoTracks: () => [track] } as unknown as MediaStream;
+    const enumerateDevices = vi.fn().mockResolvedValue([
+      { kind: 'videoinput', deviceId: 'camera-1', label: 'Front' },
+      { kind: 'videoinput', deviceId: 'camera-2', label: 'Document camera' }
+    ] as unknown as MediaDeviceInfo[]);
+    const getUserMedia = vi.fn().mockResolvedValue(stream);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { enumerateDevices, getUserMedia }
+    });
+    const onStateChange = vi.fn();
+
+    render(<Visualiser onStateChange={onStateChange} />);
+    await waitFor(() => expect(onStateChange).toHaveBeenLastCalledWith({ deviceId: 'camera-2', isMirrored: true }));
+
+    fireEvent.click(await screen.findByTitle('Change camera'));
+    fireEvent.click(screen.getByText('Front'));
+    await waitFor(() => expect(getUserMedia).toHaveBeenLastCalledWith({
+      video: { deviceId: { ideal: 'camera-1' } },
+      audio: false
+    }));
+  });
 });

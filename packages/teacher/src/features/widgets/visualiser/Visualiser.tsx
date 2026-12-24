@@ -25,7 +25,10 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
   const startRequestRef = useRef(0);
 
   // Get available video devices
-  const getVideoDevices = async () => {
+  // openedDeviceId is the camera the live stream really uses. The browser can
+  // open a different one than asked (or than the first listed), and the menu
+  // must show that one as selected.
+  const getVideoDevices = async (openedDeviceId?: string) => {
     try {
       const allDevices = await navigator.mediaDevices.enumerateDevices();
       if (!isMountedRef.current) return;
@@ -33,10 +36,7 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
       console.log('📹 [Visualiser] Available cameras:', videoDevices.length, videoDevices.map(d => d.label || 'Unknown device'));
       setDevices(videoDevices);
 
-      // If no device selected, use the first one
-      if (!selectedDeviceId && videoDevices.length > 0) {
-        setSelectedDeviceId(videoDevices[0].deviceId);
-      }
+      setSelectedDeviceId(current => openedDeviceId || current || videoDevices[0]?.deviceId || '');
 
       // Check if there are no cameras at all
       if (videoDevices.length === 0) {
@@ -100,7 +100,7 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
       setIsLoading(false);
 
       // Get devices after permission is granted
-      await getVideoDevices();
+      await getVideoDevices(stream.getVideoTracks?.()[0]?.getSettings?.().deviceId);
     } catch (caught) {
       if (isStale()) return;
       // getUserMedia rejects with a DOMException; our own checks throw an Error
