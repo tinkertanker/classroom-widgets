@@ -44,6 +44,7 @@ final class DisplayPreviewCoordinator: NSObject {
     private var backgroundOpacity = 1.0
     private var keepOnAllSpaces = true
     private var observers: [NSObjectProtocol] = []
+    private var workspaceObservers: [NSObjectProtocol] = []
 
     init(
         catalog: DisplayCatalog? = nil,
@@ -76,16 +77,17 @@ final class DisplayPreviewCoordinator: NSObject {
         observers.append(NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.screenParametersChanged() } })
-        observers.append(NSWorkspace.shared.notificationCenter.addObserver(
+        workspaceObservers.append(NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.interrupt(message: "Paused because the Mac is going to sleep.") } })
-        observers.append(NSWorkspace.shared.notificationCenter.addObserver(
+        workspaceObservers.append(NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.sessionDidResignActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.interrupt(message: "Paused because the user session became inactive.") } })
     }
 
     deinit {
         for observer in observers { NotificationCenter.default.removeObserver(observer) }
+        for observer in workspaceObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
     }
 
     /// `activatingApp: false` is for automatic reopening, which must not steal focus.

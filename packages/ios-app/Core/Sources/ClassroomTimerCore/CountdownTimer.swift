@@ -94,8 +94,11 @@ public final class CountdownTimer {
             self.state = .ready
             self.deadline = nil
         case .paused:
-            self.remaining = Self.validRemaining(snapshot.remaining)
-            self.state = .paused
+            // The UI cannot pause at zero, so a pause with no time left is a
+            // corrupt save. Resume could not start it; restore ready instead.
+            let pausedRemaining = Self.validRemaining(snapshot.remaining)
+            self.remaining = pausedRemaining > 0 ? pausedRemaining : restoredDuration
+            self.state = pausedRemaining > 0 ? .paused : .ready
             self.deadline = nil
         case .finished:
             self.remaining = 0

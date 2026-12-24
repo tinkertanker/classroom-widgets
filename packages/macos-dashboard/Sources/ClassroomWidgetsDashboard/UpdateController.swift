@@ -155,8 +155,10 @@ final class UpdateController {
         guard let expectedDigest = asset.digest, Self.hasUsableDigest(expectedDigest) else {
             throw UpdateError.checksumMismatch
         }
-        guard try Self.sha256Digest(of: archive) == expectedDigest else { throw UpdateError.checksumMismatch }
-        try run("/usr/bin/ditto", arguments: ["-x", "-k", archive.path, staging.path])
+        guard try await Self.offMain({ try Self.sha256Digest(of: archive) }) == expectedDigest else {
+            throw UpdateError.checksumMismatch
+        }
+        try await Self.offMain { try Self.run("/usr/bin/ditto", arguments: ["-x", "-k", archive.path, staging.path]) }
 
         let replacement = staging.appendingPathComponent("Classroom Widgets Dashboard.app", isDirectory: true)
         guard let replacementBundle = Bundle(url: replacement),
@@ -164,9 +166,9 @@ final class UpdateController {
               replacementBundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String == version else {
             throw UpdateError.invalidApplication
         }
-        try run("/usr/bin/codesign", arguments: ["--verify", "--deep", "--strict", replacement.path])
-        if let installedTeam = try signingTeam(at: applicationBundle.bundleURL),
-           try signingTeam(at: replacement) != installedTeam {
+        try await Self.offMain { try Self.run("/usr/bin/codesign", arguments: ["--verify", "--deep", "--strict", replacement.path]) }
+        if let installedTeam = try await Self.offMain({ try Self.signingTeam(at: target) }),
+           try await Self.offMain({ try Self.signingTeam(at: replacement) }) != installedTeam {
             throw UpdateError.invalidApplication
         }
 
@@ -213,8 +215,14 @@ final class UpdateController {
         target.pathExtension == "app" && FileManager.default.isWritableFile(atPath: target.deletingLastPathComponent().path)
     }
 
+    /// Runs blocking file and process work off the main thread, so the menu
+    /// bar and widgets keep responding while an update unpacks and verifies.
+    private static func offMain<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
+        try await Task.detached(operation: work).value
+    }
+
     /// Hashes the archive in 1 MB chunks instead of reading it into memory.
-    private static func sha256Digest(of file: URL) throws -> String {
+    private nonisolated static func sha256Digest(of file: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: file)
         defer { try? handle.close() }
         var hasher = SHA256()
@@ -240,7 +248,7 @@ final class UpdateController {
         _ = presentAlert(alert)
     }
 
-    private func run(_ executable: String, arguments: [String]) throws {
+    private nonisolated static func run(_ executable: String, arguments: [String]) throws {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
@@ -249,7 +257,7 @@ final class UpdateController {
         guard process.terminationStatus == 0 else { throw UpdateError.commandFailed(executable) }
     }
 
-    private func signingTeam(at application: URL) throws -> String? {
+    private nonisolated static func signingTeam(at application: URL) throws -> String? {
         let process = Process()
         let output = Pipe()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
