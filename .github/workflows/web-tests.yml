@@ -90,10 +90,21 @@ jobs:
           if-no-files-found: ignore
 
   e2e:
-    name: Browser E2E checks (Node 22)
+    name: Browser E2E checks (Node 22, ${{ matrix.shard.name }})
     # playwright-core 1.56.1 does not support Ubuntu 26.04 (current ubuntu-latest).
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Room lifecycle is the longest suite, so it gets its own runner and
+        # the other three share a second. Suites that run at the same time need separate
+        # runners: each starts its own Vite dev servers, which share Vite's cache.
+        shard:
+          - name: rooms
+            rooms: true
+          - name: activity, feedback and dropbox
+            rooms: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -106,27 +117,28 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm --filter @classroom-widgets/teacher exec playwright-core install --with-deps chromium
       - name: Run room lifecycle E2E
+        if: ${{ matrix.shard.rooms }}
         run: |
           CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/room-lifecycle" \
             pnpm --filter @classroom-widgets/teacher e2e:rooms
       - name: Run activity state E2E
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !matrix.shard.rooms }}
         run: |
           CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/activity-state" \
             pnpm --filter @classroom-widgets/teacher e2e:activity-state
       - name: Run feedback delivery E2E
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !matrix.shard.rooms }}
         run: |
           CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/feedback-delivery" \
             pnpm --filter @classroom-widgets/teacher e2e:feedback-delivery
       - name: Run dropbox export E2E
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !matrix.shard.rooms }}
         run: |
           CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/dropbox-export" \
             pnpm --filter @classroom-widgets/teacher e2e:dropbox
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: teacher-e2e-evidence
+          name: teacher-e2e-evidence-${{ strategy.job-index }}
           path: ${{ runner.temp }}/teacher-e2e-evidence
           if-no-files-found: ignore
