@@ -28,15 +28,44 @@ jobs:
         with:
           persist-credentials: false
 
+      # A cold simulator takes about two minutes to boot, and xcodebuild test
+      # only starts booting it after the build. Boot it now so it overlaps the
+      # package tests and the app build.
+      - name: Boot the iPhone simulator in the background
+        id: simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r '
+            [.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS"))
+              | .value[] | select(.name == "iPhone 16")] | last | .udid // empty')
+          [[ -n "$udid" ]] || { echo "::error::No available iPhone 16 simulator"; exit 1; }
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          (xcrun simctl bootstatus "$udid" -b
+            echo $? > "$RUNNER_TEMP/simulator.status") > "$RUNNER_TEMP/simulator.log" 2>&1 &
+
       - name: Run deterministic timer tests
         run: swift test --package-path packages/ios-app/Core
 
-      - name: Build and test the iPhone app
+      - name: Build the iPhone app for testing
         run: |
-          xcodebuild test \
+          xcodebuild build-for-testing \
             -project packages/ios-app/ClassroomWidgets.xcodeproj \
             -scheme ClassroomWidgets \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination 'id=${{ steps.simulator.outputs.udid }}' \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Wait for the simulator
+        timeout-minutes: 10
+        run: |
+          until [[ -s "$RUNNER_TEMP/simulator.status" ]]; do sleep 1; done
+          cat "$RUNNER_TEMP/simulator.log"
+          exit "$(cat "$RUNNER_TEMP/simulator.status")"
+
+      - name: Test the iPhone app
+        run: |
+          xcodebuild test-without-building \
+            -project packages/ios-app/ClassroomWidgets.xcodeproj \
+            -scheme ClassroomWidgets \
+            -destination 'id=${{ steps.simulator.outputs.udid }}' \
             -resultBundlePath "$RUNNER_TEMP/ClassroomTimer.xcresult" \
             CODE_SIGNING_ALLOWED=NO
 
