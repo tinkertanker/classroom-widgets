@@ -255,6 +255,18 @@ describe('workspace snapshot', () => {
     expect(useWorkspaceUiStore.getState().focusedWidgetId).toBeNull();
   });
 
+  it('gives a new workspace an unused name after an earlier one was deleted', async () => {
+    await seedStorage();
+    const third = store().createWorkspace();
+    store().createWorkspace();
+    store().deleteWorkspace(third);
+
+    store().createWorkspace();
+
+    const names = store().workspaceList.map(w => w.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
   it('only refreshes the list when deleting a workspace that is not current', async () => {
     const { idA, idB } = await seedStorage();
 

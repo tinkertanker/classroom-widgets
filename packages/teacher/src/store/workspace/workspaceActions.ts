@@ -39,15 +39,16 @@ export function getWorkspaceListFromStorage(): { currentId: string; list: Worksp
   return { currentId: v2Data.currentWorkspaceId, list };
 }
 
-/**
- * Count existing workspaces with default naming pattern to generate next name
- */
+/** "Workspace N" for the first N from the workspace count up that no workspace uses. */
 function getNextWorkspaceName(): string {
   const v2Data = loadStorageSynced();
   if (!v2Data) return 'Workspace 1';
 
-  const workspaceCount = Object.keys(v2Data.workspaces).length;
-  return `Workspace ${workspaceCount + 1}`;
+  const workspaces = Object.values(v2Data.workspaces);
+  const taken = new Set(workspaces.map(ws => ws.name));
+  let n = workspaces.length + 1;
+  while (taken.has(`Workspace ${n}`)) n += 1;
+  return `Workspace ${n}`;
 }
 
 /**
