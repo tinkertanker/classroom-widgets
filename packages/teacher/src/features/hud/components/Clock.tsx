@@ -135,8 +135,7 @@ const Clock: React.FC = () => {
   };
 
   // Clear end time
-  const handleClearEndTime = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleClearEndTime = () => {
     setClassEndTime(null);
   };
 
@@ -199,6 +198,7 @@ const Clock: React.FC = () => {
 
   return (
     <div ref={dropdownRef} className="relative">
+      <div className={clsx('flex items-center gap-2 transition-colors duration-300', colorClass)}>
       {/* Clock Display - Clickable */}
       <button
         type="button"
@@ -210,10 +210,9 @@ const Clock: React.FC = () => {
 
           openDropdown();
         }}
-        className={clsx(
-          'flex items-center gap-2 font-mono tabular-nums transition-colors duration-300',
-          colorClass
-        )}
+        // Colour and pulse come from the wrapper; repeating them here would
+        // stack two pulse animations.
+        className="flex items-center gap-2 font-mono tabular-nums"
         title={endTime ? `Class ends at ${endTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Click to set class end time'}
       >
         {/* Current Time */}
@@ -234,18 +233,22 @@ const Clock: React.FC = () => {
             )}>
               {remaining.display}
             </span>
-            {/* Clear button */}
-            <button
-              type="button"
-              onClick={handleClearEndTime}
-              className="p-0.5 rounded hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600 transition-colors"
-              title="Clear end time"
-            >
-              <FaXmark className="w-2.5 h-2.5 opacity-60 hover:opacity-100" />
-            </button>
           </>
         )}
       </button>
+
+      {/* A sibling, not nested: a button inside a button is invalid HTML. */}
+      {remaining && (
+        <button
+          type="button"
+          onClick={handleClearEndTime}
+          className="p-0.5 rounded hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600 transition-colors"
+          title="Clear end time"
+        >
+          <FaXmark className="w-2.5 h-2.5 opacity-60 hover:opacity-100" />
+        </button>
+      )}
+      </div>
 
       {/* Dropdown for setting end time */}
       {isDropdownOpen && (

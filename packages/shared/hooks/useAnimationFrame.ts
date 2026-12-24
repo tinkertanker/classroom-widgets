@@ -20,6 +20,7 @@ export function useAnimationFrame(
 ) {
   const requestRef = useRef<number | null>(null);
   const previousTimeRef = useRef<number | null>(null);
+  const nextDueRef = useRef(0);
   const callbackRef = useRef(callback);
   
   // Update callback ref to avoid stale closures
@@ -28,18 +29,22 @@ export function useAnimationFrame(
   }, [callback]);
 
   const animate = useCallback((timestamp: number) => {
+    const frameTime = fps ? 1000 / fps : 0;
+
     if (previousTimeRef.current === null) {
       previousTimeRef.current = timestamp;
-    }
-
-    const deltaTime = timestamp - previousTimeRef.current;
-    
-    // If FPS is specified, only update at the target frame rate
-    const targetFrameTime = fps ? 1000 / fps : 0;
-    
-    if (!fps || deltaTime >= targetFrameTime) {
-      callbackRef.current(deltaTime, timestamp);
+      nextDueRef.current = timestamp + frameTime;
+    } else if (timestamp >= nextDueRef.current - frameTime * 0.1) {
+      // Frame timestamps jitter around the display's interval, so accept a
+      // frame up to 10% early. The schedule advances by whole intervals from
+      // its own due time, not from this frame, so displays whose rate is not
+      // a multiple of the cap still average it.
+      callbackRef.current(timestamp - previousTimeRef.current, timestamp);
       previousTimeRef.current = timestamp;
+      nextDueRef.current += frameTime;
+      // After a long pause (hidden tab) start a fresh schedule rather than
+      // firing a burst of catch-up callbacks.
+      if (timestamp > nextDueRef.current) nextDueRef.current = timestamp + frameTime;
     }
 
     requestRef.current = requestAnimationFrame(animate);

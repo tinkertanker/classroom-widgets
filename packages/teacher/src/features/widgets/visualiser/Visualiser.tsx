@@ -25,7 +25,11 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
   const startRequestRef = useRef(0);
 
   // Get available video devices
-  const getVideoDevices = async () => {
+  // openedDeviceId is the camera the live stream really uses. With no saved
+  // choice the menu selects it, not the first camera listed. A saved choice
+  // is kept even when the browser fell back to another camera, so an unplugged
+  // document camera is used again once it is back.
+  const getVideoDevices = async (openedDeviceId?: string) => {
     try {
       const allDevices = await navigator.mediaDevices.enumerateDevices();
       if (!isMountedRef.current) return;
@@ -33,10 +37,7 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
       console.log('📹 [Visualiser] Available cameras:', videoDevices.length, videoDevices.map(d => d.label || 'Unknown device'));
       setDevices(videoDevices);
 
-      // If no device selected, use the first one
-      if (!selectedDeviceId && videoDevices.length > 0) {
-        setSelectedDeviceId(videoDevices[0].deviceId);
-      }
+      setSelectedDeviceId(current => current || openedDeviceId || videoDevices[0]?.deviceId || '');
 
       // Check if there are no cameras at all
       if (videoDevices.length === 0) {
@@ -100,7 +101,7 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
       setIsLoading(false);
 
       // Get devices after permission is granted
-      await getVideoDevices();
+      await getVideoDevices(stream.getVideoTracks?.()[0]?.getSettings?.().deviceId);
     } catch (caught) {
       if (isStale()) return;
       // getUserMedia rejects with a DOMException; our own checks throw an Error
@@ -174,13 +175,6 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
     }
   }, [hasPermission, isLoading]);
 
-  // Handle device change
-  useEffect(() => {
-    if (selectedDeviceId && hasPermission) {
-      startVideo(selectedDeviceId);
-    }
-  }, [selectedDeviceId]);
-
   // Update parent state when device or mirror setting changes
   useEffect(() => {
     if (onStateChange) {
@@ -188,9 +182,14 @@ const Visualiser: React.FC<VisualiserProps> = ({ savedState, onStateChange }) =>
     }
   }, [selectedDeviceId, isMirrored, onStateChange]);
 
+  // Only a camera the teacher picks restarts the stream. Filling in the first
+  // camera after the default one opened must not open it again.
   const handleDeviceChange = (deviceId: string) => {
     setSelectedDeviceId(deviceId);
     setShowDeviceMenu(false);
+    if (hasPermission && deviceId !== selectedDeviceId) {
+      startVideo(deviceId);
+    }
   };
 
   const retryPermission = () => {

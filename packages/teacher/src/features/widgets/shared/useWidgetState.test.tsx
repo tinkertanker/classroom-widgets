@@ -1,3 +1,4 @@
+import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useWidgetState } from '@shared/hooks/useWidgetState';
@@ -234,5 +235,21 @@ describe('useWidgetState savedState resync', () => {
     expect(onStateChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ currentPlayer: 'O' })
     );
+  });
+
+  it('notifies the parent once per update when updates are batched under StrictMode', () => {
+    const onStateChange = vi.fn<(state: { count: number }) => void>();
+    const { result } = renderHook(
+      () => useWidgetState({ initialState: { count: 0 }, onStateChange }),
+      { wrapper: React.StrictMode }
+    );
+
+    act(() => {
+      result.current.setState(prev => ({ count: prev.count + 1 }));
+      result.current.setState(prev => ({ count: prev.count + 1 }));
+    });
+
+    expect(result.current.state).toEqual({ count: 2 });
+    expect(onStateChange.mock.calls.map(([state]) => state.count)).toEqual([1, 2]);
   });
 });

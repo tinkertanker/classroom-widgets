@@ -36,14 +36,13 @@ const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
     registerHudElement('topRight', node);
   }, [registerHudElement]);
 
+  // The fullscreenchange listener below sets isFullscreen once the browser
+  // agrees; a refused request leaves the button as it was.
   const handleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
-      setIsFullscreen(true);
-    } else {
-      document.exitFullscreen();
-      setIsFullscreen(false);
-    }
+    const change = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen();
+    change.catch(() => {});
   };
 
   const handleZoom = (newScale: number) => {

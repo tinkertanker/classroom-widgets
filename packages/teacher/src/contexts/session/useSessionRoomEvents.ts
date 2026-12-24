@@ -52,11 +52,10 @@ export const useSessionRoomEvents = (
 
     const handleWidgetStateChanged = (data: SessionWidgetStateChangedData) => {
       setActiveRooms(prev => {
+        const room = prev.get(data.widgetId);
+        if (!room) return prev;
         const next = new Map(prev);
-        const room = next.get(data.widgetId);
-        if (room) {
-          room.isActive = data.isActive;
-        }
+        next.set(data.widgetId, { ...room, isActive: data.isActive });
         return next;
       });
     };

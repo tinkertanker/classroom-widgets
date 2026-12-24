@@ -61,3 +61,25 @@ test('shows the server message before its error code', async () => {
   expect(await screen.findByText('Too many requests. Please try again later.')).toBeInTheDocument();
   expect(screen.queryByText('RATE_LIMITED')).not.toBeInTheDocument();
 });
+
+test('shows the copied tick only when the clipboard write succeeds', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({ success: true, shortUrl: 'https://go.example.edu/abc' })
+  }));
+  const writeText = vi.fn().mockRejectedValue(new DOMException('Denied', 'NotAllowedError'));
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  render(<ShortenLink />);
+  await submit('https://example.com');
+  await screen.findByText('https://go.example.edu/abc');
+
+  fireEvent.click(screen.getByTitle('Copy to clipboard'));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith('https://go.example.edu/abc'));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(screen.queryByTitle('Copied')).not.toBeInTheDocument();
+
+  writeText.mockResolvedValue(undefined);
+  fireEvent.click(screen.getByTitle('Copy to clipboard'));
+  expect(await screen.findByTitle('Copied')).toBeInTheDocument();
+});

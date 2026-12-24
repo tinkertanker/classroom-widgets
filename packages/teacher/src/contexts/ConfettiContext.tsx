@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, lazy, Suspense } from 'react';
+import React, { createContext, useContext, useState, useCallback, useRef, lazy, Suspense } from 'react';
 
 // Lazy-load the confetti renderer - most sessions never trigger it,
 // so we'd rather not ship ~30KB in the main bundle.
@@ -34,9 +34,11 @@ interface ConfettiProviderProps {
 
 export const ConfettiProvider: React.FC<ConfettiProviderProps> = ({ children }) => {
   const [explosions, setExplosions] = useState<ConfettiExplosion[]>([]);
+  // A counter, not Date.now(): two explosions can start in the same millisecond.
+  const nextIdRef = useRef(0);
 
   const triggerConfetti = useCallback((element?: HTMLElement | null) => {
-    const id = Date.now();
+    const id = nextIdRef.current++;
     let position: ConfettiPosition | undefined;
     
     if (element) {
