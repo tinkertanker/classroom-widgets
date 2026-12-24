@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
-const { mkdtemp, mkdir, readdir, readFile, writeFile, chmod, rm, symlink, utimes } = require('node:fs/promises');
+const { mkdtemp, mkdir, readdir, readFile, writeFile, chmod, rm, symlink, lutimes, utimes } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { execFile } = require('node:child_process');
@@ -291,7 +291,7 @@ test('a new download removes only its own update folders older than a day', asyn
     } else {
       await symlink(outside, path);
     }
-    if (kind !== 'link') await utimes(path, twoDaysAgo, twoDaysAgo);
+    await (kind === 'link' ? lutimes : utimes)(path, twoDaysAgo, twoDaysAgo);
   };
   await stale('classroom-widgets-update-Ab12Cd');
   await mkdir(join(directory, 'classroom-widgets-update-Rc3nt9'));
