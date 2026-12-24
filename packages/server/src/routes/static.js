@@ -38,14 +38,15 @@ if (serverConfig.IS_PRODUCTION) {
     res.sendFile(path.join(publicPath, 'student', 'index.html'));
   });
 
-  // Serve the main app for all other routes (SPA)
-  // But exclude API routes to prevent serving HTML for API calls
+  // The student app is the only page this server hosts, so send every other
+  // page to it, keeping the query string. API routes, the admin dashboard and
+  // the health check fall through to their own handlers.
   router.get('*', (req, res, next) => {
-    // Skip API routes, the admin dashboard and health check
     if (req.path.startsWith('/api/') || req.path.startsWith('/admin') || req.path === '/health') {
       return next();
     }
-    res.sendFile(path.join(publicPath, 'index.html'));
+    const queryStart = req.originalUrl.indexOf('?');
+    res.redirect(302, '/student/' + (queryStart === -1 ? '' : req.originalUrl.slice(queryStart)));
   });
 } else {
   // Development mode - just return a message
