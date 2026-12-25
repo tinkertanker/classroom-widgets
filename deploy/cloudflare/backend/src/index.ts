@@ -108,8 +108,31 @@ export class Backend extends Container<Env> {
   }
 }
 
+// Student app files that Cloudflare's edge may cache, and for how long. Vite puts
+// a content hash in every /student/assets/ name (JS, CSS, fonts), so a deploy
+// changes the names and old entries are never requested again. The favicons
+// keep their names, so they only stay a day. index.html is never cached: it
+// comes from the container every time, with helmet's headers.
+function edgeCacheControl(url: URL): string | undefined {
+  if (url.search) return undefined;
+  if (url.pathname.startsWith('/student/assets/')) return 'public, max-age=31536000, immutable';
+  if (url.pathname === '/student/favicon.svg' || url.pathname === '/student/favicon.ico') {
+    return 'public, max-age=86400';
+  }
+  return undefined;
+}
+
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    // Every student downloads the same files at class start; serve them from
+    // this colo's cache instead of the one 1/4-vCPU container.
+    const url = new URL(request.url);
+    const cacheControl = request.method === 'GET' ? edgeCacheControl(url) : undefined;
+    if (cacheControl) {
+      const hit = await caches.default.match(request);
+      if (hit) return hit;
+    }
+
     // Never forward a client-supplied X-Forwarded-For: the server reads the
     // last TRUST_PROXY entries for per-IP rate limits. CF-Connecting-IP is set
     // by Cloudflare's edge (and survives the service binding from the web
@@ -118,14 +141,27 @@ export default {
     const clientIp = request.headers.get('cf-connecting-ip');
     if (clientIp) headers.set('x-forwarded-for', clientIp);
     else headers.delete('x-forwarded-for');
-    headers.set('x-forwarded-proto', new URL(request.url).protocol.replace(':', ''));
+    headers.set('x-forwarded-proto', url.protocol.replace(':', ''));
+    // Cache an uncompressed copy; Cloudflare compresses it for each client.
+    if (cacheControl) headers.delete('accept-encoding');
 
     // Covers plain HTTP, Socket.IO polling and WebSocket upgrades alike;
     // Container.fetch proxies the WebSocket when the container accepts it.
     // The hint only matters when the object is first created: keep it (and so
     // the container) in Southeast Asia, where the classrooms are, instead of
     // wherever the first request after deploy happens to come from.
-    return env.BACKEND.getByName(INSTANCE_NAME, { locationHint: 'apac-se' })
+    const response = await env.BACKEND.getByName(INSTANCE_NAME, { locationHint: 'apac-se' })
       .fetch(new Request(request, { headers }));
+
+    // The server answers an unknown /student/ path with index.html (200,
+    // text/html), so cache only a real file.
+    const contentType = response.headers.get('content-type') ?? '';
+    if (!cacheControl || response.status !== 200 || contentType.startsWith('text/html')) {
+      return response;
+    }
+    const cacheable = new Response(response.body, response);
+    cacheable.headers.set('cache-control', cacheControl);
+    ctx.waitUntil(caches.default.put(request, cacheable.clone()));
+    return cacheable;
   },
 } satisfies ExportedHandler<Env>;
