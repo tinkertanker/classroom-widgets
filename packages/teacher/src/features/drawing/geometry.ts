@@ -136,5 +136,5 @@ export function shapeHitsPoint(shape: DrawingShape, point: Point, radius: number
 }
 
 export function toPoint(x: number, y: number, pressure: number): DrawingPoint {
-  return [Math.round(x * 10) / 10, Math.round(y * 10) / 10, pressure];
+  return [Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(pressure * 100) / 100];
 }

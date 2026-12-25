@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createStepLog, newTeacherContext, prepareEvidence, startStack, waitUntil } from './harness.mjs';
 
-const evidence = prepareEvidence('whiteboard', ['whiteboard.txt', 'whiteboard.png', 'blackboard.png', 'two-boards.png', 'panel.png']);
+const evidence = prepareEvidence('whiteboard', ['whiteboard.txt', 'whiteboard.png', 'blackboard.png', 'two-boards.png', 'small-help.png', 'panel.png']);
 const { step, write } = createStepLog(join(evidence, 'whiteboard.txt'));
 const STORAGE_KEY = 'classroom-widgets-storage-v2';
 let stack;
@@ -35,7 +35,7 @@ try {
     await page.getByRole('dialog').waitFor({ state: 'detached' });
   };
   const boards = page.locator('[data-board]');
-  const wrapperOf = board => page.locator('.widget-wrapper').filter({ has: board });
+  const wrapperOf = board => board.locator('xpath=ancestor::div[contains(@class, "widget-wrapper")][1]');
   const canvasOf = board => board.locator('svg[aria-label="Drawing canvas"]');
   // Shapes in the canvas's own units, with their colours.
   const shapesOf = board => canvasOf(board).locator('path').evaluateAll(paths => paths.map(path => {
@@ -100,6 +100,32 @@ try {
   assert.equal((await shapesOf(first)).length, 2);
   step('PASS: 6 and R draw a blue rectangle exactly between the drag corners; undo and redo work');
 
+  // With voice control on, two quick undos are chords, not a double-Ctrl
+  // press. A lone double Ctrl still opens it, so the check can see it.
+  const voiceHeading = page.getByRole('heading', { name: 'Voice Control' });
+  await page.getByTitle('Menu', { exact: true }).click();
+  await page.getByRole('menu').getByText('Voice Control').click();
+  await page.keyboard.press('Escape');
+  await first.getByTestId('whiteboard-grip').click();
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(300);
+  assert.equal(await voiceHeading.count(), 0, 'two quick undos do not start voice control');
+  assert.equal((await shapesOf(first)).length, 0, 'both undos reached the board');
+  await page.keyboard.press('Control');
+  await page.keyboard.press('Control');
+  await voiceHeading.waitFor();
+  await page.getByRole('button', { name: 'Close' }).last().click();
+  await voiceHeading.waitFor({ state: 'detached' });
+  await page.getByTitle('Menu', { exact: true }).click();
+  await page.getByRole('menu').getByText('Voice Control').click();
+  await page.keyboard.press('Escape');
+  await first.getByTestId('whiteboard-grip').click();
+  await page.keyboard.press('Control+Shift+z');
+  await page.keyboard.press('Control+Shift+z');
+  assert.equal((await shapesOf(first)).length, 2);
+  step('PASS: with voice control on, two quick undos undo twice and do not start it; a double Ctrl does');
+
   // D picks the pen here instead of opening the full-screen drawing layer.
   await page.keyboard.press('d');
   assert.equal(await first.getByRole('button', { name: 'Pen', exact: true }).getAttribute('aria-pressed'), 'true');
@@ -133,6 +159,15 @@ try {
   step('PASS: at 150% board zoom a line lands under the pointer');
 
   // Resizing gives more room without stretching the ink.
+  // Ink as drawn on screen, relative to the canvas, which a scaling bug changes.
+  const renderedOf = board => canvasOf(board).evaluate(svg => {
+    const origin = svg.getBoundingClientRect();
+    return [...svg.querySelectorAll('path')].map(path => {
+      const box = path.getBoundingClientRect();
+      return [box.left - origin.left, box.top - origin.top, box.width, box.height].map(Math.round);
+    });
+  });
+  const renderedBefore = await renderedOf(first);
   const before = await shapesOf(first);
   const svgBefore = await canvasOf(first).evaluate(svg => [svg.clientWidth, svg.clientHeight]);
   const wrapperBox = await wrapperOf(first).boundingBox();
@@ -143,6 +178,7 @@ try {
   const svgAfter = await canvasOf(first).evaluate(svg => [svg.clientWidth, svg.clientHeight]);
   assert.ok(svgAfter[0] > svgBefore[0] + 100 && svgAfter[1] > svgBefore[1] + 30, `canvas grew: ${svgBefore} -> ${svgAfter}`);
   assert.deepEqual(await shapesOf(first), before, 'ink keeps its size and place');
+  assert.deepEqual(await renderedOf(first), renderedBefore, 'ink is drawn at the same size and place');
   step('PASS: resizing grows the canvas and leaves the ink unscaled');
 
   // The grip moves the widget; a drag on the canvas draws instead.
@@ -189,9 +225,14 @@ try {
     await page.mouse.up();
   }
   assert.equal((await shapesOf(second)).length, 41);
-  await waitUntil(async () => (await storedLength()) > emptySize, 'the busy drawing is saved');
+  const savedShapeCounts = () => page.evaluate(key => {
+    const stored = JSON.parse(localStorage.getItem(key) || '{}');
+    const states = Object.values(stored.state?.workspaces ?? stored.workspaces ?? {}).flatMap(workspace => workspace.widgetStates ?? []);
+    return states.map(([, state]) => state?.shapes?.length).filter(count => count !== undefined);
+  }, STORAGE_KEY);
+  await waitUntil(async () => (await savedShapeCounts()).includes(41), 'all 41 strokes are saved');
   const busyBytes = (await storedLength()) - emptySize;
-  step(`PASS: a 40-stroke drawing (about 2,400 points) adds ${busyBytes.toLocaleString('en')} characters to saved state`);
+  step(`PASS: a 40-stroke drawing adds ${busyBytes.toLocaleString('en')} characters to saved state`);
 
   // Ink and board colour survive a reload.
   const firstShapes = await shapesOf(first);
@@ -201,6 +242,54 @@ try {
   assert.deepEqual(await shapesOf(boards.first()), firstShapes);
   assert.equal((await shapesOf(boards.nth(1))).length, 41);
   step('PASS: after a reload both boards keep their ink and the blackboard stays black');
+
+  // A board near its ink budget refuses a new stroke with a message, rather
+  // than growing saved state toward the browser's quota; clearing makes room.
+  await page.evaluate(key => {
+    const stored = JSON.parse(localStorage.getItem(key));
+    for (const workspace of Object.values(stored.workspaces)) {
+      for (const [, state] of workspace.widgetStates) {
+        if (state?.shapes?.length === 41) {
+          state.shapes.push({ id: 1, tool: 'pen', color: '#1e1e1e', size: 3, points: Array.from({ length: 29_990 }, (_, i) => [10 + (i % 100) / 10, 300, 0.5]) });
+        }
+      }
+    }
+    localStorage.setItem(key, JSON.stringify(stored));
+  }, STORAGE_KEY);
+  await page.reload();
+  await waitUntil(async () => (await shapesOf(boards.nth(1))).length === 42, 'the nearly full board loads');
+  const fullBoard = boards.nth(1);
+  const fullMessage = fullBoard.getByRole('status');
+  await fullBoard.getByTestId('whiteboard-grip').click();
+  await drag(fullBoard, [400, 250], [600, 300], { steps: 30 });
+  await fullMessage.waitFor();
+  assert.match(await fullMessage.textContent(), /This board is full/);
+  assert.equal((await shapesOf(fullBoard)).length, 42, 'the stroke over budget is not kept');
+  await page.keyboard.press('Delete');
+  assert.equal((await shapesOf(fullBoard)).length, 0);
+  assert.equal(await fullMessage.count(), 0, 'clearing makes room and removes the message');
+  await drag(fullBoard, [400, 250], [600, 300]);
+  assert.equal((await shapesOf(fullBoard)).length, 1);
+  step('PASS: a board at its ink budget refuses a stroke with a message, and clearing it makes room');
+
+  // On the smallest board the shortcut list scrolls inside it to its last row.
+  const small = fullBoard;
+  const smallBox = await wrapperOf(small).boundingBox();
+  await page.mouse.move(smallBox.x + smallBox.width - 2, smallBox.y + smallBox.height - 2);
+  await page.mouse.down();
+  await page.mouse.move(smallBox.x + 100, smallBox.y + 100, { steps: 10 });
+  await page.mouse.up();
+  await small.getByTestId('whiteboard-grip').click();
+  await page.keyboard.press('?');
+  const help = small.getByRole('region', { name: 'Drawing shortcuts' });
+  await help.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  const lastRow = await help.getByText('Whiteboard or blackboard').boundingBox();
+  const boardBox = await small.boundingBox();
+  assert.ok(boardBox.height <= 250, `board shrank to its minimum: ${boardBox.height}`);
+  assert.ok(lastRow.y + lastRow.height <= boardBox.y + boardBox.height, 'the last shortcut is inside the board');
+  await page.screenshot({ path: join(evidence, 'small-help.png') });
+  await page.keyboard.press('Escape');
+  step('PASS: on a minimum-size board the shortcut list scrolls to its last row inside the board');
 
   // Desktop panel: the same widget, themed by the dashboard, reporting each
   // stroke to the native shell through the panel bridge.
@@ -249,7 +338,35 @@ try {
   await panel.mouse.up();
   assert.equal(await canvasOf(panelBoard).locator('path').count(), 2, 'the oval and the arrow both show before any echo');
   await panel.screenshot({ path: join(evidence, 'panel.png') });
-  step('PASS: in a desktop panel the board follows the dark theme, takes keys, shows strokes before the shell echoes them, and reports them');
+
+  // The shell echoes the first stroke; the panel then sends the queued second.
+  const stateChanges = () => panel.evaluate(() => window.panelMessages.filter(m => m.type === 'panel-state-change'));
+  assert.equal((await stateChanges()).length, 1, 'the second stroke waits for the first to be acknowledged');
+  const snapshot = (revision, state) => ({
+    schemaVersion: 1, workspaceId: 'w', revision, stateRevision: revision, widgetId: 'board-1', widgetType: 27,
+    title: 'Whiteboard', preferredSize: { width: 800, height: 480 }, minimumSize: { width: 360, height: 280 },
+    maximumSize: null, isResizable: true, maintainsAspectRatio: false, hidden: false,
+    state, theme: 'dark', savedRandomiserLists: [],
+  });
+  await panel.evaluate(s => window.classroomWidgetPanel.receiveSnapshot(s), snapshot(2, reported.state));
+  await waitUntil(async () => (await stateChanges()).length === 2, 'the queued stroke is reported');
+  const queued = (await stateChanges())[1];
+  assert.equal(queued.baseRevision, 2);
+  assert.deepEqual(queued.state.shapes.map(shape => shape.tool), ['ellipse', 'arrow']);
+  assert.equal(await canvasOf(panelBoard).locator('path').count(), 2, 'the echo of the first stroke does not drop the second');
+  await panel.evaluate(s => window.classroomWidgetPanel.receiveSnapshot(s), snapshot(3, queued.state));
+  assert.equal(await canvasOf(panelBoard).locator('path').count(), 2);
+
+  // A restarted panel draws the ink the shell hands it.
+  const restarted = await panelContext.newPage();
+  restarted.on('pageerror', error => errors.push(error.message));
+  await restarted.goto(`${stack.teacherUrl}/?surface=widget-panel&widgetId=board-1`);
+  const restartedBoard = restarted.locator('[data-board]');
+  await restartedBoard.waitFor();
+  await restarted.evaluate(s => window.classroomWidgetPanel.receiveSnapshot(s), snapshot(4, { ...queued.state, board: 'white' }));
+  await waitUntil(async () => (await canvasOf(restartedBoard).locator('path').count()) === 2, 'the restarted panel shows the saved ink');
+  assert.equal(await restartedBoard.getAttribute('data-board'), 'white', 'a chosen board colour beats the dark theme');
+  step('PASS: in a desktop panel the board follows the dark theme, takes keys, shows strokes at once, sends them in order as the shell acknowledges, and restores them after a restart');
 
   assert.deepEqual(errors, []);
   step('PASS: no page errors');

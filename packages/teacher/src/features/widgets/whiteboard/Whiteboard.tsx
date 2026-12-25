@@ -40,6 +40,12 @@ const SHORTCUTS: [string, string][] = [
 ];
 
 const EMPTY: DrawingShape[] = [];
+
+// Ink is saved in the one localStorage record every widget shares, so a board
+// stops taking new strokes at about 0.5 MB rather than letting the record
+// outgrow the browser's quota, which would stop all saving.
+const INK_POINT_BUDGET = 30_000;
+const pointCount = (shapes: DrawingShape[]) => shapes.reduce((total, shape) => total + shape.points.length, 0);
 const INITIAL_STATE: WhiteboardState = {};
 
 const Whiteboard: React.FC<WhiteboardProps> = ({ savedState, onStateChange, isActive = false, renderTheme, isCompactPanel = false }) => {
@@ -55,6 +61,10 @@ const Whiteboard: React.FC<WhiteboardProps> = ({ savedState, onStateChange, isAc
   const [color, setColorValue] = useState<string>(DRAWING_COLORS[0].value);
   const [size, setSize] = useState<number>(DRAWING_SIZES[1].value);
   const [showHelp, setShowHelp] = useState(false);
+  // The ink a stroke was refused on for lack of room; any change to the ink,
+  // such as an erase or undo, may make room again and hides the message.
+  const [refusedOn, setRefusedOn] = useState<DrawingShape[] | null>(null);
+  const full = refusedOn === shapes;
   const [past, setPast] = useState<DrawingShape[][]>([]);
   const [future, setFuture] = useState<DrawingShape[][]>([]);
   const canvasRef = useRef<DrawingCanvasHandle>(null);
@@ -68,6 +78,11 @@ const Whiteboard: React.FC<WhiteboardProps> = ({ savedState, onStateChange, isAc
   const commit = useCallback((next: DrawingShape[]) => {
     const current = latest.current.shapes;
     if (next === current) return;
+    const nextPoints = pointCount(next);
+    if (nextPoints > INK_POINT_BUDGET && nextPoints > pointCount(current)) {
+      setRefusedOn(current);
+      return;
+    }
     setPast((steps) => [...steps, current]);
     setFuture([]);
     updateState({ shapes: next });
@@ -114,7 +129,7 @@ const Whiteboard: React.FC<WhiteboardProps> = ({ savedState, onStateChange, isAc
       // Dialogs and the full-screen drawing layer handle their own keys.
       if (document.querySelector('[role="dialog"]') || useDrawingStore.getState().isOpen) return;
 
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         if (gestureActive()) canvasRef.current?.cancel();
         else if (latest.current.showHelp) setShowHelp(false);
         else return;
@@ -132,7 +147,10 @@ const Whiteboard: React.FC<WhiteboardProps> = ({ savedState, onStateChange, isAc
         else clear();
       }
       e.preventDefault();
-      e.stopImmediatePropagation();
+      // Undo and redo chords still reach the app, which watches every
+      // Cmd/Ctrl chord so two quick undos never count as a double-Cmd press
+      // (which starts voice control). Nothing else acts on them.
+      if (!(e.metaKey || e.ctrlKey)) e.stopImmediatePropagation();
     };
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
@@ -140,8 +158,9 @@ const Whiteboard: React.FC<WhiteboardProps> = ({ savedState, onStateChange, isAc
 
   return (
     <div
-      className="flex h-full w-full flex-col overflow-hidden rounded-lg shadow-md"
-      style={{ backgroundColor: BOARD_BACKGROUNDS[board] }}
+      className="relative flex h-full w-full flex-col overflow-hidden rounded-lg shadow-md"
+      // A size container, so the shortcut list fits the board's height.
+      style={{ backgroundColor: BOARD_BACKGROUNDS[board], containerType: 'size' }}
       data-board={board}
     >
       {/* The canvas fills the widget, so on the board the grip moves it. */}
@@ -199,6 +218,14 @@ const Whiteboard: React.FC<WhiteboardProps> = ({ savedState, onStateChange, isAc
         dark={blackboard}
         onGestureStart={() => setShowHelp(false)}
       />
+      {full && (
+        <p
+          role="status"
+          className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit max-w-[90%] rounded-md bg-warm-gray-800/90 px-3 py-1.5 text-center text-xs text-white"
+        >
+          This board is full. Erase or clear some ink, or open another whiteboard.
+        </p>
+      )}
     </div>
   );
 };

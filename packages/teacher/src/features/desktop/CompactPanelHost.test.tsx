@@ -56,6 +56,17 @@ describe('CompactPanelHost', () => {
     });
   });
 
+  it('opens a panel at its declared width, even past the 420 cap on board sizes', async () => {
+    useWorkspaceStore.setState({
+      widgets: [{ id: 'board-1', type: WidgetType.WHITEBOARD, position: { x: 0, y: 0 }, size: { width: 640, height: 440 }, zIndex: 0 }],
+      widgetStates: new Map()
+    });
+    render(<CompactPanelHost />);
+
+    await waitFor(() => expect(postMessage).toHaveBeenCalledTimes(1));
+    expect(postMessage.mock.calls[0][0].widgets[0].preferredSize).toEqual({ width: 800, height: 480 });
+  });
+
   it('publishes the effective dashboard theme and updates on appearance changes', async () => {
     const { rerender } = render(<CompactPanelHost dashboardTheme="dark" />);
     await waitFor(() => expect(postMessage).toHaveBeenCalledTimes(1));

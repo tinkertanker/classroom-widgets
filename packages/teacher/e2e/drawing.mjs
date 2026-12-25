@@ -278,12 +278,15 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.getByRole('region', { name: 'Drawing shortcuts' }).count(), 0);
   assert.equal(await layer.count(), 1, 'first Escape only closes the shortcut list');
+  await page.keyboard.press('Control+Escape');
+  await page.keyboard.press('Alt+Escape');
+  assert.equal(await layer.count(), 1, 'Escape with Ctrl or Alt leaves drawing on');
   await page.keyboard.press('Escape');
   await layer.waitFor({ state: 'detached' });
   await page.getByTitle('More widgets (⌘K)').waitFor();
   await page.waitForTimeout(500);
   assert.equal(await page.getByRole('dialog').count(), 0, 'Cmd/Ctrl+K pressed while drawing does not open the launcher later');
-  step('PASS: ? shows the shortcut list; Escape closes it, then the layer, and the widget bar returns without a leaked launcher');
+  step('PASS: ? shows the shortcut list; Escape closes it, then the layer (Ctrl+Esc and Alt+Esc do not), and the widget bar returns without a leaked launcher');
 
   // The ink stays on screen after the palette closes, lets clicks through to
   // the widgets, and the Ink switch in the top bar hides and shows it.

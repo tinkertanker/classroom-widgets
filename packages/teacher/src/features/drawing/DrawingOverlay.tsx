@@ -74,7 +74,7 @@ const DrawingOverlay: React.FC = () => {
       const store = useDrawingStore.getState();
       let handled = true;
 
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         if (gestureActive()) canvasRef.current?.cancel();
         else if (showHelp) setShowHelp(false);
         else store.setOpen(false);

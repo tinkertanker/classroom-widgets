@@ -5,9 +5,11 @@
 import React, { forwardRef, memo, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import type { DrawingShape, DrawingTool } from './drawingStore';
+import { warmGray } from '@shared/constants/colors';
 import { constrainEnd, isFreehand, shapeHitsPoint, shapePath, strokeWidth, toPoint } from './geometry';
 
 const ERASER_RADIUS = 10;
+const MIN_POINT_GAP = 1;
 
 // On a dark board, black ink would vanish, so black and white swap places.
 export const DARK_SWAPS: Record<string, { value: string; name: string }> = {
@@ -145,11 +147,14 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(functi
   // Folds the pointer events since the last update into the shape in progress.
   const extendDraft = (shape: DrawingShape, e: React.PointerEvent) => {
     if (isFreehand(shape.tool)) {
-      const added = eventsOf(e).map((event) => {
+      // Points under a pixel apart add nothing visible but would be saved.
+      const points = [...shape.points];
+      for (const event of eventsOf(e)) {
         const [x, y] = local(event);
-        return toPoint(x, y, pressureOf(event));
-      });
-      return { ...shape, points: [...shape.points, ...added] };
+        const last = points[points.length - 1];
+        if (Math.hypot(x - last[0], y - last[1]) >= MIN_POINT_GAP) points.push(toPoint(x, y, pressureOf(event)));
+      }
+      return points.length === shape.points.length ? shape : { ...shape, points };
     }
     const start = shape.points[0];
     const pointer = local(e);
@@ -261,7 +266,7 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(functi
           cy={eraserAt[1]}
           r={ERASER_RADIUS}
           fill="rgba(255,255,255,0.5)"
-          stroke={dark ? '#d6d3d1' : '#57534e'}
+          stroke={dark ? warmGray[300] : warmGray[600]}
           strokeWidth={1}
           pointerEvents="none"
         />

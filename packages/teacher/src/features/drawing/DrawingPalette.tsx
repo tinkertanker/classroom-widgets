@@ -197,7 +197,7 @@ const DrawingPalette = forwardRef<HTMLDivElement, DrawingPaletteProps>(function 
           aria-label="Drawing shortcuts"
           className={clsx(
             'pointer-events-auto absolute right-0 z-10 w-80 max-w-full overflow-y-auto p-3 text-sm text-warm-gray-800 dark:text-warm-gray-100',
-            helpPlacement === 'above' ? 'bottom-full mb-2 max-h-[calc(100vh-6rem)]' : 'top-full mt-2 max-h-80',
+            helpPlacement === 'above' ? 'bottom-full mb-2 max-h-[calc(100vh-6rem)]' : 'top-full mt-2 max-h-[calc(100cqh-8rem)]',
             dropdownContainer
           )}
         >

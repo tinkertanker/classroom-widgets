@@ -112,9 +112,10 @@ const CompactPanelHost = ({ dashboardTheme = 'light', windowMode = 'compact' }: 
       const compactPanel = config.compactPanel;
       const minimumSize = compactPanel.minimumSize ?? config.minSize ?? { width: 220, height: 180 };
       const maximumSize = config.maxSize ?? null;
+      // A widget's board size caps at 420; a declared panel size is used as is.
       const preferredWidth = Math.max(minimumSize.width, Math.min(
-        compactPanel.preferredSize?.width ?? widget.size.width,
-        maximumSize?.width ?? 420
+        compactPanel.preferredSize?.width ?? Math.min(widget.size.width, 420),
+        maximumSize?.width ?? Infinity
       ));
       const preferredHeight = Math.max(minimumSize.height, Math.min(
         compactPanel.preferredSize?.height ?? (config.columnSizing === 'aspect-ratio'
