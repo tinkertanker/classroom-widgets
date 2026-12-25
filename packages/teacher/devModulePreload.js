@@ -30,10 +30,31 @@ const reporter = `(() => {
   addEventListener('pagehide', report, { once: true });
 })();`;
 
+// The page reports its preloaded modules too, even ones it no longer imports.
+// Keep only the reported modules that the HTML's entry scripts still reach
+// through imports between reported modules, so a removed import drops out.
+async function stillImported(server, entries, urls) {
+  const graph = server.environments.client.moduleGraph;
+  const resolve = (url) => graph.getModuleByUrl(url).catch(() => undefined);
+  const mods = await Promise.all(urls.map(resolve));
+  const reported = new Set(mods.filter(Boolean));
+  const reached = new Set();
+  const queue = (await Promise.all([...entries].map(resolve))).filter((mod) => reported.has(mod));
+  while (queue.length) {
+    const mod = queue.pop();
+    if (reached.has(mod)) continue;
+    reached.add(mod);
+    for (const next of mod.importedModules) if (reported.has(next)) queue.push(next);
+  }
+  return urls.filter((_url, i) => reached.has(mods[i]));
+}
+
 export default function devModulePreload() {
   let file;
   let manifest = {};
   let saveTimer;
+  // Scripts the HTML loads: Vite's client plus the page's module entries.
+  const entries = new Set(['/@vite/client']);
 
   return {
     name: 'dev-module-preload',
@@ -52,7 +73,7 @@ export default function devModulePreload() {
         req.on('data', (chunk) => {
           body += chunk;
         });
-        req.on('end', () => {
+        req.on('end', async () => {
           res.statusCode = 204;
           res.end();
           let report;
@@ -69,7 +90,7 @@ export default function devModulePreload() {
             .filter((url) => typeof url === 'string' && url.startsWith('/') && !url.startsWith('//'))
             .map((url) => url.replace(/([?&])t=\d+(&|$)/, (_m, sep, next) => (next ? sep : ''))))]
             .slice(0, MAX_URLS);
-          manifest[report.page] = urls;
+          manifest[report.page] = await stillImported(server, entries, urls);
           clearTimeout(saveTimer);
           saveTimer = setTimeout(() => {
             fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -78,7 +99,8 @@ export default function devModulePreload() {
         });
       });
     },
-    async transformIndexHtml(_html, ctx) {
+    async transformIndexHtml(html, ctx) {
+      for (const [, src] of html.matchAll(/<script\b[^>]*\bsrc="(\/[^"]*)"/g)) entries.add(src);
       const page = (ctx.originalUrl ?? ctx.path).split('#')[0];
       const graph = ctx.server?.environments.client.moduleGraph;
       const hrefs = await Promise.all((manifest[page] ?? []).map(async (url) => {
