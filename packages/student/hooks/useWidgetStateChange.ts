@@ -13,6 +13,8 @@ interface UseWidgetStateChangeParams<TState> {
   initialIsActive?: boolean;
   // `data` is the room's own state update; a bare active/paused change has none
   onStateChange: (isActive: boolean, data?: StateUpdate<TState>) => void;
+  // Extra fields for the read after a rejoin, such as the revision the card holds
+  rejoinRequestExtras?: () => Record<string, unknown>;
 }
 
 export const useWidgetStateChange = <TState extends object = Record<string, never>>({
@@ -21,12 +23,15 @@ export const useWidgetStateChange = <TState extends object = Record<string, neve
   roomType,
   widgetId,
   initialIsActive,
-  onStateChange
+  onStateChange,
+  rejoinRequestExtras
 }: UseWidgetStateChangeParams<TState>) => {
   const onStateChangeRef = useRef(onStateChange);
+  const rejoinRequestExtrasRef = useRef(rejoinRequestExtras);
   useEffect(() => {
     onStateChangeRef.current = onStateChange;
-  }, [onStateChange]);
+    rejoinRequestExtrasRef.current = rejoinRequestExtras;
+  }, [onStateChange, rejoinRequestExtras]);
 
   useEffect(() => {
     const handleWidgetStateChanged = (data: SessionWidgetStateChangedData) => {
@@ -47,7 +52,7 @@ export const useWidgetStateChange = <TState extends object = Record<string, neve
     // Ask once the socket has rejoined, as the server only answers members.
     const handleRejoined = (data: { success?: boolean }) => {
       if (!data?.success) return;
-      socket.emit(`${roomType}:requestState`, { sessionCode: roomCode, widgetId });
+      socket.emit(`${roomType}:requestState`, { sessionCode: roomCode, widgetId, ...rejoinRequestExtrasRef.current?.() });
     };
 
     socket.on('session:widgetStateChanged', handleWidgetStateChanged);

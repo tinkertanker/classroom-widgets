@@ -271,6 +271,74 @@ try {
     await student.getByText('Your choice', { exact: true }).waitFor();
     await student.getByText('100%', { exact: true }).waitFor();
   });
+
+  // Questions after a reconnect. Failure modes: the card rereads the list more
+  // than once per rejoin; the server resends a list the student already holds;
+  // a question asked while the student was offline never shows.
+  await room('questions', 'questions-a');
+  const asker = io(stack.serverUrl, { transports: ['websocket'] });
+  await new Promise(resolve => asker.once('connect', resolve));
+  asker.emit('session:join', { code: sessionCode, name: 'Dee' });
+  await new Promise(resolve => asker.once('session:joined', resolve));
+  const ask = async (question) => {
+    const reply = await asker.timeout(5000).emitWithAck('session:questions:submit',
+      { sessionCode, widgetId: 'questions-a', question, studentName: 'Dee' });
+    assert.equal(reply.success, true);
+  };
+  await ask('Why is the sky blue?');
+  await student.getByText('Why is the sky blue?', { exact: true }).waitFor();
+  // Socket.IO packets the page sends and receives, over WebSocket or polling
+  const frames = { sent: [], received: [] };
+  student.on('websocket', ws => {
+    ws.on('framesent', ({ payload }) => frames.sent.push(String(payload)));
+    ws.on('framereceived', ({ payload }) => frames.received.push(String(payload)));
+  });
+  student.on('request', request => {
+    if (request.url().includes('/socket.io/') && request.method() === 'POST') frames.sent.push(request.postData() || '');
+  });
+  student.on('response', response => {
+    if (response.url().includes('/socket.io/') && response.request().method() === 'GET') {
+      response.text().then(body => frames.received.push(body), () => {});
+    }
+  });
+  // What one reconnect cost: drop the transport, come back, let it settle.
+  const reconnect = async (whileOffline = async () => {}) => {
+    await context.setOffline(true);
+    await student.evaluate(() => window.dropTransports());
+    frames.sent.length = 0;
+    frames.received.length = 0;
+    await delay(500);
+    await whileOffline();
+    await context.setOffline(false);
+    await until(() => frames.received.some(frame => frame.includes('"questions:stateUpdate"')),
+      'the questions card rereads after the reconnect');
+    await delay(3000);
+    const count = (list, pattern) => list.reduce((n, frame) => n + (frame.match(pattern) || []).length, 0);
+    return {
+      joins: count(frames.sent, /\["session:join"/g),
+      questionReads: count(frames.sent, /\["questions:requestState"/g),
+      readsWithRev: count(frames.sent, /\["questions:requestState",\{[^}]*"sinceRev":\d+/g),
+      unchanged: count(frames.received, /\["questions:stateUpdate",\{[^}]*"unchanged":true/g),
+      fullLists: count(frames.received, /\["questions:stateUpdate",\{[^}]*"questions":\[/g),
+    };
+  };
+  await check('a reconnect that missed nothing gets no question list', async () => {
+    const cost = await reconnect();
+    step(`reconnect with nothing missed: ${JSON.stringify(cost)}`);
+    assert.equal(cost.questionReads, cost.joins);
+    assert.equal(cost.readsWithRev, cost.questionReads);
+    assert.equal(cost.unchanged, cost.questionReads);
+    assert.equal(cost.fullLists, 0);
+    assert.equal(await student.getByText('Why is the sky blue?', { exact: true }).count(), 1);
+  });
+  await check('a question asked while the student was offline shows after the reconnect', async () => {
+    const cost = await reconnect(() => ask('Asked during the blip?'));
+    step(`reconnect after a missed question: ${JSON.stringify(cost)}`);
+    await student.getByText('Asked during the blip?', { exact: true }).waitFor();
+    assert.equal(await student.getByText('Why is the sky blue?', { exact: true }).count(), 1);
+    assert.ok(cost.fullLists >= 1);
+  });
+  asker.disconnect();
   assert.deepEqual(failures, []);
 } catch (error) {
   step(`FAIL ${error.stack || error}`);

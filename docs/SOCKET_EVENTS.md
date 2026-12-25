@@ -250,19 +250,32 @@ For Poll widgets specifically:
 *   `Student → Server`: `session:questions:submit` with `{ sessionCode, widgetId, question, studentName }`
     - Note: Student sends `question` field, but server broadcasts as `text` field
 *   `Server → Student`: the per-request acknowledgement callback receives `{ success, questionId?, error? }`. Without a callback, older clients still receive `session:questions:submitted`.
-*   `Server → Teacher`: `questions:questionAdded` with `{ id, studentId, studentName, text, timestamp, answered, widgetId }`
-*   `Server → Students`: `questions:questionAdded` with `{ id, text, timestamp, answered, widgetId }`. Students see every question in the room but never who asked it; `questions:requestState` likewise returns questions without `studentId` or `studentName` to students.
-*   `Client → Server`: `questions:requestState` with `{ sessionCode, widgetId }` (the host or a joined student only)
-*   `Server → Client`: `questions:stateUpdate` with `{ isActive, questions, widgetId }`. The host's `questions` carry `studentId` and `studentName`; a student's do not.
+*   `Server → Teacher`: `questions:questionAdded` with `{ id, studentId, studentName, text, timestamp, answered, widgetId, rev }`
+*   `Server → Students`: `questions:questionAdded` with `{ id, text, timestamp, answered, widgetId, rev }`. Students see every question in the room but never who asked it; `questions:requestState` likewise returns questions without `studentId` or `studentName` to students.
+*   `Client → Server`: `questions:requestState` with `{ sessionCode, widgetId, sinceRev? }` (the host or a joined student only)
+*   `Server → Client`: `questions:stateUpdate` with `{ isActive, questions, rev, widgetId }`. The host's `questions` carry `studentId` and `studentName`; a student's do not. When `sinceRev` equals the room's current `rev`, the reply is `{ isActive, unchanged: true, rev, widgetId }` with no `questions`.
 
 **Management**
 
 *   `Teacher → Server`: `session:questions:markAnswered` with `{ sessionCode, widgetId, questionId }`
-*   `Server → All`: `questions:questionAnswered` with `{ questionId, widgetId }`
+*   `Server → All`: `questions:questionAnswered` with `{ questionId, widgetId, rev }`
 *   `Teacher → Server`: `session:questions:delete` with `{ sessionCode, widgetId, questionId }`
-*   `Server → All`: `questions:questionDeleted` with `{ questionId, widgetId }`
+*   `Server → All`: `questions:questionDeleted` with `{ questionId, widgetId, rev }`
 *   `Teacher → Server`: `session:questions:clearAll` with `{ sessionCode, widgetId }`
-*   `Server → All`: `questions:allCleared` with `{ widgetId }`
+*   `Server → All`: `questions:allCleared` with `{ widgetId, rev }`
+
+**List revision (`rev`)**
+
+Each questions room has an integer `rev` that grows by one on every add,
+answer, delete and clear, and starts above every revision earlier rooms
+reached, so a room recreated under the same widget id never reuses an old one.
+A student card keeps the `rev` of its last full list and advances it only while
+each broadcast's `rev` is exactly one more; a gap forgets it. When the card
+rereads after a rejoin it sends that value as `sinceRev`, so a reconnect that
+missed nothing gets `unchanged: true` instead of the whole list. Both sides
+stay compatible with older peers: a server without revisions ignores
+`sinceRev` and sends no `rev` (so the card never sends one), and an older
+client never sends `sinceRev` and ignores `rev`.
 
 ### Questions and Drop Box submission recovery
 

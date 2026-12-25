@@ -1,6 +1,9 @@
 const Room = require('./Room');
 const { LIMITS } = require('../config/constants');
 
+// The highest list revision any questions room in this process has reached
+let highestRev = 0;
+
 /**
  * Room class to manage questions submissions
  */
@@ -8,11 +11,20 @@ class QuestionsRoom extends Room {
   constructor(code, widgetId = null) {
     super(code, widgetId);
     this.questions = [];
+    // Bumped by one on every change students can see. It starts above every
+    // revision earlier rooms reached, so a room recreated under the same widget
+    // id never reuses a revision a reconnecting student still holds.
+    this.rev = ++highestRev;
     this.isActive = false; // All widgets start paused by default
   }
 
   getType() {
     return 'questions';
+  }
+
+  _bumpRev() {
+    this.rev++;
+    highestRev = Math.max(highestRev, this.rev);
   }
 
   /**
@@ -28,7 +40,9 @@ class QuestionsRoom extends Room {
       timestamp: Date.now(),
       answered: false
     };
-    return this._addToList(this.questions, question, LIMITS.MAX_QUESTIONS_PER_ROOM);
+    const added = this._addToList(this.questions, question, LIMITS.MAX_QUESTIONS_PER_ROOM);
+    if (added) this._bumpRev();
+    return added;
   }
 
   /**
@@ -38,6 +52,7 @@ class QuestionsRoom extends Room {
     const question = this.questions.find(q => q.id === questionId);
     if (question) {
       question.answered = true;
+      this._bumpRev();
       this.updateActivity();
       return true;
     }
@@ -48,7 +63,9 @@ class QuestionsRoom extends Room {
    * Delete a question
    */
   deleteQuestion(questionId) {
-    return this._removeFromList(this.questions, questionId);
+    const removed = this._removeFromList(this.questions, questionId);
+    if (removed) this._bumpRev();
+    return removed;
   }
 
   /**
@@ -56,6 +73,7 @@ class QuestionsRoom extends Room {
    */
   clearAllQuestions() {
     this.questions = [];
+    this._bumpRev();
     this.updateActivity();
   }
 
