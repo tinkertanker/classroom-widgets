@@ -23,11 +23,15 @@ const BATCH_MIN_ROOM_SIZE = 50;
 const batchRoomName = roomName => `qbatch:${roomName}`;
 
 /**
- * Add a socket that joined a widget room to its batch room when the socket
- * declared the capability and the room is a questions room.
+ * Put a socket that joined a questions room in that room's batch room exactly
+ * when it declared the capability. A socket that rejoins without it (the same
+ * socket, now running an older client) leaves the batch room again, so it
+ * goes back to questions:questionAdded instead of getting nothing.
  */
-function joinQuestionsBatchRoom(socket, roomType, roomName) {
-  if (roomType === 'questions' && socket.data.questionsBatch) socket.join(batchRoomName(roomName));
+function syncQuestionsBatchRoom(socket, roomType, roomName) {
+  if (roomType !== 'questions') return;
+  if (socket.data.questionsBatch) socket.join(batchRoomName(roomName));
+  else socket.leave(batchRoomName(roomName));
 }
 
 /**
@@ -61,7 +65,7 @@ function queueQuestionForBatch(io, room, roomName, question) {
 module.exports = {
   QUESTIONS_BATCH_CAP,
   batchRoomName,
-  joinQuestionsBatchRoom,
+  syncQuestionsBatchRoom,
   flushQuestionsBatch,
   queueQuestionForBatch
 };

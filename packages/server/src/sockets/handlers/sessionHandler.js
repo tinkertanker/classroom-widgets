@@ -3,7 +3,7 @@ const { validators } = require('../../utils/validation');
 const { logger } = require('../../utils/logger');
 const { clearHostDisconnectTimeout } = require('../hostDisconnectTimeouts');
 const { closeRoomAndNotify } = require('../closeRoom');
-const { QUESTIONS_BATCH_CAP, batchRoomName, joinQuestionsBatchRoom } = require('../questionsBatch');
+const { QUESTIONS_BATCH_CAP, batchRoomName, syncQuestionsBatchRoom } = require('../questionsBatch');
 const { eventRateLimiter, JOIN_MISS_EVENT } = require('../../middleware/socketAuth');
 const serverConfig = require('../../config/server.config');
 const { usageLog } = require('../../services/usageLog');
@@ -237,7 +237,7 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
       activeRoomsData.forEach(roomData => {
         const roomName = `${code}:${session._roomKey(roomData.roomType, roomData.widgetId)}`;
         socket.join(roomName);
-        joinQuestionsBatchRoom(socket, roomData.roomType, roomName);
+        syncQuestionsBatchRoom(socket, roomData.roomType, roomName);
       });
 
       socket.emit('session:joined', {
@@ -325,7 +325,7 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         const participantSocket = io.sockets.sockets.get(socketId);
         if (participantSocket) {
           participantSocket.join(`${session.code}:${roomId}`);
-          joinQuestionsBatchRoom(participantSocket, roomType, `${session.code}:${roomId}`);
+          syncQuestionsBatchRoom(participantSocket, roomType, `${session.code}:${roomId}`);
         }
       });
       

@@ -10,6 +10,14 @@
 // - A batch-capable student's revisions arrive out of order or with a gap, for
 //   example a questionAnswered sent before the batch holding its question, so
 //   the card forgets its rev and every reconnect reloads the whole list.
+// - The same for a delete or clear-all sent while a question is pending.
+// - A state read answered before the pending batch, so the batch arrives after
+//   the full list and its old revisions look like a gap; or a sinceRev read
+//   right after it is answered with the whole list instead of "unchanged".
+// - A reconnect that missed nothing (rev tracked through batches) gets the
+//   whole list instead of "unchanged".
+// - A socket that rejoins without the capability stays in the batch room and
+//   gets batches it cannot read (or nothing); or a rejoin with it is ignored.
 // - A batch still pending when its room closes is delivered after the close.
 const assert = require('node:assert/strict');
 const { io } = require('socket.io-client');
@@ -129,10 +137,109 @@ const added = socket => socket.inbox.flatMap(([event, data]) => {
       }
     });
 
+    // Each socket may ask twice per 3 s; rotate askers so no check is rate limited
+    let nextAsker = 0;
+    const asker = () => students[7 + (nextAsker++ % (students.length - 7))];
+    // A question is pending when it arrives within the window after a batch;
+    // the first ask after a quiet spell goes out at once and opens the window.
+    const pendingThen = async (follow) => {
+      await delay(400);
+      for (const s of everyone) s.inbox.length = 0;
+      await ask(asker(), code, `Opens the window ${Date.now()}`);
+      const questionId = await ask(asker(), code, `Pending ${Date.now()}`);
+      follow(questionId);
+    };
+    const contiguous = (event, count) => async () => {
+      await until(`every student saw ${event}`, () => everyone.every(s => s.inbox.some(([e]) => e === event)));
+      for (const s of everyone) {
+        const revs = revisions(s);
+        assert.equal(revs.length, count, `${event}: got revisions ${JSON.stringify(revs)}`);
+        assert.ok(revs.every((rev, i) => i === 0 || rev === revs[i - 1] + 1), `${event}: revisions not contiguous: ${revs}`);
+        const last = s.inbox.filter(([e]) => e.startsWith('questions:')).at(-1)[0];
+        assert.equal(last, event, `${event} arrived before a pending batch`);
+      }
+    };
+
+    await check('a delete right after a pending question arrives after the question, revisions contiguous', async () => {
+      await pendingThen(questionId => teacher.emit('session:questions:delete', { sessionCode: code, widgetId: WIDGET, questionId }));
+      await contiguous('questions:questionDeleted', 3)();
+    });
+
+    await check('a clear-all right after a pending question arrives after the question, revisions contiguous', async () => {
+      await pendingThen(() => teacher.emit('session:questions:clearAll', { sessionCode: code, widgetId: WIDGET }));
+      await contiguous('questions:allCleared', 3)();
+    });
+
+    await check('a state read sends the pending batch first, and a sinceRev read right after is unchanged', async () => {
+      const reader = students[4];
+      const readState = (extra = {}) => new Promise(resolve => {
+        reader.once('questions:stateUpdate', resolve);
+        reader.emit('questions:requestState', { sessionCode: code, widgetId: WIDGET, ...extra });
+      });
+      let full;
+      await pendingThen(() => { full = readState(); });
+      const state = await full;
+      const events = reader.inbox.map(([e]) => e).filter(e => e.startsWith('questions:'));
+      assert.equal(events.at(-1), 'questions:stateUpdate', `pending batch arrived after the full list: ${events}`);
+      const revs = revisions(reader);
+      assert.equal(revs.at(-1), state.rev, `the list's rev ${state.rev} is not the last batched rev ${revs}`);
+      await delay(400);
+      assert.equal(reader.inbox.filter(([e]) => e === 'questions:questionsAdded').length, events.filter(e => e === 'questions:questionsAdded').length,
+        'a batch arrived after the full list');
+      const again = await readState({ sinceRev: state.rev });
+      assert.equal(again.unchanged, true, 'a read at the current rev was answered with the whole list');
+      assert.equal(again.questions, undefined);
+    });
+
+    await check('a reconnect that missed nothing, with the rev tracked through batches, is answered unchanged', async () => {
+      await delay(400);
+      const tracker = await join(code, 'Tracker', ['questionsBatch']);
+      const first = await new Promise(resolve => {
+        tracker.once('questions:stateUpdate', resolve);
+        tracker.emit('questions:requestState', { sessionCode: code, widgetId: WIDGET });
+      });
+      // Track the rev the way the student card does: only while contiguous
+      let rev = first.rev;
+      tracker.on('questions:questionsAdded', d => d.questions.forEach(q => { rev = rev !== undefined && q.rev === rev + 1 ? q.rev : undefined; }));
+      tracker.on('questions:questionAdded', () => { rev = undefined; });
+      await Promise.all(Array.from({ length: 20 }, (_, i) => ask(asker(), code, `Before the blip ${i}`)));
+      await delay(600);
+      assert.notEqual(rev, undefined, 'the rev was lost while batches arrived');
+      tracker.disconnect();
+      const back = await join(code, 'Tracker', ['questionsBatch']);
+      const reply = await new Promise(resolve => {
+        back.once('questions:stateUpdate', resolve);
+        back.emit('questions:requestState', { sessionCode: code, widgetId: WIDGET, sinceRev: rev });
+      });
+      assert.equal(reply.unchanged, true, `reconnect at rev ${rev} got the whole list (server rev ${reply.rev})`);
+      back.disconnect();
+    });
+
+    await check('a same-socket rejoin without the capability gets questionAdded again, and with it gets batches again', async () => {
+      const switcher = students[5];
+      const rejoin = async (caps) => {
+        const joined = new Promise(resolve => switcher.once('session:joined', resolve));
+        switcher.emit('session:join', { code, name: 'Batch 5', studentId: switcher.id, ...(caps ? { caps } : {}) });
+        assert.equal((await joined).success, true, 'rejoin refused');
+      };
+      const kinds = async (text) => {
+        await delay(400);
+        switcher.inbox.length = 0;
+        await ask(asker(), code, text);
+        await until('the switcher got the question', () => added(switcher).some(q => q.text === text));
+        await delay(400);
+        return switcher.inbox.filter(([e]) => e === 'questions:questionAdded' || e === 'questions:questionsAdded').map(([e]) => e);
+      };
+      await rejoin();
+      assert.deepEqual(await kinds('After an old-app rejoin'), ['questions:questionAdded']);
+      await rejoin(['questionsBatch']);
+      assert.deepEqual(await kinds('After a new-app rejoin'), ['questions:questionsAdded']);
+    });
+
     await check('a batch pending when the room closes is never delivered after the close', async () => {
       for (const s of everyone) s.inbox.length = 0;
-      await ask(students[2], code, 'Before the close');
-      await ask(students[3], code, 'Pending at the close');
+      await ask(asker(), code, 'Before the close');
+      await ask(asker(), code, 'Pending at the close');
       teacher.emit('session:closeRoom', { sessionCode: code, roomType: 'questions', widgetId: WIDGET });
       await until('students saw the close', () => students.every(s => s.inbox.some(([e]) => e === 'session:roomClosed')));
       await openRoom();

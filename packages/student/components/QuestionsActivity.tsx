@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useId } from 'react';
 import { Socket } from 'socket.io-client';
+import type { QuestionsQuestionsAddedData } from '@shared/types/socket.types';
 import { getStudentQuestionColor } from '@shared/constants/studentQuestionColors';
 import { useWidgetStateChange } from '../hooks/useWidgetStateChange';
 import { useTextSubmission } from '../hooks/useTextSubmission';
@@ -8,7 +9,7 @@ import SubmissionFeedback from './SubmissionFeedback';
 interface Question {
   id: string;
   text: string;
-  timestamp: Date;
+  timestamp: number;
   answered?: boolean;
 }
 
@@ -69,7 +70,7 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
       }
     };
 
-    const handleQuestionAdded = (data: { id: string; text: string; timestamp: Date; answered: boolean; widgetId?: string; rev?: number }) => {
+    const handleQuestionAdded = (data: { id: string; text: string; timestamp: number; answered: boolean; widgetId?: string; rev?: number }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
         trackRev(data.rev);
         setQuestions(prev => {
@@ -81,7 +82,7 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
 
     // A batch of new questions, in revision order (servers that batch send
     // this instead of questions:questionAdded to clients that asked for it)
-    const handleQuestionsAdded = (data: { widgetId?: string; questions: Array<{ id: string; text: string; timestamp: Date; answered: boolean; rev?: number }> }) => {
+    const handleQuestionsAdded = (data: QuestionsQuestionsAddedData) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
         data.questions.forEach(q => trackRev(q.rev));
         setQuestions(prev => {
