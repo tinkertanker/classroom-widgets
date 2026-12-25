@@ -154,6 +154,10 @@ final class WidgetPanelCoordinator: NSObject {
         frameDefaultsWriter.flush()
     }
 
+    /// True while panels are handing over their pending edits. Panels must
+    /// stay hidden until then, even if the host publishes a new inventory.
+    private(set) var isPreparingDeactivation = false
+
     func prepareForDeactivation(completion: @escaping @MainActor ([WidgetPanelStateChange], Bool) -> Void) {
         compactPresentationActive = false
         let controllers = Array(panelControllers.values)
@@ -162,19 +166,21 @@ final class WidgetPanelCoordinator: NSObject {
             return
         }
 
+        isPreparingDeactivation = true
         var pendingChanges: [WidgetPanelStateChange] = []
         var allPrepared = true
         var remaining = controllers.count
         for controller in controllers {
             controller.hide()
             // Each controller answers exactly once, by its own deadline.
-            controller.takePendingState { change, prepared in
+            controller.takePendingState { [weak self] change, prepared in
                 if let change {
                     pendingChanges.append(change)
                 }
                 allPrepared = allPrepared && prepared
                 remaining -= 1
                 if remaining == 0 {
+                    self?.isPreparingDeactivation = false
                     completion(pendingChanges, allPrepared)
                 }
             }

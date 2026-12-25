@@ -282,13 +282,10 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
         // not be discarded. A stalled page (memory pressure, a long render) gets
         // a generous deadline; once it has answered, its checkpoint message
         // should follow at once, and any change it returned is still applied.
-        let giveUp: @MainActor (UInt64) -> Void = { nanoseconds in
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: nanoseconds)
-                finish(false)
-            }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            if !receivedResult { finish(false) }
         }
-        giveUp(10_000_000_000)
         messageHandler.onWritesCheckpoint = {
             receivedCheckpoint = true
             finishIfReady()
@@ -300,7 +297,10 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
             in: .page
         ) { result in
             receivedResult = true
-            giveUp(900_000_000)
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 900_000_000)
+                finish(false)
+            }
             guard case let .success(value) = result else {
                 resultPrepared = false
                 finishIfReady()

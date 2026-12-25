@@ -126,18 +126,38 @@ final class WidgetCheckpointTests: XCTestCase {
 
     @MainActor
     func testReloadKeepsEditFromPanelThatAnswersLate() async throws {
-        try await exerciseLatePanelAnswer(quit: false)
+        try await exerciseSlowPanel(quit: false, fault: .lateAnswer)
     }
 
     @MainActor
     func testQuitKeepsEditFromPanelThatAnswersLate() async throws {
-        try await exerciseLatePanelAnswer(quit: true)
+        try await exerciseSlowPanel(quit: true, fault: .lateAnswer)
     }
 
-    /// A panel page that is busy for longer than a second, as on a slow or
-    /// memory-starved Mac, still drains its queued edit when it answers.
     @MainActor
-    private func exerciseLatePanelAnswer(quit: Bool) async throws {
+    func testQuitKeepsEditFromPanelThatNeverConfirmsCheckpoint() async throws {
+        try await exerciseSlowPanel(quit: true, fault: .missingCheckpointMessage)
+    }
+
+    @MainActor
+    func testHostUpdateDuringSlowReloadDoesNotStartSecondQuit() async throws {
+        try await exerciseSlowPanel(quit: false, fault: .hostUpdateThenQuit)
+    }
+
+    private enum SlowPanelFault: String {
+        /// The page is busy for 2.5 s, longer than any earlier native deadline.
+        case lateAnswer
+        /// The page returns its edit but its checkpoint message never arrives.
+        case missingCheckpointMessage
+        /// While the page is busy, the host publishes an earlier write and the
+        /// teacher presses Quit.
+        case hostUpdateThenQuit
+    }
+
+    /// A panel page that is slow to hand over its queued edit, as on a slow or
+    /// memory-starved Mac, must not lose that edit on reload or quit.
+    @MainActor
+    private func exerciseSlowPanel(quit: Bool, fault: SlowPanelFault) async throws {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: WebRootResolver.resolve().appendingPathComponent("index.html").path),
                           "Build teacher assets with pnpm --filter @classroom-widgets/teacher build:desktop")
         _ = NSApplication.shared
@@ -150,36 +170,79 @@ final class WidgetCheckpointTests: XCTestCase {
         defer { panels.deactivate(); host.webView.stopLoading() }
         let (list, _) = try await openListAndQR(in: host)
         _ = try await list.evaluateJavaScript("window.classroomWidgetPanel.receiveSnapshot = () => {}; true")
-        try await type("A", in: list)
-        try await waitUntil { try await self.hostContains("A", host: host) }
+        if fault == .hostUpdateThenQuit {
+            // Hold the host's apply of A so it lands, and publishes an inventory,
+            // only after the reload has started.
+            _ = try await host.webView.evaluateJavaScript("""
+                (() => {
+                  const apply = window.classroomPanelHost.applyStateChange;
+                  window.heldApplies = [];
+                  window.classroomPanelHost.applyStateChange = change => change.flush ? apply(change)
+                    : new Promise(resolve => window.heldApplies.push(() => resolve(apply(change))));
+                  window.releaseApplies = () => { window.heldApplies.splice(0).forEach(run => run()); return true; };
+                  return true;
+                })()
+                """)
+            try await type("A", in: list)
+            try await waitUntil { (try? await host.webView.evaluateJavaScript("window.heldApplies.length === 1")) as? Bool == true }
+        } else {
+            try await type("A", in: list)
+            try await waitUntil { try await self.hostContains("A", host: host) }
+        }
         try await type("AB", in: list)
         let alreadySaved = try await hostContains("AB", host: host)
         XCTAssertFalse(alreadySaved, "The last edit must still be pending, not already saved")
-        // Block the panel's page for 1.5 s before it hands over its queued edit.
-        _ = try await list.evaluateJavaScript("""
-            (() => {
-              const take = window.classroomWidgetPanel.takePendingState;
-              window.classroomWidgetPanel.takePendingState = () => {
-                const start = Date.now();
-                while (Date.now() - start < 1500) {}
-                return take();
-              };
-              return true;
-            })()
-            """)
+        if fault == .missingCheckpointMessage {
+            _ = try await list.evaluateJavaScript("""
+                (() => {
+                  const handler = window.webkit.messageHandlers.classroomWidgetPanel;
+                  const post = handler.postMessage.bind(handler);
+                  handler.postMessage = message => { if (message.type !== 'panel-writes-checkpoint') post(message); };
+                  return true;
+                })()
+                """)
+        } else {
+            _ = try await list.evaluateJavaScript("""
+                (() => {
+                  const take = window.classroomWidgetPanel.takePendingState;
+                  window.classroomWidgetPanel.takePendingState = () => {
+                    const start = Date.now();
+                    while (Date.now() - start < 2500) {}
+                    return take();
+                  };
+                  return true;
+                })()
+                """)
+        }
 
+        var quitReady: Bool?
         if quit {
-            let ready = await host.prepareForTermination()
-            XCTAssertTrue(ready, "A slow but healthy panel must not refuse quit")
+            quitReady = await host.prepareForTermination()
+            XCTAssertEqual(quitReady, fault == .lateAnswer, fault == .lateAnswer
+                           ? "A slow but healthy panel must not refuse quit"
+                           : "A panel that never confirms its checkpoint must refuse quit")
         } else {
             host.reloadWidgets()
+        }
+        if fault == .hostUpdateThenQuit {
+            try await Task.sleep(nanoseconds: 300_000_000)
+            _ = try await host.webView.evaluateJavaScript("window.releaseApplies()")
+            try await waitUntil { try await self.hostContains("A", host: host) }
+            try await Task.sleep(nanoseconds: 300_000_000)
+            XCTAssertFalse(list.window?.isVisible ?? false, "A host update must not reshow panels that are still saving")
+            quitReady = await host.prepareForTermination()
+            XCTAssertEqual(quitReady, false, "Quit must wait for the reload already collecting edits")
+        }
+        var rebuiltText: String?
+        if quitReady != true {
             try await waitUntil { self.panelWebView(title: "List").map { $0 !== list } == true }
             let rebuilt = try XCTUnwrap(panelWebView(title: "List"))
             try await waitUntil { (try? await rebuilt.evaluateJavaScript("!!document.querySelector('textarea')")) as? Bool == true }
-            let text = try await rebuilt.evaluateJavaScript("document.querySelector('textarea').value") as? String
-            XCTAssertEqual(text, "AB", "Reload must keep the edit a slow panel handed over")
+            rebuiltText = try await rebuilt.evaluateJavaScript("document.querySelector('textarea').value") as? String
+            XCTAssertEqual(rebuiltText, "AB", "The reopened editor must show the edit the slow panel handed over")
         }
         try await waitUntil { try await self.hostContains("AB", host: host) }
+        print("SLOW-PANEL \(fault.rawValue) action=\(quit ? "quit" : "reload") quitReady=\(quitReady.map(String.init) ?? "n/a") rebuiltList=\(rebuiltText ?? "n/a") hostContainsAB=true")
     }
 
     @MainActor

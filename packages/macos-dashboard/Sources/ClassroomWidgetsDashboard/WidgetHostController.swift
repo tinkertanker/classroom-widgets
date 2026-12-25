@@ -352,6 +352,9 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
             resumeAfterFailedDeactivation(changes.filter { widgetIDs.contains($0.widgetID) })
             return
         }
+        // A reload or quit is still collecting edits from the panels; its
+        // completion decides whether they reopen.
+        guard !widgetPanelCoordinator.isPreparingDeactivation else { return }
         reloadInProgress = false
         widgetPanelCoordinator.activate()
     }
@@ -460,7 +463,6 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     private func resultWithTimeout<Value>(
-        nanoseconds: UInt64 = 1_000_000_000,
         operation: (@escaping @MainActor (Value) -> Void) -> Void
     ) async -> Value? {
         await withCheckedContinuation { continuation in
@@ -472,7 +474,7 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
             }
             operation { complete($0) }
             Task { @MainActor in
-                try? await Task.sleep(nanoseconds: nanoseconds)
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
                 complete(nil)
             }
         }
