@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { FaWifi, FaExpand, FaCompress, FaPlus, FaMinus } from 'react-icons/fa6';
+import { FaWifi, FaExpand, FaCompress, FaPlus, FaMinus, FaPen } from 'react-icons/fa6';
 import { clsx } from 'clsx';
 import { useWorkspace, useServerConnection, useBottomBar } from '@shared/hooks/useWorkspace';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
@@ -12,6 +12,8 @@ import { HudButton, HudButtonGroup, HudGroupButton } from '../../../components/u
 import { endZoomGesture } from '../../board/hooks/useZoomWithScroll';
 import Clock from './Clock';
 import VolumeControl from './VolumeControl';
+import { useDrawingStore } from '../../drawing/drawingStore';
+import { isNativeDesktop } from '@shared/utils/nativeBridge';
 
 interface TopControlsProps {
   onSwitchToCompact?: () => void;
@@ -187,6 +189,16 @@ const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
             icon={FaCompress}
             title="Switch to compact overlay"
             aria-label="Switch to compact overlay"
+          />
+        )}
+
+        {/* The drawing layer is a web proof of concept for now. */}
+        {!isNativeDesktop() && (
+          <HudButton
+            onClick={() => useDrawingStore.getState().setOpen(true)}
+            icon={FaPen}
+            title="Draw on screen (D)"
+            aria-label="Draw on screen"
           />
         )}
 

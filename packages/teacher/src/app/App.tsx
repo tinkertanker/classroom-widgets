@@ -27,10 +27,13 @@ import DesktopWindowControls from '../features/desktop/DesktopWindowControls';
 import CompactPanelHost from '../features/desktop/CompactPanelHost';
 import { bindWindowWidgetLauncher } from '../features/desktop/widgetLauncher';
 import { getMasterVolume } from '../store/audioVolumeStore';
+import { useDrawingStore } from '../features/drawing/drawingStore';
+import { isTypingTarget } from '../features/widgets/shared/utils/keyboard';
 
 import { ConfettiProvider } from '../contexts/ConfettiContext';
 
 const VoiceInterface = React.lazy(() => import('../features/voiceControl/components/VoiceInterface'));
+const DrawingOverlay = React.lazy(() => import('../features/drawing/DrawingOverlay'));
 
 
 
@@ -45,6 +48,7 @@ function App() {
   const layoutFormat = useWorkspaceStore((state) => state.layoutFormat);
   const setLayoutFormat = useWorkspaceStore((state) => state.setLayoutFormat);
   const voiceControlEnabled = useWorkspaceStore((state) => state.bottomBar.voiceControlEnabled ?? false);
+  const drawingOpen = useDrawingStore((state) => state.isOpen);
   const [isNarrowScreen, setIsNarrowScreen] = useState(
     typeof window !== 'undefined' ? window.innerWidth < NARROW_SCREEN_WIDTH : false
   );
@@ -201,6 +205,19 @@ function App() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         window.openClassroomWidgetLauncher?.();
+        return;
+      }
+
+      // D opens the web drawing layer; it handles its own keys once open.
+      if (
+        !isNativeDesktop() &&
+        e.key.toLowerCase() === 'd' &&
+        !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat &&
+        !isTypingTarget(e.target)
+      ) {
+        e.preventDefault();
+        if (stickerMode) updateStickerMode(false);
+        useDrawingStore.getState().setOpen(true);
         return;
       }
 
@@ -652,9 +669,12 @@ function App() {
           {/* Toolbar at bottom */}
           {(!isDashboardMode || (windowMode === 'canvas' && isDashboardVisible)) && (
           <>
+          {/* The widget bar sits above everything, so it steps aside while drawing. */}
+          {!drawingOpen && (
           <div className="toolbar-container">
             <BottomBar onToggleLayout={handleToggleLayoutNarrow} />
           </div>
+          )}
 
           {/* Web corner shortcuts are desktop-only; native chrome stays unchanged. */}
           {isNativeDesktop() ? (
@@ -670,6 +690,12 @@ function App() {
             </>
           ) : !isNarrowScreen && <WebAppCornerControls />}
           </>
+          )}
+
+          {drawingOpen && (
+            <React.Suspense fallback={null}>
+              <DrawingOverlay />
+            </React.Suspense>
           )}
 
           {/* Voice Control Interface */}
