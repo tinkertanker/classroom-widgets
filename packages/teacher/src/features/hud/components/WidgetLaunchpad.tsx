@@ -33,7 +33,7 @@ const groupDescriptions = {
 function groupFor(widget: WidgetConfig): keyof typeof groupDescriptions {
   if (widget.category === WidgetCategory.NETWORKED) return 'With students';
   if (widget.category === WidgetCategory.FUN) return 'Extras';
-  if ([WidgetType.TEXT_BANNER, WidgetType.IMAGE_DISPLAY, WidgetType.QRCODE, WidgetType.LINK_SHORTENER].includes(widget.type)) {
+  if ([WidgetType.TEXT_BANNER, WidgetType.IMAGE_DISPLAY, WidgetType.QRCODE, WidgetType.LINK_SHORTENER, WidgetType.WHITEBOARD].includes(widget.type)) {
     return 'Present';
   }
   return 'Run the class';

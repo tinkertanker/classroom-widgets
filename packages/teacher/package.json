@@ -23,6 +23,7 @@
     "e2e:usage": "node e2e/usageDashboard.mjs",
     "e2e:widget-chooser": "node e2e/widgetChooser.mjs",
     "e2e:drawing": "node e2e/drawing.mjs",
+    "e2e:whiteboard": "node e2e/whiteboard.mjs",
     "e2e:background-music": "node e2e/backgroundMusic.mjs",
     "e2e:widget-editing": "node e2e/widgetEditing.mjs",
     "e2e:widget-loading": "vite build --manifest && node e2e/widgetLoading.mjs",

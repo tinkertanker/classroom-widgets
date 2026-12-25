@@ -23,7 +23,8 @@ import {
   FaFileLines,
   FaPenNib,
   FaCode,
-  FaRadio
+  FaRadio,
+  FaChalkboard
 } from 'react-icons/fa6';
 import { GiSnake } from 'react-icons/gi';
 
@@ -57,6 +58,7 @@ const LazyWidgets = {
   Handout: lazy(() => import('../features/widgets/handout')),
   FillBlank: lazy(() => import('../features/widgets/activity/fillBlank')),
   CodeFillBlank: lazy(() => import('../features/widgets/activity/fillBlank/CodeFillBlank')),
+  Whiteboard: lazy(() => import('../features/widgets/whiteboard')),
 };
 
 const DEFAULT_SIZE: Size = { width: 350, height: 350 };
@@ -327,6 +329,28 @@ export class WidgetRegistry {
       columnSizing: 'fixed',
       features: {
         hasAudioPlayback: true,
+        isResizable: true
+      }
+    });
+
+    this.register({
+      type: WidgetType.WHITEBOARD,
+      name: 'Whiteboard',
+      icon: FaChalkboard,
+      component: LazyWidgets.Whiteboard,
+      defaultSize: { width: 800, height: 480 },
+      minSize: { width: 320, height: 240 },
+      category: WidgetCategory.TEACHING_TOOLS,
+      description: 'A white or black board to draw on',
+      compactPanel: {
+        supported: true,
+        menuEmoji: '🖍️',
+        preferredSize: { width: 800, height: 480 },
+        minimumSize: { width: 360, height: 280 }
+      },
+      columnSizing: 'fixed',
+      columnHeight: 440,
+      features: {
         isResizable: true
       }
     });
