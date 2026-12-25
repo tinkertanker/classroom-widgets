@@ -267,11 +267,13 @@ store.updateWidgetState(widgetId, {
 3. **Auto-Create**: Some commands create widget if none exists
 
 ```typescript
-const findWidgetByType = (type: WidgetType, preferFocused = true) => {
+// packages/teacher/src/features/voiceControl/services/commands/widgetLookup.ts
+export const findTargetWidget = (type: WidgetType): Widget | null => {
   const store = useWorkspaceStore.getState();
+  const focusedWidgetId = useWorkspaceUiStore.getState().focusedWidgetId;
 
-  if (preferFocused && store.focusedWidgetId) {
-    const focusedWidget = store.widgets.find(w => w.id === store.focusedWidgetId);
+  if (focusedWidgetId) {
+    const focusedWidget = store.widgets.find(w => w.id === focusedWidgetId);
     if (focusedWidget?.type === type) return focusedWidget;
   }
 

@@ -249,12 +249,10 @@ export default MyWidget;
 | `useNetworkedWidget` | Room lifecycle, recovery, session management |
 | `useNetworkedWidgetState` | Active state with socket sync and recovery |
 | `useSocketEvents` | Socket event listener management with cleanup |
-| `NetworkedWidgetEmpty` | Empty state UI before room exists |
+| `NetworkedWidgetEmpty` | Empty state UI before room exists, including the start button's text and disabled state |
 | `NetworkedWidgetControlBar` | Play/pause, settings, clear buttons |
 | `NetworkedWidgetOverlays` | Paused, reconnecting, disconnected overlays |
 | `NetworkedWidgetStats` | Floating stats display (top-right) |
-| `getEmptyStateButtonText` | Button text based on connection state |
-| `getEmptyStateDisabled` | Button disabled state logic |
 
 ### 3. Create Student Component
 

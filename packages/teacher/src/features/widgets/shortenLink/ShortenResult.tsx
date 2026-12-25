@@ -19,8 +19,7 @@ export const ShortenResult: React.FC<ShortenResultProps> = ({ link, shortenedLin
 
   const copyToClipboard = () => {
     // Show the tick only once the copy worked; a refused write leaves the copy icon.
-    const link = shortenedLink;
-    navigator.clipboard.writeText(link).then(() => showCopied(link), () => {});
+    navigator.clipboard.writeText(shortenedLink).then(() => showCopied(shortenedLink), () => {});
   };
 
   return (

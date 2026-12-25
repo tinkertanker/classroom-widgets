@@ -12,13 +12,17 @@ import type { RoomType as SharedRoomType } from '@shared/types/socket.types';
 
 /**
  * Every room type the server can create. `satisfies` rejects an entry that is not a shared
- * `RoomType`; the array stays a runtime value so `isKnownRoomType` can screen out room types
- * from a newer server. `ROOM_TYPE_META` below is a `Record<RoomType, ...>`, so adding a type
+ * `RoomType`, and the check below rejects a shared `RoomType` missing from the list; the array
+ * stays a runtime value so `isKnownRoomType` can screen out room types from a newer server. `ROOM_TYPE_META` below is a `Record<RoomType, ...>`, so adding a type
  * here forces a table entry.
  */
 export const ROOM_TYPES = ['poll', 'linkShare', 'rtfeedback', 'questions', 'handout', 'activity'] as const satisfies readonly SharedRoomType[];
 
 export type RoomType = (typeof ROOM_TYPES)[number];
+
+// Fails to compile when a shared room type is missing from `ROOM_TYPES`.
+const _everySharedRoomTypeListed: Exclude<SharedRoomType, RoomType> extends never ? true : never = true;
+void _everySharedRoomTypeListed;
 
 /** Tailwind classes for the three tinted surfaces of a room card's header. */
 export interface RoomPalette {
