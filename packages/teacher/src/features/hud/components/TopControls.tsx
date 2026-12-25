@@ -9,6 +9,7 @@ import { WorkspaceSwitcher } from '../../workspace';
 import { useHudProximityContext } from '@shared/hooks/useHudProximity';
 import { hudContainer, hudProximity, zIndex } from '@shared/utils/styles';
 import { HudButton, HudButtonGroup, HudGroupButton } from '../../../components/ui';
+import { endZoomGesture } from '../../board/hooks/useZoomWithScroll';
 import Clock from './Clock';
 import VolumeControl from './VolumeControl';
 
@@ -45,6 +46,9 @@ const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
   };
 
   const handleZoom = (newScale: number) => {
+    // Buttons and keyboard activation end any pinch or wheel zoom first, so
+    // its pending frame can't overwrite the requested scale
+    endZoomGesture();
     const container = document.querySelector('.board-scroll-container') as HTMLElement;
     if (!container) {
       setScale(newScale);

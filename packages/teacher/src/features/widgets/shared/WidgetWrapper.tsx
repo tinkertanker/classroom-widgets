@@ -1,9 +1,9 @@
-import React, { useCallback, useRef, useEffect, memo } from 'react';
+import React, { useCallback, useRef, useEffect, useLayoutEffect, memo } from 'react';
 import { Rnd, type RndDragCallback, type RndResizeCallback } from 'react-rnd';
 import { clsx } from 'clsx';
 import { FaXmark } from 'react-icons/fa6';
 import { useWidget, useWidgetDrag } from '@shared/hooks/useWidget';
-import { useWorkspace } from '@shared/hooks/useWorkspace';
+import { useWidgetScale } from '@shared/hooks/useWorkspace';
 import { widgetRegistry } from '../../../services/WidgetRegistry';
 import { Position, Size } from '@shared/types';
 import { debug } from '@shared/utils/debug';
@@ -21,7 +21,7 @@ interface WidgetWrapperProps {
 const WidgetWrapper: React.FC<WidgetWrapperProps> = ({ widgetId, children }) => {
   const { widget, move, resize, focus, remove } = useWidget(widgetId);
   const { isBeingDragged, startDrag, stopDrag } = useWidgetDrag(widgetId);
-  const { scale } = useWorkspace();
+  const scale = useWidgetScale();
   const isDashboardMode = isDesktopDashboardMode();
   const rndRef = useRef<Rnd>(null);
   // Give the pointer a generous 2s to reach the trash button, which sits outside
@@ -83,7 +83,10 @@ const WidgetWrapper: React.FC<WidgetWrapperProps> = ({ widgetId, children }) => 
     move(position);
   }, [dispatchInteraction, resize, move]);
 
-  useEffect(() => {
+  // Layout effect: the press that releases a zoom gesture's frozen scale can
+  // also start a drag, and react-draggable must see the repositioned state
+  // before the first pointer move, not a still-pending passive update
+  useLayoutEffect(() => {
     if (widget && rndRef.current && rndRef.current.updatePosition) {
       // Force position update when scale changes
       rndRef.current.updatePosition({ x: widget.position.x, y: widget.position.y });

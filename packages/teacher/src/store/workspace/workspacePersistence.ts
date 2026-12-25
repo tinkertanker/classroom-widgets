@@ -1,4 +1,4 @@
-import type { StateStorage } from 'zustand/middleware';
+import type { PersistStorage, StorageValue } from 'zustand/middleware';
 import { BackgroundType } from '@shared/types';
 import { createDefaultShortenerSettings } from '@shared/utils/urlShortener';
 import {
@@ -53,9 +53,11 @@ let lastPersistedZustandValue: string | null = null;
 // Persisting is expensive (two JSON.parse calls plus a full re-stringify of the
 // V2 storage object, written to two localStorage keys), and Zustand's persist
 // middleware calls setItem on every store change — including focus changes and
-// drag stops. Batch rapid updates and write at most once per window.
+// drag stops. Batch rapid updates and write at most once per window. The value
+// is queued as the object Zustand passes (store state is immutable) and only
+// stringified when the write flushes, not on every change.
 const PERSIST_DEBOUNCE_MS = 300;
-let pendingPersistValue: string | null = null;
+let pendingPersistValue: StorageValue<PersistedWorkspaceState> | null = null;
 // Workspace the pending value belongs to, captured when the write is queued:
 // another window can change currentWorkspaceId in localStorage before the
 // flush fires, and the value must not be written under the new id
@@ -68,7 +70,7 @@ function flushPendingPersist(): void {
     persistTimeoutId = null;
   }
   if (pendingPersistValue !== null) {
-    const value = pendingPersistValue;
+    const value = JSON.stringify(pendingPersistValue);
     const workspaceId = pendingPersistWorkspaceId;
     pendingPersistValue = null;
     pendingPersistWorkspaceId = null;
@@ -96,14 +98,8 @@ if (typeof window !== 'undefined') {
   });
 }
 
-/**
- * Custom storage adapter that handles the multi-workspace V2 format.
- * (Formerly also migrated from V1's single-workspace, Zustand-default
- * format; that format's support was removed 2026-08 once no v1
- * population remained.)
- */
-export const workspaceStorage: StateStorage = {
-  getItem: (_name: string): string | null => {
+// Builds the JSON string Zustand's persist value would have from the V2 format
+function readZustandValue(): string | null {
     try {
       // First, try to load V2 format
       const v2Raw = localStorage.getItem(STORAGE_KEY);
@@ -142,13 +138,23 @@ export const workspaceStorage: StateStorage = {
       console.error('[Storage] Error reading storage:', error);
       return null;
     }
+}
+
+/**
+ * Custom storage adapter that handles the multi-workspace V2 format.
+ * (Formerly also migrated from V1's single-workspace, Zustand-default
+ * format; that format's support was removed 2026-08 once no v1
+ * population remained.) Used directly as Zustand's PersistStorage rather
+ * than through createJSONStorage, which would stringify the whole state on
+ * every store change; writeStorageValue skips values equal to the last write.
+ */
+export const workspaceStorage: PersistStorage<PersistedWorkspaceState> = {
+  getItem: () => {
+    const raw = readZustandValue();
+    return raw === null ? null : JSON.parse(raw) as StorageValue<PersistedWorkspaceState>;
   },
 
-  setItem: (_name: string, value: string): void => {
-    if (value === lastPersistedZustandValue && pendingPersistValue === null) {
-      return;
-    }
-
+  setItem: (_name, value) => {
     pendingPersistValue = value;
     try {
       pendingPersistWorkspaceId = currentWorkspaceIdSource();
@@ -161,7 +167,7 @@ export const workspaceStorage: StateStorage = {
     }
   },
 
-  removeItem: (_name: string): void => {
+  removeItem: () => {
     if (persistTimeoutId !== null) {
       clearTimeout(persistTimeoutId);
       persistTimeoutId = null;

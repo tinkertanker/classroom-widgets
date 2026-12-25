@@ -14,7 +14,9 @@ vi.mock('@shared/hooks/useWorkspace', () => ({
   })
 }));
 
-import { useZoomWithScroll } from './useZoomWithScroll';
+import { endZoomGesture, useZoomWithScroll } from './useZoomWithScroll';
+import { useWorkspaceStore } from '../../../store/workspaceStore';
+import { useWorkspaceUiStore } from '../../../store/workspaceUiStore';
 
 interface ZoomInstallerProps {
   containerRef: React.RefObject<HTMLDivElement>;
@@ -39,6 +41,10 @@ describe('useZoomWithScroll', () => {
   beforeEach(() => {
     workspaceMock.value = 1;
     workspaceMock.setScale.mockReset();
+    // The hook reads the committed scale back from the store at gesture start
+    workspaceMock.setScale.mockImplementation((scale: number) => useWorkspaceStore.setState({ scale }));
+    useWorkspaceStore.setState({ scale: 1, currentWorkspaceId: 'workspace-a' });
+    useWorkspaceUiStore.setState({ frozenWidgetScale: null });
   });
 
   afterEach(() => {
@@ -294,5 +300,106 @@ describe('useZoomWithScroll', () => {
     expect(workspaceMock.setScale).toHaveBeenLastCalledWith(1);
     expect(board.scrollLeft).toBeCloseTo(30 * 1 - 50);
     expect(board.scrollTop).toBeCloseTo(30 * 1 - 50);
+  });
+
+  const installWithManualFrames = () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<ZoomHarness isEnabled={false} />);
+    const board = screen.getByTestId('board');
+    const animationFrames = new Map<number, FrameRequestCallback>();
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      animationFrames.set(1, callback);
+      return 1;
+    });
+    vi.stubGlobal('cancelAnimationFrame', () => animationFrames.clear());
+    rerender(<ZoomHarness isEnabled />);
+    const wheel = (deltaY: number) => board.dispatchEvent(new WheelEvent('wheel', { cancelable: true, ctrlKey: true, deltaY }));
+    const runFrame = () => { const frame = animationFrames.get(1); animationFrames.clear(); frame?.(0); };
+    return { board, wheel, runFrame, animationFrames };
+  };
+  const pointer = (type: string, pointerType: string, pointerId = 1) => {
+    const event = new Event(type, { bubbles: true });
+    Object.defineProperties(event, { pointerType: { value: pointerType }, pointerId: { value: pointerId } });
+    window.dispatchEvent(event);
+  };
+
+  // Widgets keep one scale for the whole gesture (no per-frame re-render), but
+  // a press must hand them the live scale before react-rnd starts a drag.
+  it('freezes the widget scale for a gesture and releases it on a press or at gesture end', () => {
+    const { wheel, runFrame } = installWithManualFrames();
+    wheel(-10);
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBe(1);
+    runFrame();
+    // The workspace scale follows every rendered frame, so saving sees it
+    expect(useWorkspaceStore.getState().scale).toBeCloseTo(Math.exp(0.1));
+    pointer('pointerdown', 'mouse');
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBeNull();
+    // With the mouse still held, continuing or restarting the zoom keeps widgets live
+    vi.advanceTimersByTime(100);
+    wheel(-10);
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBeNull();
+    pointer('pointerup', 'mouse');
+    vi.advanceTimersByTime(100);
+    wheel(-10);
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).not.toBeNull();
+    vi.advanceTimersByTime(100);
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBeNull();
+  });
+
+  // A zoom button (clicked or activated by keyboard) must win over a frame the
+  // gesture had queued, or the queued frame restores the old scale.
+  it('drops the pending frame and timeout when a zoom action ends the gesture', () => {
+    const { wheel, animationFrames } = installWithManualFrames();
+    wheel(-40);
+    endZoomGesture();
+    expect(animationFrames.size).toBe(0);
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBeNull();
+    vi.advanceTimersByTime(200);
+    expect(workspaceMock.setScale).not.toHaveBeenCalled();
+  });
+
+  // Switching, creating or deleting a workspace must not let the outgoing
+  // gesture's queued frame write its scale into the new workspace.
+  it('ends the gesture when the current workspace changes', () => {
+    const { wheel, runFrame, animationFrames } = installWithManualFrames();
+    wheel(-40);
+    runFrame();
+    wheel(-10);
+    useWorkspaceStore.setState({ currentWorkspaceId: 'workspace-b', scale: 1 });
+    expect(animationFrames.size).toBe(0);
+    vi.advanceTimersByTime(200);
+    expect(workspaceMock.setScale).toHaveBeenCalledTimes(1);
+    expect(useWorkspaceStore.getState().scale).toBe(1);
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBeNull();
+  });
+
+  // A widget added without a press (paste, voice, keyboard) mounts and
+  // measures with the scale it reads, so it must read the live one.
+  it('releases the frozen widget scale when the widget list changes mid-gesture', () => {
+    const { wheel } = installWithManualFrames();
+    wheel(-10);
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBe(1);
+    useWorkspaceStore.setState({ widgets: [...useWorkspaceStore.getState().widgets] });
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBeNull();
+  });
+
+  // A widget drag already under way (one finger on a widget, or react-rnd's
+  // drag state) must keep the live scale when a pinch starts.
+  it('does not freeze while a finger is held on a widget or a drag is in progress', () => {
+    const { board, wheel } = installWithManualFrames();
+    const widget = document.createElement('div');
+    widget.className = 'widget-wrapper';
+    board.appendChild(widget);
+    const press = new Event('pointerdown', { bubbles: true });
+    Object.defineProperties(press, { pointerType: { value: 'touch' }, pointerId: { value: 7 } });
+    widget.dispatchEvent(press);
+    wheel(-10);
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBeNull();
+    pointer('pointerup', 'touch', 7);
+    vi.advanceTimersByTime(100);
+    useWorkspaceUiStore.setState({ dragState: { isDragging: true, draggedWidgetId: 'w', dropTarget: null } });
+    wheel(-10);
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBeNull();
+    useWorkspaceUiStore.setState({ dragState: { isDragging: false, draggedWidgetId: null, dropTarget: null } });
   });
 });

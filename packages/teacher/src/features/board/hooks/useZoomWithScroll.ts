@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { useWorkspace } from '@shared/hooks/useWorkspace';
+import { useWorkspaceStore } from '../../../store/workspaceStore';
+import { useWorkspaceUiStore } from '../../../store/workspaceUiStore';
 
 interface ZoomOptions {
   scaleSensitivity?: number;
@@ -23,6 +25,11 @@ const isWebKitGestureEvent = (event: Event): event is WebKitGestureEvent => {
     && typeof candidate.clientY === 'number'
   );
 };
+
+// Ends the board's zoom gesture now, dropping any frame not yet rendered.
+// Explicit zoom actions call it before applying their own scale.
+let endActiveZoomGesture: (() => void) | null = null;
+export const endZoomGesture = () => endActiveZoomGesture?.();
 
 export const useZoomWithScroll = (
   containerRef: React.RefObject<HTMLDivElement>,
@@ -61,6 +68,22 @@ export const useZoomWithScroll = (
       y: (touches[0].clientY + touches[1].clientY) / 2
     });
 
+    // Every frame commits the visible scale to the workspace store (so saving
+    // and workspace switches always see what is on screen), but widgets read
+    // a scale frozen for the gesture, unless a drag or resize may be in
+    // progress (a mouse or pen held, or a finger held on a widget), since
+    // react-rnd needs the live scale for it.
+    const heldPointers = new Set<number>();
+    const freezeWidgetScale = () => {
+      if (heldPointers.size > 0 || useWorkspaceUiStore.getState().dragState.isDragging) return;
+      useWorkspaceUiStore.getState().setFrozenWidgetScale(currentScaleRef.current);
+    };
+    const thawWidgetScale = () => {
+      if (useWorkspaceUiStore.getState().frozenWidgetScale !== null) {
+        useWorkspaceUiStore.getState().setFrozenWidgetScale(null);
+      }
+    };
+
     const scheduleScroll = (scrollX: number, scrollY: number) => {
       if (scrollRaf.current !== null) {
         cancelAnimationFrame(scrollRaf.current);
@@ -87,7 +110,10 @@ export const useZoomWithScroll = (
     };
 
     const startZoomGesture = (clientX: number, clientY: number) => {
+      // The store is current unless a frame is still waiting to render
+      if (scrollRaf.current === null) currentScaleRef.current = useWorkspaceStore.getState().scale;
       initialScale.current = currentScaleRef.current;
+      freezeWidgetScale();
 
       const containerRect = container.getBoundingClientRect();
       zoomCenter.current = {
@@ -122,7 +148,42 @@ export const useZoomWithScroll = (
     const resetZoomGesture = () => {
       initialDistance.current = null;
       zoomOriginBoard.current = null;
+      thawWidgetScale();
     };
+
+    const endGestureNow = () => {
+      if (wheelEndTimeout.current) {
+        clearTimeout(wheelEndTimeout.current);
+        wheelEndTimeout.current = null;
+      }
+      if (scrollRaf.current !== null) {
+        cancelAnimationFrame(scrollRaf.current);
+        scrollRaf.current = null;
+      }
+      resetZoomGesture();
+    };
+    endActiveZoomGesture = endGestureNow;
+
+    // A press must not start a drag or resize with the frozen scale
+    const handlePointerDown = (event: PointerEvent) => {
+      // Mouse and pen anywhere, and any finger on a widget, may start a drag or
+      // resize; pinch fingers on the empty board don't block the freeze
+      const onWidget = event.target instanceof Element && event.target.closest('.widget-wrapper') !== null;
+      if (event.pointerType !== 'touch' || onWidget) heldPointers.add(event.pointerId);
+      thawWidgetScale();
+    };
+    const handlePointerUp = (event: PointerEvent) => {
+      heldPointers.delete(event.pointerId);
+    };
+
+    // A workspace switch, create or delete replaces the board: end the
+    // gesture so no pending frame lands in the new workspace. A widget added
+    // or changed without a press (paste, voice, keyboard) must mount and
+    // measure with the live scale, so that thaws the widgets too.
+    const unsubscribeWorkspace = useWorkspaceStore.subscribe((state, prev) => {
+      if (state.currentWorkspaceId !== prev.currentWorkspaceId) endGestureNow();
+      else if (state.widgets !== prev.widgets) thawWidgetScale();
+    });
 
     const handleTouchEnd = (event: TouchEvent) => {
       if (event.touches.length < 2) {
@@ -183,6 +244,9 @@ export const useZoomWithScroll = (
     container.addEventListener('gesturechange', handleGestureChange, { passive: false });
     container.addEventListener('gestureend', handleGestureEnd, { passive: false });
     container.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('pointerdown', handlePointerDown, { capture: true });
+    window.addEventListener('pointerup', handlePointerUp, { capture: true });
+    window.addEventListener('pointercancel', handlePointerUp, { capture: true });
 
     return () => {
       container.removeEventListener('touchstart', handleTouchStart);
@@ -193,6 +257,12 @@ export const useZoomWithScroll = (
       container.removeEventListener('gesturechange', handleGestureChange);
       container.removeEventListener('gestureend', handleGestureEnd);
       container.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+      window.removeEventListener('pointerup', handlePointerUp, { capture: true });
+      window.removeEventListener('pointercancel', handlePointerUp, { capture: true });
+      unsubscribeWorkspace();
+      if (endActiveZoomGesture === endGestureNow) endActiveZoomGesture = null;
+      thawWidgetScale();
 
       if (wheelEndTimeout.current) {
         clearTimeout(wheelEndTimeout.current);

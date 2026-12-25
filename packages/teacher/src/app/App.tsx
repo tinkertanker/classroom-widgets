@@ -3,7 +3,7 @@ import './App.css';
 import { ModalProvider } from '../contexts/ModalContext';
 import { SocketProvider } from '../contexts/SocketProvider';
 import { SessionProvider } from '../contexts/SessionContext';
-import { useWorkspace } from '@shared/hooks/useWorkspace';
+import { useWidgetScale } from '@shared/hooks/useWorkspace';
 import { MIN_SCREEN_WIDTH, NARROW_SCREEN_WIDTH } from '@shared/constants/screenConstants';
 import { STICKER_MODE_CHANGE_EVENT } from '@shared/constants/events';
 import { useWorkspaceStore } from '../store/workspaceStore';
@@ -36,7 +36,8 @@ const VoiceInterface = React.lazy(() => import('../features/voiceControl/compone
 
 
 function App() {
-  const { theme, scale } = useWorkspace();
+  const theme = useWorkspaceStore((state) => state.theme);
+  const scale = useWidgetScale();
   const addWidget = useWorkspaceStore((state) => state.addWidget);
   const updateWidgetState = useWorkspaceStore((state) => state.updateWidgetState);
   const resizeWidget = useWorkspaceStore((state) => state.resizeWidget);
@@ -296,8 +297,10 @@ function App() {
         const scrollContainer = document.querySelector('.board-scroll-container') as HTMLElement;
         if (scrollContainer) {
           const scrollRect = scrollContainer.getBoundingClientRect();
-          const centerX = (scrollContainer.scrollLeft + scrollRect.width / 2) / scale;
-          const centerY = (scrollContainer.scrollTop + scrollRect.height / 2) / scale;
+          // Live scale: the widget scale is held during a zoom gesture
+          const liveScale = useWorkspaceStore.getState().scale;
+          const centerX = (scrollContainer.scrollLeft + scrollRect.width / 2) / liveScale;
+          const centerY = (scrollContainer.scrollTop + scrollRect.height / 2) / liveScale;
           return {
             x: centerX - widgetWidth / 2,
             y: centerY - widgetHeight / 2
@@ -406,7 +409,7 @@ function App() {
 
     document.addEventListener('paste', handlePaste);
     return () => document.removeEventListener('paste', handlePaste);
-  }, [scale, addWidget, updateWidgetState, resizeWidget, setFocusedWidget]);
+  }, [addWidget, updateWidgetState, resizeWidget, setFocusedWidget]);
 
   // Voice command processing handler
   const handleVoiceCommand = useCallback(async (transcript: string) => {
@@ -515,8 +518,9 @@ function App() {
       const clickX = e.clientX - scrollRect.left;
       const clickY = e.clientY - scrollRect.top;
       
-      const boardX = (clickX + scrollContainer.scrollLeft) / scale;
-      const boardY = (clickY + scrollContainer.scrollTop) / scale;
+      const liveScale = useWorkspaceStore.getState().scale;
+      const boardX = (clickX + scrollContainer.scrollLeft) / liveScale;
+      const boardY = (clickY + scrollContainer.scrollTop) / liveScale;
       
       // Center the sticker (actual rendered size: 150x150)
       const stickerWidth = 150;

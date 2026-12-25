@@ -13,6 +13,7 @@ vi.mock('../sounds/trash-crumple.mp3', () => ({ default: 'trash-crumple.mp3' }))
 
 vi.mock('@shared/hooks/useWorkspace', () => ({
   useWorkspace: () => ({ theme: 'light', scale: 1 }),
+  useWidgetScale: () => 1,
   useServerConnection: () => ({ url: 'http://localhost:3001', setServerStatus: vi.fn() })
 }));
 

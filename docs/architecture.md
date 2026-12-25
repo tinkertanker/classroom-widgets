@@ -594,7 +594,13 @@ To prevent drag on interactive elements:
 
 ### Zoom Implementation
 
-Board supports pinch-to-zoom (0.5x - 2x):
+Board supports pinch-to-zoom (0.5x - 2x). `useZoomWithScroll` commits the
+visible scale to the workspace store on every rendered frame (persistence only
+serialises on its debounced flush), but widget wrappers and `App` read
+`useWidgetScale()`, which holds the gesture's starting scale until the gesture
+ends, a pointer goes down, or the workspace changes, so they re-render once per
+gesture. Zoom buttons call `endZoomGesture()` first so a queued frame can't
+override them. A simplified sketch:
 
 ```typescript
 const useZoom = () => {
