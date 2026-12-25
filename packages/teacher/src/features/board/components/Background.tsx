@@ -1,5 +1,5 @@
 import React from 'react';
-import lowpolyBg from '../assets/backgrounds/lowpoly-bg.jpg';
+import lowpolyBg from '../assets/backgrounds/lowpoly-bg.webp';
 import seawaveBg from '../assets/backgrounds/seawave-bg.jpg';
 import lowpolyThumb from '../assets/backgrounds/lowpoly-thumb.webp';
 import seawaveThumb from '../assets/backgrounds/seawave-thumb.webp';
@@ -225,7 +225,7 @@ const Background: React.FC<BackgroundProps> = ({ type, preview = false }) => {
             data-motion={motion && type}
             className="absolute inset-0 bg-cover bg-center bg-no-repeat" 
             style={{ 
-              backgroundImage: `url(${preview ? lowpolyThumb : lowpolyBg})`,
+              backgroundImage: preview ? `url(${lowpolyThumb})` : `url(${lowpolyBg}), url(${lowpolyThumb})`,
               filter: isDarkMode ? 'brightness(0.7)' : 'brightness(1)'
             }} 
           />
