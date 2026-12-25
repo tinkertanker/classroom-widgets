@@ -174,14 +174,10 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
             resumeAfterFailedDeactivation(changes)
             return false
         }
-        guard let preparation: ([WidgetPanelStateChange], Bool) = await resultWithTimeout(
-            nanoseconds: 2_000_000_000,
-            operation: { completion in
-                widgetPanelCoordinator.prepareForDeactivation { completion(($0, $1)) }
-            }
-        ) else {
-            resumeAfterFailedDeactivation()
-            return false
+        // Panels bound their own answers. An outer timeout here would close a
+        // slow panel after it drained its edit, losing that edit.
+        let preparation: ([WidgetPanelStateChange], Bool) = await withCheckedContinuation { continuation in
+            widgetPanelCoordinator.prepareForDeactivation { continuation.resume(returning: ($0, $1)) }
         }
         guard preparation.1 else {
             resumeAfterFailedDeactivation(preparation.0)
@@ -356,6 +352,9 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
             resumeAfterFailedDeactivation(changes.filter { widgetIDs.contains($0.widgetID) })
             return
         }
+        // A reload or quit is still collecting edits from the panels; its
+        // completion decides whether they reopen.
+        guard !widgetPanelCoordinator.isPreparingDeactivation else { return }
         reloadInProgress = false
         widgetPanelCoordinator.activate()
     }
@@ -464,7 +463,6 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     private func resultWithTimeout<Value>(
-        nanoseconds: UInt64 = 1_000_000_000,
         operation: (@escaping @MainActor (Value) -> Void) -> Void
     ) async -> Value? {
         await withCheckedContinuation { continuation in
@@ -476,7 +474,7 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
             }
             operation { complete($0) }
             Task { @MainActor in
-                try? await Task.sleep(nanoseconds: nanoseconds)
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
                 complete(nil)
             }
         }
