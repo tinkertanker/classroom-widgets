@@ -354,9 +354,9 @@ public sealed class WidgetHostController
             }
             return;
         }
-        // A reload or quit is still collecting edits from the panels; its
-        // completion decides whether they reopen.
-        if (_panelPreparation is { IsCompleted: false }) return;
+        // A reload or quit is still collecting or applying the panels' edits;
+        // it clears _panelPreparation when it decides whether they reopen.
+        if (_panelPreparation is not null) return;
         _reloadInProgress = false;
         _hostFailurePending = false;
         _coordinator.Activate();

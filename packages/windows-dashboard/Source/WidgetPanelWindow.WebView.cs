@@ -30,7 +30,9 @@ public partial class WidgetPanelWindow
     /// </summary>
     public async Task<(WidgetPanelStateChange? Change, bool Prepared)> TakePendingStateAsync()
     {
-        if (!_webReady) return (null, true);
+        // A page that has not announced itself has never had a snapshot, so it
+        // holds no edit and never posts a checkpoint.
+        if (!_webReady || !_panelReady) return (null, true);
         _writesCheckpoint = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var scriptTask = DashboardWebView.EvaluateAsync(WebView, DesktopHostScripts.WidgetPanelTakePendingState);
         var checkpoint = _writesCheckpoint;
