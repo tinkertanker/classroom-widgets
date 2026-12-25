@@ -167,10 +167,8 @@ final class WidgetPanelCoordinator: NSObject {
         var remaining = controllers.count
         for controller in controllers {
             controller.hide()
-            var completed = false
-            let finish: @MainActor (WidgetPanelStateChange?, Bool) -> Void = { change, prepared in
-                guard !completed else { return }
-                completed = true
+            // Each controller answers exactly once, by its own deadline.
+            controller.takePendingState { change, prepared in
                 if let change {
                     pendingChanges.append(change)
                 }
@@ -179,11 +177,6 @@ final class WidgetPanelCoordinator: NSObject {
                 if remaining == 0 {
                     completion(pendingChanges, allPrepared)
                 }
-            }
-            controller.takePendingState(completion: finish)
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
-                finish(nil, false)
             }
         }
     }

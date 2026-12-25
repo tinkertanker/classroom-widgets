@@ -125,6 +125,64 @@ final class WidgetCheckpointTests: XCTestCase {
     }
 
     @MainActor
+    func testReloadKeepsEditFromPanelThatAnswersLate() async throws {
+        try await exerciseLatePanelAnswer(quit: false)
+    }
+
+    @MainActor
+    func testQuitKeepsEditFromPanelThatAnswersLate() async throws {
+        try await exerciseLatePanelAnswer(quit: true)
+    }
+
+    /// A panel page that is busy for longer than a second, as on a slow or
+    /// memory-starved Mac, still drains its queued edit when it answers.
+    @MainActor
+    private func exerciseLatePanelAnswer(quit: Bool) async throws {
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: WebRootResolver.resolve().appendingPathComponent("index.html").path),
+                          "Build teacher assets with pnpm --filter @classroom-widgets/teacher build:desktop")
+        _ = NSApplication.shared
+        let oldPolicy = NSApp.activationPolicy()
+        NSApp.setActivationPolicy(.regular)
+        NSApp.finishLaunching()
+        defer { NSApp.setActivationPolicy(oldPolicy) }
+        let panels = WidgetPanelCoordinator()
+        let host = WidgetHostController(websiteDataStore: .nonPersistent(), panelCoordinator: panels)
+        defer { panels.deactivate(); host.webView.stopLoading() }
+        let (list, _) = try await openListAndQR(in: host)
+        _ = try await list.evaluateJavaScript("window.classroomWidgetPanel.receiveSnapshot = () => {}; true")
+        try await type("A", in: list)
+        try await waitUntil { try await self.hostContains("A", host: host) }
+        try await type("AB", in: list)
+        let alreadySaved = try await hostContains("AB", host: host)
+        XCTAssertFalse(alreadySaved, "The last edit must still be pending, not already saved")
+        // Block the panel's page for 1.5 s before it hands over its queued edit.
+        _ = try await list.evaluateJavaScript("""
+            (() => {
+              const take = window.classroomWidgetPanel.takePendingState;
+              window.classroomWidgetPanel.takePendingState = () => {
+                const start = Date.now();
+                while (Date.now() - start < 1500) {}
+                return take();
+              };
+              return true;
+            })()
+            """)
+
+        if quit {
+            let ready = await host.prepareForTermination()
+            XCTAssertTrue(ready, "A slow but healthy panel must not refuse quit")
+        } else {
+            host.reloadWidgets()
+            try await waitUntil { self.panelWebView(title: "List").map { $0 !== list } == true }
+            let rebuilt = try XCTUnwrap(panelWebView(title: "List"))
+            try await waitUntil { (try? await rebuilt.evaluateJavaScript("!!document.querySelector('textarea')")) as? Bool == true }
+            let text = try await rebuilt.evaluateJavaScript("document.querySelector('textarea').value") as? String
+            XCTAssertEqual(text, "AB", "Reload must keep the edit a slow panel handed over")
+        }
+        try await waitUntil { try await self.hostContains("AB", host: host) }
+    }
+
+    @MainActor
     private func exerciseRestartDuringResumption(sameState: Bool) async throws {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: WebRootResolver.resolve().appendingPathComponent("index.html").path),
                           "Build teacher assets with pnpm --filter @classroom-widgets/teacher build:desktop")

@@ -174,14 +174,10 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
             resumeAfterFailedDeactivation(changes)
             return false
         }
-        guard let preparation: ([WidgetPanelStateChange], Bool) = await resultWithTimeout(
-            nanoseconds: 2_000_000_000,
-            operation: { completion in
-                widgetPanelCoordinator.prepareForDeactivation { completion(($0, $1)) }
-            }
-        ) else {
-            resumeAfterFailedDeactivation()
-            return false
+        // Panels bound their own answers. An outer timeout here would close a
+        // slow panel after it drained its edit, losing that edit.
+        let preparation: ([WidgetPanelStateChange], Bool) = await withCheckedContinuation { continuation in
+            widgetPanelCoordinator.prepareForDeactivation { continuation.resume(returning: ($0, $1)) }
         }
         guard preparation.1 else {
             resumeAfterFailedDeactivation(preparation.0)

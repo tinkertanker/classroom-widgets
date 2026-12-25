@@ -268,12 +268,27 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
         var resultPrepared = true
         var pendingChange: WidgetPanelStateChange?
         var completed = false
-        let finishIfReady: @MainActor () -> Void = { [weak self] in
-            guard !completed, receivedCheckpoint, receivedResult else { return }
+        let finish: @MainActor (Bool) -> Void = { [weak self] prepared in
+            guard !completed else { return }
             completed = true
             self?.messageHandler.onWritesCheckpoint = nil
-            completion(pendingChange, resultPrepared)
+            completion(pendingChange, prepared)
         }
+        let finishIfReady: @MainActor () -> Void = {
+            guard receivedCheckpoint, receivedResult else { return }
+            finish(resultPrepared)
+        }
+        // The page drains its pending edit when it answers, so a late answer must
+        // not be discarded. A stalled page (memory pressure, a long render) gets
+        // a generous deadline; once it has answered, its checkpoint message
+        // should follow at once, and any change it returned is still applied.
+        let giveUp: @MainActor (UInt64) -> Void = { nanoseconds in
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: nanoseconds)
+                finish(false)
+            }
+        }
+        giveUp(10_000_000_000)
         messageHandler.onWritesCheckpoint = {
             receivedCheckpoint = true
             finishIfReady()
@@ -285,6 +300,7 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
             in: .page
         ) { result in
             receivedResult = true
+            giveUp(900_000_000)
             guard case let .success(value) = result else {
                 resultPrepared = false
                 finishIfReady()
@@ -310,13 +326,6 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
             finalPayload["flush"] = true
             pendingChange = WidgetPanelStateChange(widgetID: widgetID, payload: finalPayload)
             finishIfReady()
-        }
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 900_000_000)
-            guard !completed else { return }
-            completed = true
-            self?.messageHandler.onWritesCheckpoint = nil
-            completion(nil, false)
         }
     }
 
