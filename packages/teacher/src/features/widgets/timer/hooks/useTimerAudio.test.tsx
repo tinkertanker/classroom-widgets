@@ -13,6 +13,7 @@ describe('useTimerAudio', () => {
       if (src) audio.src = src;
       Object.defineProperty(audio, 'pause', { value: vi.fn() });
       Object.defineProperty(audio, 'play', { value: vi.fn(() => Promise.resolve()) });
+      Object.defineProperty(audio, 'load', { value: vi.fn() });
       audioElements.push(audio);
       return audio;
     }));
@@ -73,6 +74,48 @@ describe('useTimerAudio', () => {
       expect(next).toHaveLength(1);
       audioElements.forEach((audio) => { if (audio !== next[0]) audio.preload = 'none'; });
     }
+  });
+
+  // Only the next tune is buffered ahead. If its download failed (for example
+  // the app went offline after the last timer ended), play() on it rejects and
+  // the timer would end in silence until a reload.
+  describe('when the next tune failed to load', () => {
+    const fail = (audio: HTMLAudioElement) =>
+      Object.defineProperty(audio, 'error', { configurable: true, value: { code: 4 } });
+    const playCalls = () => audioElements.map((audio) => (audio.play as ReturnType<typeof vi.fn>).mock.calls.length);
+    const next = () => audioElements.find((audio) => audio.preload === 'auto' && (audio.play as ReturnType<typeof vi.fn>).mock.calls.length === 0)!;
+
+    it('replays the last tune and retries the failed one', () => {
+      const { result } = renderHook(() => useTimerAudio({ soundUrls: ['a.mp3', 'b.mp3', 'c.mp3'] }));
+      act(() => result.current.playSound());
+      const first = audioElements[playCalls().indexOf(1)];
+      const failed = next();
+      fail(failed);
+
+      act(() => result.current.playSound());
+
+      expect(failed.play).not.toHaveBeenCalled();
+      expect(first.play).toHaveBeenCalledTimes(2);
+      expect(failed.load).toHaveBeenCalledTimes(1);
+
+      // Once the retry succeeds, the retried tune plays next.
+      Object.defineProperty(failed, 'error', { configurable: true, value: null });
+      act(() => result.current.playSound());
+      expect(failed.play).toHaveBeenCalledTimes(1);
+    });
+
+    it('retries and plays it when no tune has played yet', () => {
+      const { result } = renderHook(() => useTimerAudio({ soundUrls: ['a.mp3', 'b.mp3'] }));
+      const failed = audioElements.find((audio) => audio.preload === 'auto')!;
+      fail(failed);
+
+      act(() => result.current.playSound());
+
+      expect(failed.load).toHaveBeenCalledTimes(1);
+      expect(failed.play).toHaveBeenCalledTimes(1);
+      expect((failed.load as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0])
+        .toBeLessThan((failed.play as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]);
+    });
   });
 
   it('keeps the same Audio elements when the caller passes an equal list again', () => {

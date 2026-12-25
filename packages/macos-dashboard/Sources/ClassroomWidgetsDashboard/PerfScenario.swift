@@ -14,6 +14,11 @@ final class PerfScenario {
 
     private static let timerType = 1
     private static let randomiserType = 0
+    /// Every Timer end tune (Timer.tsx and its short-tunes/ folder). A Timer
+    /// preloads only the one it will play next, picked at random.
+    private static let timerTunes = [
+        "/timer-end-", "/glockenspiel-", "/marimba-", "/musicbox-", "/steeldrum-", "/ukulele-"
+    ]
     private static let randomiserChoices = [
         "Avery", "Blake", "Casey", "Devon", "Emery", "Finley",
         "Harper", "Jordan", "Kai", "Logan", "Morgan", "Quinn"
@@ -92,8 +97,8 @@ final class PerfScenario {
             await spin(randomiser, index: index)
             await pause(1)
         }
-        await checkAudio(in: timer, label: "timer", fileName: "/timer-end-")
-        await checkAudio(in: randomiser, label: "randomiser", fileName: "/celebrate-")
+        await checkAudio(in: timer, label: "timer", fileNames: Self.timerTunes)
+        await checkAudio(in: randomiser, label: "randomiser", fileNames: ["/celebrate-"])
         _ = await close(timer)
         _ = await close(randomiser)
         await pause(1)
@@ -330,9 +335,10 @@ final class PerfScenario {
 
     /// Loads and plays (muted) the widget's own bundled sound in its panel, so
     /// every variant shows that audio still decodes through the scheme handler.
-    private func checkAudio(in id: String, label: String, fileName: String) async {
-        guard let path = PerfProbe.firstEvent(named: "scheme.response", since: 0, where: {
-            ($0["path"] as? String)?.contains(fileName) == true
+    private func checkAudio(in id: String, label: String, fileNames: [String]) async {
+        guard let path = PerfProbe.firstEvent(named: "scheme.response", since: 0, where: { event in
+            guard let path = event["path"] as? String else { return false }
+            return fileNames.contains { path.contains($0) }
         })?["path"] as? String else {
             return fail("\(label) audio was never requested")
         }
