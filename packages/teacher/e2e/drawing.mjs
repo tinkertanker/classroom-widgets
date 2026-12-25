@@ -8,13 +8,14 @@
 // reverted by a gesture in progress, panel clicks drawing ink, the panel not
 // fitting a phone, drawings lost when the layer is closed and reopened, the
 // board not turning plain white or black, widgets not hiding or not coming
-// back, and the palette not replacing the widget bar.
+// back, the palette not replacing the widget bar, and ink vanishing or
+// blocking the board after the palette closes.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createStepLog, newTeacherContext, prepareEvidence, startStack } from './harness.mjs';
 
-const evidence = prepareEvidence('drawing', ['drawing.txt', 'light.png', 'light-no-widgets.png', 'dark.png', 'shortcuts.png', 'phone.png']);
+const evidence = prepareEvidence('drawing', ['drawing.txt', 'ink-kept.png', 'light.png', 'light-no-widgets.png', 'dark.png', 'shortcuts.png', 'phone.png']);
 const { step, write } = createStepLog(join(evidence, 'drawing.txt'));
 let stack;
 let browser;
@@ -29,7 +30,11 @@ try {
   await page.goto(stack.teacherUrl);
   await page.getByTitle('More widgets (⌘K)').waitFor();
 
-  const layer = page.getByTestId('drawing-layer');
+  // Drawing is on while its palette is up; the ink can outlive it.
+  const layer = page.getByRole('toolbar', { name: 'Drawing tools' });
+  const ink = page.getByTestId('drawing-layer');
+  const widgetsToggle = page.getByRole('button', { name: 'Widgets', exact: true });
+  const inkToggle = page.getByRole('button', { name: 'Ink', exact: true });
   const shapes = () => page.locator('svg[aria-label="Drawing canvas"] > path').evaluateAll(paths => paths.map(path => {
     const box = path.getBBox();
     return {
@@ -87,7 +92,7 @@ try {
   const timerVisible = () => timer.evaluate(element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
   assert.equal(await boardColour(), 'rgb(255, 255, 255)');
   assert.equal(await sceneCount(), 0, 'the workspace background is replaced');
-  assert.equal(await layer.getAttribute('data-widgets'), 'shown');
+  assert.equal(await widgetsToggle.getAttribute('aria-pressed'), 'true');
   assert.ok(await timerVisible(), 'the timer widget stays visible');
   assert.equal(await page.getByTitle('More widgets (⌘K)').count(), 0, 'the widget bar gives way to the palette');
   const palette = await page.getByRole('toolbar', { name: 'Drawing tools' }).boundingBox();
@@ -206,7 +211,7 @@ try {
 
   // W hides the widgets for drawing only, without unmounting them, and brings them back.
   await page.keyboard.press('w');
-  assert.equal(await layer.getAttribute('data-widgets'), 'hidden');
+  assert.equal(await widgetsToggle.getAttribute('aria-pressed'), 'false');
   assert.equal(await timerVisible(), false);
   await page.screenshot({ path: join(evidence, 'light-no-widgets.png') });
   await page.getByRole('button', { name: 'Widgets' }).click();
@@ -241,6 +246,23 @@ try {
   await page.waitForTimeout(500);
   assert.equal(await page.getByRole('dialog').count(), 0, 'Cmd/Ctrl+K pressed while drawing does not open the launcher later');
   step('PASS: ? shows the shortcut list; Escape closes it, then the layer, and the widget bar returns without a leaked launcher');
+
+  // The ink stays on screen after the palette closes, lets clicks through to
+  // the widgets, and the Ink switch in the top bar hides and shows it.
+  assert.equal((await shapes()).length, 4, 'ink stays after the palette closes');
+  assert.equal(await widgetsToggle.count(), 0, 'the Widgets switch only shows while drawing');
+  const hitsInk = await page.evaluate(() => document.elementFromPoint(640, 400)?.closest('[data-testid="drawing-layer"]') !== null);
+  assert.equal(hitsInk, false, 'clicks pass through the ink to the board');
+  await page.screenshot({ path: join(evidence, 'ink-kept.png') });
+  await inkToggle.click();
+  await ink.waitFor({ state: 'detached' });
+  assert.equal(await inkToggle.getAttribute('aria-pressed'), 'false');
+  await inkToggle.click();
+  await ink.waitFor();
+  assert.equal((await shapes()).length, 4);
+  await inkToggle.click();
+  await ink.waitFor({ state: 'detached' });
+  step('PASS: closing the palette keeps the ink, clicks reach the board, and Ink hides and shows it');
 
   await page.keyboard.press('d');
   await layer.waitFor();
@@ -281,9 +303,9 @@ try {
   const panel = await page.getByRole('toolbar', { name: 'Drawing tools' }).boundingBox();
   assert.ok(panel.x >= 0 && panel.x + panel.width <= 390 && panel.y + panel.height <= 844, `panel fits the phone: ${JSON.stringify(panel)}`);
   await page.screenshot({ path: join(evidence, 'phone.png') });
-  await page.getByRole('button', { name: 'Stop drawing' }).click({ trial: false });
+  await page.getByRole('button', { name: 'Draw on screen' }).click();
   await layer.waitFor({ state: 'detached' });
-  step('PASS: at 390 px the panel fits and Stop drawing closes the layer');
+  step('PASS: at 390 px the panel fits and the Draw switch in the top bar closes it');
 
   assert.deepEqual(errors, []);
   step('PASS: no page errors');

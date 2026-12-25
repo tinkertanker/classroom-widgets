@@ -2,7 +2,7 @@ import React, { memo, useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import {
   FaPen, FaHighlighter, FaMinus, FaArrowRightLong, FaRegSquare, FaRegCircle, FaEraser,
-  FaRotateLeft, FaRotateRight, FaTrashCan, FaKeyboard, FaXmark, FaEye, FaEyeSlash
+  FaRotateLeft, FaRotateRight, FaTrashCan, FaKeyboard
 } from 'react-icons/fa6';
 import { dropdownContainer, zIndex } from '@shared/utils/styles';
 import { isTypingTarget } from '../widgets/shared/utils/keyboard';
@@ -82,8 +82,9 @@ function stepSize(size: number, direction: 1 | -1) {
 }
 
 const DrawingOverlay: React.FC = () => {
-  const { tool, color, size, showWidgets, shapes, past, future } = useDrawingStore();
-  const { setOpen, setTool, setColor, setSize, toggleWidgets, commit, undo, redo } = useDrawingStore.getState();
+  // Closed, the layer only shows the ink, and clicks pass through to widgets.
+  const { isOpen: editing, tool, color, size, shapes, past, future } = useDrawingStore();
+  const { setTool, setColor, setSize, commit, undo, redo } = useDrawingStore.getState();
   const [draft, setDraft] = useState<DrawingShape | null>(null);
   // While erasing, the shapes left so far; committed as one step on release.
   const [erasing, setErasing] = useState<DrawingShape[] | null>(null);
@@ -114,6 +115,7 @@ const DrawingOverlay: React.FC = () => {
   // to where it was when drawing closes, or to Draw on screen if that control
   // has gone.
   useEffect(() => {
+    if (!editing) return;
     const board = document.querySelector('[data-board-area]');
     const coverBoard = board !== null && !board.hasAttribute('inert');
     if (coverBoard) board.setAttribute('inert', '');
@@ -139,11 +141,12 @@ const DrawingOverlay: React.FC = () => {
         : document.querySelector<HTMLElement>('button[aria-label="Draw on screen"]');
       target?.focus({ preventScroll: true });
     };
-  }, []);
+  }, [editing]);
 
   // Every key goes to the drawing layer first, so widget shortcuts underneath
   // (sound effect numbers, Snake arrows, Cmd+K) stay quiet while it is open.
   useEffect(() => {
+    if (!editing) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing || isTypingTarget(e.target)) return;
       e.stopImmediatePropagation();
@@ -201,7 +204,7 @@ const DrawingOverlay: React.FC = () => {
       window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('keyup', handleKeyUp, true);
     };
-  }, [showHelp]);
+  }, [editing, showHelp]);
 
   const eraseAlong = (remaining: DrawingShape[], points: [number, number][]) => {
     const kept = remaining.filter((shape) => !points.some((point) => shapeHitsPoint(shape, point, ERASER_RADIUS)));
@@ -314,12 +317,12 @@ const DrawingOverlay: React.FC = () => {
 
   return (
     <div
-      className={clsx('fixed inset-0', zIndex.drawing)}
+      className={clsx('fixed inset-0', zIndex.drawing, !editing && 'pointer-events-none')}
       data-testid="drawing-layer"
-      data-widgets={showWidgets ? 'shown' : 'hidden'}
+      data-editing={editing}
     >
       <svg
-        className="absolute inset-0 h-full w-full touch-none select-none"
+        className={clsx('absolute inset-0 h-full w-full select-none', editing && 'touch-none')}
         style={{ cursor: tool === 'eraser' ? 'none' : 'crosshair' }}
         aria-label="Drawing canvas"
         role="img"
@@ -333,7 +336,7 @@ const DrawingOverlay: React.FC = () => {
       >
         {visibleShapes.map((shape) => <ShapePath key={shape.id} shape={shape} />)}
         {draft && <ShapePath shape={draft} complete={false} />}
-        {tool === 'eraser' && eraserAt && (
+        {editing && tool === 'eraser' && eraserAt && (
           <circle
             cx={eraserAt[0]}
             cy={eraserAt[1]}
@@ -347,118 +350,105 @@ const DrawingOverlay: React.FC = () => {
       </svg>
 
       {/* The palette takes the widget bar's place at the bottom, and wraps on
-          narrow screens so Stop drawing stays reachable by touch. */}
-      <div className="pointer-events-none absolute inset-x-2 bottom-3 flex justify-center select-none">
-        <div className="relative max-w-full">
-          <div
-            ref={toolbarRef}
-            tabIndex={-1}
-            role="toolbar"
-            aria-label="Drawing tools"
-            className={clsx('pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 p-1 shadow-lg outline-none', dropdownContainer)}
-          >
-            {TOOLS.map(({ tool: option, label, keys, icon: Icon }) => (
-              <button
-                key={option}
-                type="button"
-                className={panelButton(tool === option)}
-                title={`${label} (${keys.join(' or ')})`}
-                aria-label={label}
-                aria-pressed={tool === option}
-                onClick={() => setTool(option)}
-              >
-                <Icon className="h-4 w-4" />
-              </button>
-            ))}
-            {divider}
-            {DRAWING_COLORS.map(({ name, value }, index) => (
-              <button
-                key={value}
-                type="button"
-                className="flex h-9 w-7 items-center justify-center rounded-md hover:bg-warm-gray-200 dark:hover:bg-warm-gray-700"
-                title={`${name} (${index + 1})`}
-                aria-label={name}
-                aria-pressed={color === value}
-                onClick={() => setColor(value)}
-              >
-                <span
-                  className={clsx(
-                    'block h-5 w-5 rounded-full border border-warm-gray-400/70',
-                    color === value && 'ring-2 ring-sage-500 ring-offset-1 ring-offset-soft-white dark:ring-offset-warm-gray-800'
-                  )}
-                  style={{ backgroundColor: value }}
-                />
-              </button>
-            ))}
-            {divider}
-            {DRAWING_SIZES.map(({ name, value }) => (
-              <button
-                key={value}
-                type="button"
-                className={panelButton(size === value)}
-                title={`${name} ([ and ])`}
-                aria-label={`${name} stroke`}
-                aria-pressed={size === value}
-                onClick={() => setSize(value)}
-              >
-                <span className="block rounded-full bg-current" style={{ width: 3 + value * 0.6, height: 3 + value * 0.6 }} />
-              </button>
-            ))}
-            {divider}
-            <button
-              type="button"
-              className={clsx(panelButton(false), 'w-auto gap-2 whitespace-nowrap px-2 text-xs font-medium')}
-              title="Show or hide widgets (W)"
-              aria-label="Widgets"
-              aria-pressed={showWidgets}
-              onClick={toggleWidgets}
+          narrow screens. Draw, Widgets and Ink live together in the top bar. */}
+      {editing && (
+        <div className="pointer-events-none absolute inset-x-2 bottom-3 flex justify-center select-none">
+          <div className="relative max-w-full">
+            <div
+              ref={toolbarRef}
+              tabIndex={-1}
+              role="toolbar"
+              aria-label="Drawing tools"
+              className={clsx('pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 p-1 shadow-lg outline-none', dropdownContainer)}
             >
-              {showWidgets ? <FaEye className="h-4 w-4" /> : <FaEyeSlash className="h-4 w-4" />}
-              Widgets
-            </button>
-            {divider}
-            <button type="button" className={panelButton(false)} title="Undo (⌘/Ctrl+Z)" aria-label="Undo" disabled={past.length === 0} onClick={() => { if (!gestureActive()) undo(); }}>
-              <FaRotateLeft className={clsx('h-4 w-4', past.length === 0 && 'opacity-30')} />
-            </button>
-            <button type="button" className={panelButton(false)} title="Redo (⌘/Ctrl+Shift+Z)" aria-label="Redo" disabled={future.length === 0} onClick={() => { if (!gestureActive()) redo(); }}>
-              <FaRotateRight className={clsx('h-4 w-4', future.length === 0 && 'opacity-30')} />
-            </button>
-            <button type="button" className={panelButton(false)} title="Clear everything (Delete)" aria-label="Clear drawing" disabled={shapes.length === 0} onClick={() => { if (!gestureActive()) commit([]); }}>
-              <FaTrashCan className={clsx('h-4 w-4', shapes.length === 0 && 'opacity-30')} />
-            </button>
-            <button
-              type="button"
-              className={panelButton(showHelp)}
-              title="Keyboard shortcuts (?)"
-              aria-label="Keyboard shortcuts"
-              aria-expanded={showHelp}
-              onClick={() => setShowHelp((open) => !open)}
-            >
-              <FaKeyboard className="h-4 w-4" />
-            </button>
-            <button type="button" className={panelButton(false)} title="Stop drawing (Esc)" aria-label="Stop drawing" onClick={() => setOpen(false)}>
-              <FaXmark className="h-4 w-4" />
-            </button>
-          </div>
+              {TOOLS.map(({ tool: option, label, keys, icon: Icon }) => (
+                <button
+                  key={option}
+                  type="button"
+                  className={panelButton(tool === option)}
+                  title={`${label} (${keys.join(' or ')})`}
+                  aria-label={label}
+                  aria-pressed={tool === option}
+                  onClick={() => setTool(option)}
+                >
+                  <Icon className="h-4 w-4" />
+                </button>
+              ))}
+              {divider}
+              {DRAWING_COLORS.map(({ name, value }, index) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="flex h-9 w-7 items-center justify-center rounded-md hover:bg-warm-gray-200 dark:hover:bg-warm-gray-700"
+                  title={`${name} (${index + 1})`}
+                  aria-label={name}
+                  aria-pressed={color === value}
+                  onClick={() => setColor(value)}
+                >
+                  <span
+                    className={clsx(
+                      'block h-5 w-5 rounded-full border border-warm-gray-400/70',
+                      color === value && 'ring-2 ring-sage-500 ring-offset-1 ring-offset-soft-white dark:ring-offset-warm-gray-800'
+                    )}
+                    style={{ backgroundColor: value }}
+                  />
+                </button>
+              ))}
+              {divider}
+              {DRAWING_SIZES.map(({ name, value }) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={panelButton(size === value)}
+                  title={`${name} ([ and ])`}
+                  aria-label={`${name} stroke`}
+                  aria-pressed={size === value}
+                  onClick={() => setSize(value)}
+                >
+                  <span className="block rounded-full bg-current" style={{ width: 3 + value * 0.6, height: 3 + value * 0.6 }} />
+                </button>
+              ))}
+              {divider}
+              <button type="button" className={panelButton(false)} title="Undo (⌘/Ctrl+Z)" aria-label="Undo" disabled={past.length === 0} onClick={() => { if (!gestureActive()) undo(); }}>
+                <FaRotateLeft className={clsx('h-4 w-4', past.length === 0 && 'opacity-30')} />
+              </button>
+              <button type="button" className={panelButton(false)} title="Redo (⌘/Ctrl+Shift+Z)" aria-label="Redo" disabled={future.length === 0} onClick={() => { if (!gestureActive()) redo(); }}>
+                <FaRotateRight className={clsx('h-4 w-4', future.length === 0 && 'opacity-30')} />
+              </button>
+              <button type="button" className={panelButton(false)} title="Clear everything (Delete)" aria-label="Clear drawing" disabled={shapes.length === 0} onClick={() => { if (!gestureActive()) commit([]); }}>
+                <FaTrashCan className={clsx('h-4 w-4', shapes.length === 0 && 'opacity-30')} />
+              </button>
+              <button
+                type="button"
+                className={panelButton(showHelp)}
+                title="Keyboard shortcuts (?)"
+                aria-label="Keyboard shortcuts"
+                aria-expanded={showHelp}
+                onClick={() => setShowHelp((open) => !open)}
+              >
+                <FaKeyboard className="h-4 w-4" />
+              </button>
+            </div>
 
-          {showHelp && (
-            <section
-              aria-label="Drawing shortcuts"
-              className={clsx('pointer-events-auto absolute bottom-full right-0 mb-2 max-h-[calc(100vh-6rem)] w-80 max-w-full overflow-y-auto p-3 text-sm text-warm-gray-800 dark:text-warm-gray-100', dropdownContainer)}
-            >
-              <h2 className="mb-2 font-semibold">Keyboard shortcuts</h2>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                {SHORTCUTS.map(([keys, action]) => (
-                  <React.Fragment key={keys}>
-                    <dt><kbd className="rounded bg-warm-gray-200 px-1.5 py-0.5 font-mono text-xs dark:bg-warm-gray-700">{keys}</kbd></dt>
-                    <dd className="text-warm-gray-600 dark:text-warm-gray-300">{action}</dd>
-                  </React.Fragment>
-                ))}
-              </dl>
-            </section>
-          )}
+            {showHelp && (
+              <section
+                aria-label="Drawing shortcuts"
+                className={clsx('pointer-events-auto absolute bottom-full right-0 mb-2 max-h-[calc(100vh-6rem)] w-80 max-w-full overflow-y-auto p-3 text-sm text-warm-gray-800 dark:text-warm-gray-100', dropdownContainer)}
+              >
+                <h2 className="mb-2 font-semibold">Keyboard shortcuts</h2>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                  {SHORTCUTS.map(([keys, action]) => (
+                    <React.Fragment key={keys}>
+                      <dt><kbd className="rounded bg-warm-gray-200 px-1.5 py-0.5 font-mono text-xs dark:bg-warm-gray-700">{keys}</kbd></dt>
+                      <dd className="text-warm-gray-600 dark:text-warm-gray-300">{action}</dd>
+                    </React.Fragment>
+                  ))}
+                </dl>
+              </section>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

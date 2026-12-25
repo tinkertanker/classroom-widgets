@@ -1,5 +1,5 @@
-// In-memory state for the web drawing layer. Drawings survive closing and
-// reopening the layer, but not a page reload.
+// In-memory state for the web drawing layer. Drawings stay on screen after the
+// palette closes until the teacher hides them, but do not survive a reload.
 import { create } from 'zustand';
 
 export type DrawingTool = 'pen' | 'highlighter' | 'line' | 'arrow' | 'rectangle' | 'ellipse' | 'eraser';
@@ -41,6 +41,8 @@ interface DrawingStore {
   size: number;
   /** Whether widgets stay visible under the drawing. */
   showWidgets: boolean;
+  /** Whether the ink stays on screen while the palette is closed. */
+  showInk: boolean;
   shapes: DrawingShape[];
   past: DrawingShape[][];
   future: DrawingShape[][];
@@ -49,6 +51,7 @@ interface DrawingStore {
   setColor: (color: string) => void;
   setSize: (size: number) => void;
   toggleWidgets: () => void;
+  toggleInk: () => void;
   /** Replaces the drawing as one undoable step. */
   commit: (shapes: DrawingShape[]) => void;
   undo: () => void;
@@ -74,10 +77,12 @@ export const useDrawingStore = create<DrawingStore>()((set) => ({
   color: DRAWING_COLORS[1].value,
   size: DRAWING_SIZES[1].value,
   showWidgets: true,
+  showInk: true,
   shapes: [],
   past: [],
   future: [],
-  setOpen: (isOpen) => set({ isOpen }),
+  // Drawing always shows the ink being drawn on.
+  setOpen: (isOpen) => set(isOpen ? { isOpen, showInk: true } : { isOpen }),
   setTool: (tool) => set({ tool }),
   setColor: (color) => set((state) => ({
     color,
@@ -86,6 +91,7 @@ export const useDrawingStore = create<DrawingStore>()((set) => ({
   })),
   setSize: (size) => set({ size }),
   toggleWidgets: () => set((state) => ({ showWidgets: !state.showWidgets })),
+  toggleInk: () => set((state) => ({ showInk: !state.showInk })),
   commit: (shapes) => set((state) => (
     shapes === state.shapes
       ? state

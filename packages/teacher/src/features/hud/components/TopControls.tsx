@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { FaWifi, FaExpand, FaCompress, FaPlus, FaMinus, FaPen } from 'react-icons/fa6';
+import { FaWifi, FaExpand, FaCompress, FaPlus, FaMinus, FaPen, FaEye, FaEyeSlash } from 'react-icons/fa6';
 import { clsx } from 'clsx';
 import { useWorkspace, useServerConnection, useBottomBar } from '@shared/hooks/useWorkspace';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
@@ -19,12 +19,21 @@ interface TopControlsProps {
   onSwitchToCompact?: () => void;
 }
 
+const layerButton = (active: boolean) => clsx(
+  'flex items-center gap-1.5 px-2 text-xs font-medium text-warm-gray-700 dark:text-warm-gray-300',
+  active && 'bg-sage-500 text-white hover:bg-sage-600 dark:bg-sage-600 dark:text-white [&_svg]:text-white'
+);
+
 const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
   const { scale, setScale } = useWorkspace();
   const { connected } = useServerConnection();
   const { sessionCode, connectionPhase } = useSession();
   const { showClock } = useBottomBar();
   const layoutFormat = useWorkspaceStore((state) => state.layoutFormat);
+  const drawingOpen = useDrawingStore((state) => state.isOpen);
+  const showWidgets = useDrawingStore((state) => state.showWidgets);
+  const showInk = useDrawingStore((state) => state.showInk);
+  const hasInk = useDrawingStore((state) => state.shapes.length > 0);
   const recoveryPending = connectionPhase === 'recovering' || connectionPhase === 'recovery-deferred';
 
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -192,14 +201,45 @@ const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
           />
         )}
 
-        {/* The drawing layer is a web proof of concept for now. */}
+        {/* The drawing layer is a web proof of concept for now. Its layer
+            switches live together here: drawing on or off, then the widgets
+            while drawing, or the ink once the palette is closed. */}
         {!isNativeDesktop() && (
-          <HudButton
-            onClick={() => useDrawingStore.getState().setOpen(true)}
-            icon={FaPen}
-            title="Draw on screen (D)"
-            aria-label="Draw on screen"
-          />
+          <HudButtonGroup>
+            <HudGroupButton
+              onClick={() => useDrawingStore.getState().setOpen(!drawingOpen)}
+              icon={FaPen}
+              title={drawingOpen ? 'Stop drawing (Esc)' : 'Draw on screen (D)'}
+              aria-label="Draw on screen"
+              aria-pressed={drawingOpen}
+              className={layerButton(drawingOpen)}
+            >
+              <span className="max-[540px]:hidden">Draw</span>
+            </HudGroupButton>
+            {drawingOpen ? (
+              <HudGroupButton
+                onClick={() => useDrawingStore.getState().toggleWidgets()}
+                icon={showWidgets ? FaEye : FaEyeSlash}
+                title={showWidgets ? 'Hide widgets while drawing (W)' : 'Show widgets (W)'}
+                aria-label="Widgets"
+                aria-pressed={showWidgets}
+                className={layerButton(false)}
+              >
+                <span className="max-[540px]:hidden">Widgets</span>
+              </HudGroupButton>
+            ) : hasInk && (
+              <HudGroupButton
+                onClick={() => useDrawingStore.getState().toggleInk()}
+                icon={showInk ? FaEye : FaEyeSlash}
+                title={showInk ? 'Hide drawing' : 'Show drawing'}
+                aria-label="Ink"
+                aria-pressed={showInk}
+                className={layerButton(false)}
+              >
+                <span className="max-[540px]:hidden">Ink</span>
+              </HudGroupButton>
+            )}
+          </HudButtonGroup>
         )}
 
         {/* Fullscreen Button (hidden on narrow single-column screens) */}

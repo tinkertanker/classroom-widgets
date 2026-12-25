@@ -49,6 +49,8 @@ function App() {
   const setLayoutFormat = useWorkspaceStore((state) => state.setLayoutFormat);
   const voiceControlEnabled = useWorkspaceStore((state) => state.bottomBar.voiceControlEnabled ?? false);
   const drawingOpen = useDrawingStore((state) => state.isOpen);
+  // Ink stays on screen after the palette closes until the teacher hides it.
+  const inkShown = useDrawingStore((state) => state.showInk && state.shapes.length > 0);
   const [isNarrowScreen, setIsNarrowScreen] = useState(
     typeof window !== 'undefined' ? window.innerWidth < NARROW_SCREEN_WIDTH : false
   );
@@ -701,7 +703,7 @@ function App() {
           </>
           )}
 
-          {drawingOpen && (
+          {(drawingOpen || inkShown) && (
             <React.Suspense fallback={null}>
               <DrawingOverlay />
             </React.Suspense>
