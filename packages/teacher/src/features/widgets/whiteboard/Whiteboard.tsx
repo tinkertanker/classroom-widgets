@@ -42,8 +42,9 @@ const SHORTCUTS: [string, string][] = [
 const EMPTY: DrawingShape[] = [];
 
 // Ink is saved in the one localStorage record every widget shares, so a board
-// stops taking new strokes at about 0.5 MB rather than letting the record
-// outgrow the browser's quota, which would stop all saving.
+// stops taking new strokes at 30,000 points (about 0.5 MB of freehand ink)
+// rather than letting the record outgrow the browser's quota, which would
+// stop all saving.
 const INK_POINT_BUDGET = 30_000;
 const pointCount = (shapes: DrawingShape[]) => shapes.reduce((total, shape) => total + shape.points.length, 0);
 const INITIAL_STATE: WhiteboardState = {};
@@ -217,6 +218,8 @@ const Whiteboard: React.FC<WhiteboardProps> = ({ savedState, onStateChange, isAc
         editing
         dark={blackboard}
         onGestureStart={() => setShowHelp(false)}
+        // Points under a pixel apart add nothing visible but would be saved.
+        minPointGap={1}
       />
       {full && (
         <p

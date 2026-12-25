@@ -9,7 +9,6 @@ import { warmGray } from '@shared/constants/colors';
 import { constrainEnd, isFreehand, shapeHitsPoint, shapePath, strokeWidth, toPoint } from './geometry';
 
 const ERASER_RADIUS = 10;
-const MIN_POINT_GAP = 1;
 
 // On a dark board, black ink would vanish, so black and white swap places.
 export const DARK_SWAPS: Record<string, { value: string; name: string }> = {
@@ -72,10 +71,12 @@ interface DrawingCanvasProps {
   dark: boolean;
   className?: string;
   onGestureStart?: () => void;
+  /** Freehand points closer than this to the last one are dropped, for ink that is saved. */
+  minPointGap?: number;
 }
 
 const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(function DrawingCanvas(
-  { shapes, onCommit, tool, color, size, editing, dark, className, onGestureStart },
+  { shapes, onCommit, tool, color, size, editing, dark, className, onGestureStart, minPointGap = 0 },
   ref
 ) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -147,12 +148,11 @@ const DrawingCanvas = forwardRef<DrawingCanvasHandle, DrawingCanvasProps>(functi
   // Folds the pointer events since the last update into the shape in progress.
   const extendDraft = (shape: DrawingShape, e: React.PointerEvent) => {
     if (isFreehand(shape.tool)) {
-      // Points under a pixel apart add nothing visible but would be saved.
       const points = [...shape.points];
       for (const event of eventsOf(e)) {
         const [x, y] = local(event);
         const last = points[points.length - 1];
-        if (Math.hypot(x - last[0], y - last[1]) >= MIN_POINT_GAP) points.push(toPoint(x, y, pressureOf(event)));
+        if (Math.hypot(x - last[0], y - last[1]) >= minPointGap) points.push(toPoint(x, y, pressureOf(event)));
       }
       return points.length === shape.points.length ? shape : { ...shape, points };
     }

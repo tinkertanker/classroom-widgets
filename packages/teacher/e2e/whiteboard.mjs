@@ -243,14 +243,16 @@ try {
   assert.equal((await shapesOf(boards.nth(1))).length, 41);
   step('PASS: after a reload both boards keep their ink and the blackboard stays black');
 
-  // A board near its ink budget refuses a new stroke with a message, rather
+  // A board just under its ink budget refuses a stroke that crosses it, rather
   // than growing saved state toward the browser's quota; clearing makes room.
   await page.evaluate(key => {
     const stored = JSON.parse(localStorage.getItem(key));
     for (const workspace of Object.values(stored.workspaces)) {
       for (const [, state] of workspace.widgetStates) {
         if (state?.shapes?.length === 41) {
-          state.shapes.push({ id: 1, tool: 'pen', color: '#1e1e1e', size: 3, points: Array.from({ length: 29_990 }, (_, i) => [10 + (i % 100) / 10, 300, 0.5]) });
+          // Five points short of the 30,000-point budget, so the next stroke crosses it.
+          const used = state.shapes.reduce((total, shape) => total + shape.points.length, 0);
+          state.shapes.push({ id: 1, tool: 'pen', color: '#1e1e1e', size: 3, points: Array.from({ length: 30_000 - 5 - used }, (_, i) => [10 + (i % 100) / 10, 300, 0.5]) });
         }
       }
     }
@@ -261,16 +263,20 @@ try {
   const fullBoard = boards.nth(1);
   const fullMessage = fullBoard.getByRole('status');
   await fullBoard.getByTestId('whiteboard-grip').click();
+  // A dot (three points) still fits under the budget.
+  await page.mouse.click(...await toClient(fullBoard, [380, 200]));
+  assert.equal((await shapesOf(fullBoard)).length, 43, 'a stroke within the budget is kept');
+  assert.equal(await fullMessage.count(), 0);
   await drag(fullBoard, [400, 250], [600, 300], { steps: 30 });
   await fullMessage.waitFor();
   assert.match(await fullMessage.textContent(), /This board is full/);
-  assert.equal((await shapesOf(fullBoard)).length, 42, 'the stroke over budget is not kept');
+  assert.equal((await shapesOf(fullBoard)).length, 43, 'the stroke over budget is not kept');
   await page.keyboard.press('Delete');
   assert.equal((await shapesOf(fullBoard)).length, 0);
   assert.equal(await fullMessage.count(), 0, 'clearing makes room and removes the message');
   await drag(fullBoard, [400, 250], [600, 300]);
   assert.equal((await shapesOf(fullBoard)).length, 1);
-  step('PASS: a board at its ink budget refuses a stroke with a message, and clearing it makes room');
+  step('PASS: just under its ink budget a board keeps a dot, refuses the stroke that crosses it with a message, and clearing it makes room');
 
   // On the smallest board the shortcut list scrolls inside it to its last row.
   const small = fullBoard;
