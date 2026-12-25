@@ -16,10 +16,21 @@ class QuestionsRoom extends Room {
     // id never reuses a revision a reconnecting student still holds.
     this.rev = ++highestRev;
     this.isActive = false; // All widgets start paused by default
+    // New questions waiting for the next questions:questionsAdded batch
+    // (sockets/questionsBatch.js)
+    this.pendingQuestions = [];
+    this.batchTimer = null;
+    this.lastBatchAt = 0;
   }
 
   getType() {
     return 'questions';
+  }
+
+  dispose() {
+    clearTimeout(this.batchTimer);
+    this.batchTimer = null;
+    this.pendingQuestions = [];
   }
 
   _bumpRev() {

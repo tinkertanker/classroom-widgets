@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useId } from 'react';
 import { Socket } from 'socket.io-client';
+import type { QuestionsQuestionsAddedData } from '@shared/types/socket.types';
 import { getStudentQuestionColor } from '@shared/constants/studentQuestionColors';
 import { getStableQuestionColourIndex } from '@shared/constants/questionColors';
 import { useWidgetStateChange } from '../hooks/useWidgetStateChange';
@@ -9,7 +10,7 @@ import SubmissionFeedback from './SubmissionFeedback';
 interface Question {
   id: string;
   text: string;
-  timestamp: Date;
+  timestamp: number;
   answered?: boolean;
 }
 
@@ -70,12 +71,27 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
       }
     };
 
-    const handleQuestionAdded = (data: { id: string; text: string; timestamp: Date; answered: boolean; widgetId?: string; rev?: number }) => {
+    const handleQuestionAdded = (data: { id: string; text: string; timestamp: number; answered: boolean; widgetId?: string; rev?: number }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
         trackRev(data.rev);
         setQuestions(prev => {
           if (prev.some(q => q.id === data.id)) return prev;
           return [...prev, { id: data.id, text: data.text, timestamp: data.timestamp, answered: data.answered }];
+        });
+      }
+    };
+
+    // A batch of new questions, in revision order (servers that batch send
+    // this instead of questions:questionAdded to clients that asked for it)
+    const handleQuestionsAdded = (data: QuestionsQuestionsAddedData) => {
+      if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
+        data.questions.forEach(q => trackRev(q.rev));
+        setQuestions(prev => {
+          const known = new Set(prev.map(q => q.id));
+          const added = data.questions
+            .filter(q => !known.has(q.id))
+            .map(q => ({ id: q.id, text: q.text, timestamp: q.timestamp, answered: q.answered }));
+          return added.length ? [...prev, ...added] : prev;
         });
       }
     };
@@ -105,6 +121,7 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
 
     socket.on('questions:stateUpdate', handleStateUpdate);
     socket.on('questions:questionAdded', handleQuestionAdded);
+    socket.on('questions:questionsAdded', handleQuestionsAdded);
     socket.on('questions:questionAnswered', handleQuestionAnswered);
     socket.on('questions:questionDeleted', handleQuestionDeleted);
     socket.on('questions:allCleared', handleAllCleared);
@@ -112,6 +129,7 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
     return () => {
       socket.off('questions:stateUpdate', handleStateUpdate);
       socket.off('questions:questionAdded', handleQuestionAdded);
+      socket.off('questions:questionsAdded', handleQuestionsAdded);
       socket.off('questions:questionAnswered', handleQuestionAnswered);
       socket.off('questions:questionDeleted', handleQuestionDeleted);
       socket.off('questions:allCleared', handleAllCleared);

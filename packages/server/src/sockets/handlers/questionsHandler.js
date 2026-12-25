@@ -5,6 +5,7 @@ const { logger } = require('../../utils/logger');
 const { createErrorResponse, createSuccessResponse, createRateLimitResponse } = require('../../utils/errors');
 const { eventRateLimiter } = require('../../middleware/socketAuth');
 const { resolveRoom, resolveHostEvent, resolveParticipantSession, resolveReadableRoom } = require('./resolveHostRoom');
+const { batchRoomName, flushQuestionsBatch, queueQuestionForBatch } = require('../questionsBatch');
 
 /**
  * Handle questions related socket events
@@ -88,18 +89,22 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
     respond(createSuccessResponse({ questionId: question.id }));
 
     // Students see every question in the room, but not who asked it; only
-    // the teacher receives the asker's name and id.
+    // the teacher receives the asker's name and id. Students that take
+    // batches get the question through the batch room instead.
     const roomName = `${session.code}:${questionsRoomId}`;
-    const studentQuestion = { ...QuestionsRoom.toStudentQuestion(question), widgetId: data.widgetId, rev: room.rev };
+    const studentQuestion = { ...QuestionsRoom.toStudentQuestion(question), rev: room.rev };
+    queueQuestionForBatch(io, room, roomName, studentQuestion);
+    const legacyQuestion = { ...studentQuestion, widgetId: data.widgetId };
     if (session.hostSocketId) {
-      io.to(roomName).except(session.hostSocketId).emit(EVENTS.QUESTIONS.QUESTION_ADDED, studentQuestion);
+      io.to(roomName).except([session.hostSocketId, batchRoomName(roomName)])
+        .emit(EVENTS.QUESTIONS.QUESTION_ADDED, legacyQuestion);
       io.to(session.hostSocketId).emit(EVENTS.QUESTIONS.QUESTION_ADDED, {
-        ...studentQuestion,
+        ...legacyQuestion,
         studentId: question.studentId,
         studentName: question.studentName
       });
     } else {
-      io.to(roomName).emit(EVENTS.QUESTIONS.QUESTION_ADDED, studentQuestion);
+      io.to(roomName).except(batchRoomName(roomName)).emit(EVENTS.QUESTIONS.QUESTION_ADDED, legacyQuestion);
     }
 
     session.updateActivity();
@@ -113,6 +118,7 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
     const { session, room, roomId: questionsRoomId } = host;
 
     if (room.markAnswered(data.questionId)) {
+      flushQuestionsBatch(io, room, `${session.code}:${questionsRoomId}`);
       io.to(`${session.code}:${questionsRoomId}`).emit(EVENTS.QUESTIONS.QUESTION_ANSWERED, {
         questionId: data.questionId,
         widgetId: data.widgetId,
@@ -131,6 +137,7 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
     const { session, room, roomId: questionsRoomId } = host;
 
     if (room.deleteQuestion(data.questionId)) {
+      flushQuestionsBatch(io, room, `${session.code}:${questionsRoomId}`);
       io.to(`${session.code}:${questionsRoomId}`).emit(EVENTS.QUESTIONS.QUESTION_DELETED, {
         questionId: data.questionId,
         widgetId: data.widgetId,
@@ -148,6 +155,7 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
     if (!host) return;
     const { session, room, roomId: questionsRoomId } = host;
 
+    flushQuestionsBatch(io, room, `${session.code}:${questionsRoomId}`);
     room.clearAllQuestions();
 
     io.to(`${session.code}:${questionsRoomId}`).emit(EVENTS.QUESTIONS.ALL_CLEARED, {
@@ -177,13 +185,16 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
 
     const { ok, room } = resolveReadableRoom(sessionManager, socket, sessionCode, 'questions', QuestionsRoom, widgetId);
     if (ok) {
+      const session = sessionManager.getSession(sessionCode);
+      // Send any pending batch first: arriving after this reply, it would
+      // repeat revisions the reply already covers and look like a gap
+      flushQuestionsBatch(io, room, `${sessionCode}:${session._roomKey('questions', widgetId)}`);
       // The reader already holds this revision of the list (a reconnect with
       // no missed changes): confirm it instead of resending every question.
       if (sinceRev === room.rev) {
         socket.emit(EVENTS.QUESTIONS.STATE_UPDATE, { isActive: room.isActive, unchanged: true, rev: room.rev, widgetId });
         return;
       }
-      const session = sessionManager.getSession(sessionCode);
       socket.emit(EVENTS.QUESTIONS.STATE_UPDATE, {
         isActive: room.isActive,
         rev: room.rev,

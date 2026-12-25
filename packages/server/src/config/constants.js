@@ -111,6 +111,7 @@ module.exports = {
       SUBMITTED: 'session:questions:submitted',
       STATE_UPDATE: 'questions:stateUpdate',
       QUESTION_ADDED: 'questions:questionAdded',
+      QUESTIONS_ADDED: 'questions:questionsAdded',
       QUESTION_ANSWERED: 'questions:questionAnswered',
       QUESTION_DELETED: 'questions:questionDeleted',
       ALL_CLEARED: 'questions:allCleared'
