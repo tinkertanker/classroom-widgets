@@ -18,6 +18,7 @@
     "e2e:poll-submission": "node e2e/pollSubmission.mjs",
     "e2e:submission-recovery": "node e2e/submissionRecovery.mjs",
     "e2e:student-recovery": "node e2e/studentRecovery.mjs",
+    "e2e:student-transport": "node e2e/studentTransport.mjs",
     "e2e:desktop-downloads": "node e2e/desktopDownloads.mjs",
     "e2e:usage": "node e2e/usageDashboard.mjs",
     "e2e:widget-chooser": "node e2e/widgetChooser.mjs",

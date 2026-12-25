@@ -50,6 +50,23 @@ existing Chromium executable. Results go to `activity-state.txt` in
 `CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR` (default:
 `classroom-widgets-test-evidence/activity-state` under the system temp directory).
 
+To check how the student app chooses its Socket.IO transport, run:
+
+```bash
+pnpm --filter @classroom-widgets/teacher e2e:student-transport
+```
+
+The student app starts on polling until a WebSocket has worked on that device,
+then starts on WebSocket, and forgets it after one failed attempt
+(`packages/student/services/socket.ts`). The check joins a poll on a fresh device
+and again once the WebSocket is remembered. It then makes the WebSocket hang with
+every polling request 1.5 s slow, and checks that the join still lands inside the
+join form's 15 s deadline. A second Join click and a dropped connection must then
+stay on polling, and a vote must land. Last, it checks that a WebSocket that is
+accepted and then closed costs one short attempt. Results (`student-transport.txt`
+and a screenshot per step) go to `CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR` (default:
+`classroom-widgets-test-evidence/student-transport` under the system temp directory).
+
 To check that live-feedback aggregates go only to the teacher, run:
 
 ```bash
