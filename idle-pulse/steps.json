@@ -1,0 +1,322 @@
+{
+  "base": [
+    {
+      "label": "1-connected-1s",
+      "title": "Connected to server",
+      "iconClass": "transition-colors duration-200 text-sage-600 dark:text-sage-400 animate-pulse",
+      "iconOpacity": "0.519096",
+      "anims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null,
+          "currentIteration": 0
+        }
+      ],
+      "islandAnims": [],
+      "running": [
+        "clock-colon-blink",
+        "pulse"
+      ]
+    },
+    {
+      "label": "2-connected-10s",
+      "title": "Connected to server",
+      "iconClass": "transition-colors duration-200 text-sage-600 dark:text-sage-400 animate-pulse",
+      "iconOpacity": "0.500309",
+      "anims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null,
+          "currentIteration": 5
+        }
+      ],
+      "islandAnims": [],
+      "running": [
+        "clock-colon-blink",
+        "pulse"
+      ]
+    },
+    {
+      "label": "3-connected-30s",
+      "title": "Connected to server",
+      "iconClass": "transition-colors duration-200 text-sage-600 dark:text-sage-400 animate-pulse",
+      "iconOpacity": "0.963198",
+      "anims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null,
+          "currentIteration": 15
+        }
+      ],
+      "islandAnims": [],
+      "running": [
+        "clock-colon-blink",
+        "pulse"
+      ]
+    },
+    {
+      "label": "4-dropped",
+      "title": "Click to reconnect",
+      "iconClass": "transition-colors duration-200 text-warm-gray-400 dark:text-warm-gray-500",
+      "iconOpacity": "1",
+      "anims": [],
+      "islandAnims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null
+        }
+      ],
+      "running": [
+        "clock-colon-blink",
+        "pulse"
+      ]
+    },
+    {
+      "label": "5-reconnecting",
+      "title": "Click to reconnect",
+      "iconClass": "transition-colors duration-200 text-amber-600 dark:text-amber-400 animate-pulse",
+      "iconOpacity": "0.94919",
+      "anims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null,
+          "currentIteration": 0
+        }
+      ],
+      "islandAnims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null
+        }
+      ],
+      "running": [
+        "clock-colon-blink",
+        "pulse",
+        "pulse"
+      ]
+    },
+    {
+      "label": "6-reconnecting-2s",
+      "title": "Click to reconnect",
+      "iconClass": "transition-colors duration-200 text-amber-600 dark:text-amber-400 animate-pulse",
+      "iconOpacity": "0.559024",
+      "anims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null,
+          "currentIteration": 1
+        }
+      ],
+      "islandAnims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null
+        }
+      ],
+      "running": [
+        "clock-colon-blink",
+        "pulse",
+        "pulse"
+      ]
+    },
+    {
+      "label": "7-reconnected-1s",
+      "title": "Connected to server",
+      "iconClass": "transition-colors duration-200 text-sage-600 dark:text-sage-400 animate-pulse",
+      "iconOpacity": "0.567651",
+      "anims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null,
+          "currentIteration": 0
+        }
+      ],
+      "islandAnims": [],
+      "running": [
+        "clock-colon-blink",
+        "pulse"
+      ]
+    },
+    {
+      "label": "8-reconnected-10s",
+      "title": "Connected to server",
+      "iconClass": "transition-colors duration-200 text-sage-600 dark:text-sage-400 animate-pulse",
+      "iconOpacity": "0.655298",
+      "anims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null,
+          "currentIteration": 5
+        }
+      ],
+      "islandAnims": [],
+      "running": [
+        "clock-colon-blink",
+        "pulse"
+      ]
+    },
+    {
+      "label": "session-code-still-shown",
+      "value": true
+    },
+    {
+      "label": "checks-pass",
+      "value": true,
+      "connectedIconAnimatingAfter10s": true
+    }
+  ],
+  "fix": [
+    {
+      "label": "1-connected-1s",
+      "title": "Connected to server",
+      "iconClass": "transition-colors duration-200 text-sage-600 dark:text-sage-400 animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_3]",
+      "iconOpacity": "0.500291",
+      "anims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": 3,
+          "currentIteration": 0
+        }
+      ],
+      "islandAnims": [],
+      "running": [
+        "clock-colon-blink",
+        "pulse"
+      ]
+    },
+    {
+      "label": "2-connected-10s",
+      "title": "Connected to server",
+      "iconClass": "transition-colors duration-200 text-sage-600 dark:text-sage-400 animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_3]",
+      "iconOpacity": "1",
+      "anims": [],
+      "islandAnims": [],
+      "running": [
+        "clock-colon-blink"
+      ]
+    },
+    {
+      "label": "3-connected-30s",
+      "title": "Connected to server",
+      "iconClass": "transition-colors duration-200 text-sage-600 dark:text-sage-400 animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_3]",
+      "iconOpacity": "1",
+      "anims": [],
+      "islandAnims": [],
+      "running": [
+        "clock-colon-blink"
+      ]
+    },
+    {
+      "label": "4-dropped",
+      "title": "Click to reconnect",
+      "iconClass": "transition-colors duration-200 text-warm-gray-400 dark:text-warm-gray-500",
+      "iconOpacity": "1",
+      "anims": [],
+      "islandAnims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null
+        }
+      ],
+      "running": [
+        "clock-colon-blink",
+        "pulse"
+      ]
+    },
+    {
+      "label": "5-reconnecting",
+      "title": "Click to reconnect",
+      "iconClass": "transition-colors duration-200 text-amber-600 dark:text-amber-400 animate-pulse",
+      "iconOpacity": "1",
+      "anims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null,
+          "currentIteration": 0
+        }
+      ],
+      "islandAnims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null
+        }
+      ],
+      "running": [
+        "clock-colon-blink",
+        "pulse",
+        "pulse"
+      ]
+    },
+    {
+      "label": "6-reconnecting-2s",
+      "title": "Click to reconnect",
+      "iconClass": "transition-colors duration-200 text-warm-gray-400 dark:text-warm-gray-500",
+      "iconOpacity": "1",
+      "anims": [],
+      "islandAnims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": null
+        }
+      ],
+      "running": [
+        "clock-colon-blink",
+        "pulse"
+      ]
+    },
+    {
+      "label": "7-reconnected-1s",
+      "title": "Connected to server",
+      "iconClass": "transition-colors duration-200 text-sage-600 dark:text-sage-400 animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_3]",
+      "iconOpacity": "0.507389",
+      "anims": [
+        {
+          "name": "pulse",
+          "playState": "running",
+          "iterations": 3,
+          "currentIteration": 0
+        }
+      ],
+      "islandAnims": [],
+      "running": [
+        "clock-colon-blink",
+        "pulse"
+      ]
+    },
+    {
+      "label": "8-reconnected-10s",
+      "title": "Connected to server",
+      "iconClass": "transition-colors duration-200 text-sage-600 dark:text-sage-400 animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_3]",
+      "iconOpacity": "1",
+      "anims": [],
+      "islandAnims": [],
+      "running": [
+        "clock-colon-blink"
+      ]
+    },
+    {
+      "label": "session-code-still-shown",
+      "value": true
+    },
+    {
+      "label": "checks-pass",
+      "value": true,
+      "connectedIconAnimatingAfter10s": false
+    }
+  ]
+}
