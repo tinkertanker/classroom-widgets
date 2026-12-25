@@ -3,9 +3,9 @@
 // xvfb-run -a packages/linux-dashboard/node_modules/.bin/electron --no-sandbox --disable-gpu packages/linux-dashboard/tests/widgetLoading.cjs
 const { app, BrowserWindow, session } = require('electron');
 const assert = require('node:assert/strict');
-const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
-const { tmpdir } = require('node:os');
+const { readFileSync, writeFileSync } = require('node:fs');
 const { join, resolve } = require('node:path');
+const { record, delay, setupProfile, until, endRun } = require('./harness.cjs');
 
 const root = resolve(__dirname, '..');
 const build = resolve(root, '../teacher/build');
@@ -13,33 +13,15 @@ const manifest = JSON.parse(readFileSync(join(build, '.vite/manifest.json'), 'ut
 const widgetEntries = Object.entries(manifest).filter(([source]) =>
   source.startsWith('src/features/widgets/') && source.endsWith('/index.tsx'));
 assert.ok(widgetEntries.length > 15, 'production manifest identifies widget chunks');
-const evidence = resolve(process.env.CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR
-  || join(tmpdir(), 'classroom-widgets-test-evidence/linux-widget-loading'));
-mkdirSync(evidence, { recursive: true });
-const temporary = mkdtempSync(join(tmpdir(), 'classroom-widget-loading-'));
-app.setAppPath(root);
-app.setPath('userData', temporary);
-app.setPath('sessionData', temporary);
-process.env.XDG_CONFIG_HOME = temporary;
+const { evidence } = setupProfile('linux-widget-loading', 'classroom-widget-loading-');
 const { registerPrivilegedScheme, installProtocolHandler } = require('../out/main/appProtocol');
 const { DashboardSettings } = require('../out/main/settings');
 const { WidgetHostController } = require('../out/main/hostController');
 const { LauncherWindow } = require('../out/main/launcherWindow');
 registerPrivilegedScheme();
 
-const log = [];
 const violations = [];
 const requests = new Map();
-const delay = ms => new Promise(done => setTimeout(done, ms));
-const record = message => { log.push(message); console.log(message); };
-async function until(description, check) {
-  for (let i = 0; i < 200; i++) {
-    const value = await check();
-    if (value) return value;
-    await delay(50);
-  }
-  throw new Error(`Timed out: ${description}`);
-}
 async function checkLoads(view, label, expected) {
   await delay(3000); // Exceed the old idle preload deadline.
   // A reloaded page can take files from Chromium's memory cache without a
@@ -113,8 +95,5 @@ app.whenReady().then(async () => {
 
 function finish(error) {
   clearTimeout(watchdog);
-  if (error) record(`FAIL: ${error.stack || error}`);
-  writeFileSync(join(evidence, 'widget-loading.txt'), log.join('\n') + '\n');
-  rmSync(temporary, { recursive: true, force: true });
-  app.exit(error ? 1 : 0);
+  endRun(error, 'widget-loading.txt');
 }

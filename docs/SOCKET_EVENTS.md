@@ -222,6 +222,8 @@ For Poll widgets specifically:
 *   `Server → All`: `linkShare:submissionAdded` with `{ id, studentName, link, timestamp, widgetId }`
 *   `Teacher → Server`: `session:linkShare:delete` with `{ sessionCode, widgetId, submissionId }`
 *   `Server → All`: `linkShare:submissionDeleted` with `{ submissionId, widgetId }`
+*   `Teacher → Server`: `session:linkShare:clearAll` with `{ sessionCode, widgetId }` (host only)
+*   `Server → Teacher`: `linkShare:allCleared` with `{ widgetId }`, after any submission accepted before the clear
 
 **State Synchronization**
 

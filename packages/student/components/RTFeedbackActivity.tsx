@@ -12,7 +12,8 @@ interface RTFeedbackActivityProps {
 
 const RTFeedbackActivity: React.FC<RTFeedbackActivityProps> = ({ socket, roomCode, initialIsActive, widgetId }) => {
   const [currentValue, setCurrentValue] = useState(3); // Default to middle (Just Right)
-  const [lastSentValue, setLastSentValue] = useState(3);
+  // A change waits briefly so a drag or a run of arrow keys sends one value
+  const sendTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [isActive, setIsActive] = useState<boolean>(initialIsActive ?? true);
   // The value the server holds for this student, or null if none was sent.
@@ -23,6 +24,13 @@ const RTFeedbackActivity: React.FC<RTFeedbackActivityProps> = ({ socket, roomCod
   const needsReplayRef = useRef(false);
   // The latest value sent, awaiting the server's confirmation
   const pendingValueRef = useRef<number | null>(null);
+
+  const cancelPendingSend = () => {
+    if (sendTimerRef.current) clearTimeout(sendTimerRef.current);
+    sendTimerRef.current = null;
+    setIsSending(false);
+  };
+  useEffect(() => cancelPendingSend, []);
 
   // Only a replay is checked against the clear count: the student did not just
   // choose it, so a clear since then wins. A freshly chosen value is always sent.
@@ -51,6 +59,8 @@ const RTFeedbackActivity: React.FC<RTFeedbackActivityProps> = ({ socket, roomCod
       // Only a state reply carries the room's clear count; generic active
       // state events do not, and must not trigger a replay
       if (typeof data?.resetEpoch === 'number') {
+        // The teacher cleared responses: a value chosen before that is not sent
+        if (knownEpochRef.current !== null && data.resetEpoch !== knownEpochRef.current) cancelPendingSend();
         knownEpochRef.current = data.resetEpoch;
         const held = heldRef.current;
         // Cleared while this card was offline, or chosen when the count was unknown
@@ -67,9 +77,9 @@ const RTFeedbackActivity: React.FC<RTFeedbackActivityProps> = ({ socket, roomCod
       setIsActive(newIsActive);
       
       // Reset to middle value when restarted from inactive state
+      if (!newIsActive) cancelPendingSend();
       if (newIsActive && wasInactive) {
         setCurrentValue(3);
-        setLastSentValue(3);
         heldRef.current = null;
         needsReplayRef.current = false;
       }
@@ -121,26 +131,22 @@ const RTFeedbackActivity: React.FC<RTFeedbackActivityProps> = ({ socket, roomCod
     };
   }, [socket]);
 
+  // Change fires for pointer, touch, keyboard and assistive technology alike
   const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (isActive) {
-      setCurrentValue(Number(e.target.value));
-    }
-  };
-
-  const handleSliderRelease = () => {
-    // Send feedback on mouse-up only (not on every value change)
-    if (currentValue !== lastSentValue && !isSending && isActive) {
-      setIsSending(true);
-
-      submitValue(currentValue, false);
-
-      setLastSentValue(currentValue);
-      heldRef.current = { value: currentValue, resetEpoch: knownEpochRef.current };
-
-      setTimeout(() => {
-        setIsSending(false);
-      }, 100);
-    }
+    if (!isActive) return;
+    const value = Number(e.target.value);
+    setCurrentValue(value);
+    if (sendTimerRef.current) clearTimeout(sendTimerRef.current);
+    setIsSending(true);
+    sendTimerRef.current = setTimeout(() => {
+      sendTimerRef.current = null;
+      setIsSending(false);
+      // heldRef is cleared with the teacher's clear, so a value the server
+      // no longer holds is sent again
+      if (heldRef.current?.value === value) return;
+      submitValue(value, false);
+      heldRef.current = { value, resetEpoch: knownEpochRef.current };
+    }, 200);
   };
 
   const getLabelForValue = (value: number) => {
@@ -211,8 +217,6 @@ const RTFeedbackActivity: React.FC<RTFeedbackActivityProps> = ({ socket, roomCod
             step="0.2"
             value={currentValue}
             onChange={handleSliderChange}
-            onMouseUp={handleSliderRelease}
-            onTouchEnd={handleSliderRelease}
             disabled={!isActive}
             className={`w-full h-3 rounded-lg appearance-none cursor-pointer ${getSliderColorClass(currentValue)} transition-all duration-300`}
             style={{

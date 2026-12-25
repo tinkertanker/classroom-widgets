@@ -3,36 +3,19 @@
 // Run separate processes with counts 0, 10 and 30 for comparable startup samples.
 const { app, BrowserWindow, protocol } = require('electron');
 const assert = require('node:assert/strict');
-const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
-const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { readFileSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const harness = require('./harness.cjs');
+const { record, delay, setupProfile, endRun } = harness;
 const count = Number(process.argv.find(arg => arg.startsWith('--count='))?.split('=')[1] ?? 10);
 assert.ok([0, 10, 30].includes(count), 'use --count=0, 10 or 30');
-const root = resolve(__dirname, '..');
-const evidence = resolve(process.env.CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR
-  || join(tmpdir(), 'classroom-widgets-test-evidence/hidden-panels'));
-mkdirSync(evidence, { recursive: true });
-const temporary = mkdtempSync(join(tmpdir(), 'classroom-hidden-panels-'));
-app.setAppPath(root);
-app.setPath('userData', temporary);
-app.setPath('sessionData', temporary);
-process.env.XDG_CONFIG_HOME = temporary;
+const { evidence } = setupProfile('hidden-panels', 'classroom-hidden-panels-');
 const { registerPrivilegedScheme, installProtocolHandler, ORIGIN } = require('../out/main/appProtocol');
 const { DashboardSettings } = require('../out/main/settings');
 const { WidgetHostController } = require('../out/main/hostController');
 registerPrivilegedScheme();
-const lines = [];
 const violations = [];
-const record = message => { lines.push(message); console.log(message); };
-const delay = ms => new Promise(done => setTimeout(done, ms));
-async function until(label, check) {
-  for (let i = 0; i < 400; i++) {
-    const value = await check();
-    if (value) return value;
-    await delay(50);
-  }
-  throw new Error(`Timed out: ${label}`);
-}
+const until = (label, check) => harness.until(label, check, 400);
 const panelWindows = () => BrowserWindow.getAllWindows().filter(win => win.webContents.getURL().endsWith('panel-chrome.html'));
 // Widget panels only: the one preloaded spare panel names no widget until a widget adopts it.
 const isSpare = win => !new URL(win.contentView.children[0].webContents.getURL() || ORIGIN, ORIGIN).searchParams.has('widgetId');
@@ -187,9 +170,6 @@ app.whenReady().then(async () => {
 
 function finish(error) {
   clearTimeout(watchdog);
-  if (error) record(`FAIL: ${error.stack || error}`);
-  else record('PASS hidden-panel allocation and lifecycle');
-  writeFileSync(join(evidence, `hidden-panels-${count}.txt`), lines.join('\n') + '\n');
-  rmSync(temporary, { recursive: true, force: true });
-  app.exit(error ? 1 : 0);
+  if (!error) record('PASS hidden-panel allocation and lifecycle');
+  endRun(error, `hidden-panels-${count}.txt`);
 }

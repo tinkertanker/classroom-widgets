@@ -1,5 +1,7 @@
 // #227: only the teacher consumes aggregate feedback; students still need
-// submission acknowledgments and genuine pause/resume notifications.
+// submission acknowledgments and genuine pause/resume notifications. The
+// student slider must also send values set from the keyboard or a screen
+// reader, and a second release straight after the first.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -115,6 +117,54 @@ try {
   step(`Final deliveries: teacher=${aggregates().length}, student acknowledgments=6, unused student aggregates=${studentDeliveries()}`);
   assert.equal(studentDeliveries(), 0, 'students must not receive unused teacher aggregates');
   step('PASS host-only aggregates, student acknowledgments, replacement, reconnect, reset and pause/resume');
+
+  // The slider must send whatever value the student settles on, however they
+  // set it. The teacher's last aggregate must hold it and stay there.
+  const settlesOn = async (histogram, label) => {
+    await waitUntil(() => JSON.stringify(aggregates().at(-1)?.[1].understanding) === JSON.stringify(histogram), `Timed out: ${label}`, { tries: 100 });
+    await delay(800);
+    assert.deepEqual(aggregates().at(-1)[1].understanding, histogram, `${label}: a later send replaced it`);
+  };
+  // Ada and Ben hold 1; Cy holds nothing and shows the middle, 3.
+  const cySlider = students[2].page.getByRole('slider');
+  await cySlider.focus();
+  for (let i = 0; i < 10; i++) await students[2].page.keyboard.press('ArrowRight');
+  assert.equal(await cySlider.inputValue(), '5');
+  await settlesOn([2, 0, 0, 0, 0, 0, 0, 0, 1], 'arrow keys from 3 to 5 reach the teacher');
+  step('PASS ten quick arrow-key steps reach the teacher as the final value');
+
+  // Assistive technology sets the value and fires input and change, with no
+  // pointer or key events. The native setter bypasses React's value tracker,
+  // as the browser does.
+  await cySlider.evaluate(input => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '3');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await settlesOn([2, 0, 0, 0, 1, 0, 0, 0, 0], 'a screen-reader change to 3 reaches the teacher');
+  step('PASS a change without pointer or key events reaches the teacher');
+
+  const adaSlider = students[0].page.getByRole('slider');
+  const box = await adaSlider.boundingBox();
+  await students[0].page.mouse.click(box.x + box.width - 2, box.y + box.height / 2);
+  await students[0].page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  assert.equal(await adaSlider.inputValue(), '3');
+  await settlesOn([1, 0, 0, 0, 2, 0, 0, 0, 0], 'a second release right after the first wins');
+  step('PASS a second release straight after the first is sent, not dropped');
+
+  // A value still waiting to be sent when the teacher clears must not come
+  // back; afterwards, choosing the value the slider last showed is still sent.
+  // Ben's slider shows 3, where the restart above put it.
+  const benSlider = students[1].page.getByRole('slider');
+  await benSlider.focus();
+  await feedbackSurface.hover();
+  await Promise.all([students[1].page.keyboard.press('ArrowRight'), teacher.getByTitle('Clear all').click()]);
+  await settlesOn([0, 0, 0, 0, 0, 0, 0, 0, 0], 'a change pending during a clear is dropped');
+  step('PASS a slider change pending when the teacher clears is not sent');
+  await students[1].page.keyboard.press('ArrowLeft');
+  assert.equal(await benSlider.inputValue(), '3');
+  await settlesOn([0, 0, 0, 0, 1, 0, 0, 0, 0], 'the earlier value chosen again after a clear is sent');
+  step('PASS after a clear, choosing the earlier value again reaches the teacher');
 } catch (error) {
   step(`FAIL: ${error.stack || error}`);
   process.exitCode = 1;

@@ -3,34 +3,16 @@
 // CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR=<dir> xvfb-run -a packages/linux-dashboard/node_modules/.bin/electron --no-sandbox --disable-gpu packages/linux-dashboard/tests/widgetEditing.cjs
 const { app, BrowserWindow } = require('electron');
 const assert = require('node:assert/strict');
-const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
-const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { record, delay, setupProfile, until, endRun } = require('./harness.cjs');
 
-const evidence = resolve(process.env.CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR
-  || join(tmpdir(), 'classroom-widgets-test-evidence/widget-editing'));
-mkdirSync(evidence, { recursive: true });
-const temporary = mkdtempSync(join(tmpdir(), 'classroom-widget-editing-'));
-app.setAppPath(resolve(__dirname, '..'));
-app.setPath('userData', temporary);
-app.setPath('sessionData', temporary);
-process.env.XDG_CONFIG_HOME = temporary;
+const { evidence } = setupProfile('widget-editing', 'classroom-widget-editing-');
 const { registerPrivilegedScheme, installProtocolHandler } = require('../out/main/appProtocol');
 const { DashboardSettings } = require('../out/main/settings');
 const { WidgetHostController } = require('../out/main/hostController');
 registerPrivilegedScheme();
 
-const lines = [];
-const record = message => { lines.push(message); console.log(message); };
-const delay = ms => new Promise(done => setTimeout(done, ms));
-async function until(label, check) {
-  for (let i = 0; i < 200; i++) {
-    const value = await check();
-    if (value) return value;
-    await delay(50);
-  }
-  throw new Error(`Timed out: ${label}`);
-}
 const button = label => `Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim().endsWith(${JSON.stringify(label)}))`;
 const exists = (view, expression) => view.executeJavaScript(`!!(${expression})`);
 async function click(view, expression) {
@@ -197,8 +179,5 @@ app.whenReady().then(async () => {
 
 function finish(error) {
   clearTimeout(watchdog);
-  if (error) record(`FAIL: ${error.stack || error}`);
-  writeFileSync(join(evidence, 'widget-editing.txt'), lines.join('\n') + '\n');
-  rmSync(temporary, { recursive: true, force: true });
-  app.exit(error ? 1 : 0);
+  endRun(error, 'widget-editing.txt');
 }

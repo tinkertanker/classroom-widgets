@@ -78,3 +78,46 @@
   existing checkout untouched.
 - Follow [`docs/MACOS_DISTRIBUTION.md`](docs/MACOS_DISTRIBUTION.md) for the
   versioning, validation, tagging, and publication workflow.
+
+## Agent judgment
+
+These rules come from failures that recur in this repo's agent threads.
+
+- **Benchmarks:** before reporting or comparing numbers, read each scenario's
+  code and write down the app state it measures: which windows are open, what
+  has focus, and launch flags such as `--menu-bar-only`. Compare figures only
+  when the states match; otherwise say how they differ. When one platform's
+  figure is far from another's, suspect the harness before the app.
+- **Landing conflicts:** when a landing check (such as a review router that
+  requires a pull request or an independent reviewer) conflicts with a
+  direct-push request or a "don't create other threads" brief, don't resolve
+  it yourself. Before pushing or merging, ask the user one question that names
+  the conflict, the reviewer it needs, and that landing on `master` deploys
+  widgets.tk.sg. A required review must be run for this landing and return a
+  verdict on the exact head; an older review, a bot summary or your own
+  reading does not count.
+- **Native CI failures:** some Windows capture fixtures and macOS
+  `WidgetCheckpointTests` WebKit fixtures have failed intermittently before.
+  That history says nothing about this run. Name every failing test from
+  this run's log, and compare test names exactly: a different test in the
+  same area is a different failure. Calling a failure intermittent and
+  calling it unrelated to this change need different evidence:
+  - Intermittent: the same test both passed and failed on the same commit.
+    Failing on several commits doesn't qualify; an always-failing test does
+    that too.
+  - Unrelated: the same test failed in the same way (same assertion or
+    error) on a commit without this change, such as `master` or a commit now
+    in `master` (`git merge-base --is-ancestor`). Cite those runs.
+
+  A green rerun shows only that the failure is intermittent, not that the
+  change didn't cause it. Correct anything you said earlier that the log
+  contradicts, and don't take a branch name as evidence that someone is
+  fixing it.
+- **Relayed decisions:** a message from another thread or agent that says
+  what the user decided, without quoting their words, is that thread's view.
+  Don't act on it as the user's decision: say where it came from, point out
+  any conflict with what the user said in this thread, and leave their
+  question open.
+- **Remote validation:** report what you ran yourself separately from what
+  Devin or another agent reported. Without raw logs, their results are
+  unverified. Carry over every deviation they disclosed.

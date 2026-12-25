@@ -51,6 +51,18 @@ async function capture(win, name) {
   writeFileSync(join(evidenceDir, name), (await win.webContents.capturePage()).toPNG());
 }
 
+// Run once per page: a second top-level `const originalPlay` would throw.
+const RECORD_PLAYBACK = `
+  window.playedAudio = [];
+  const originalPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function (...args) {
+    window.playedAudio.push(this);
+    window.lastPlayback = originalPlay.apply(this, args);
+    return window.lastPlayback;
+  };
+  void 0;
+`;
+
 let host, shortcuts, display;
 let activeRecorder;
 let lastMenu;
@@ -85,16 +97,7 @@ app.whenReady().then(async () => {
   const soundViews = panelWindows.map(win => win.contentView.children[0].webContents);
   for (const view of soundViews) {
     await until(() => view.executeJavaScript("!!document.getElementById('sound-Victory')"), 'sound buttons');
-    await view.executeJavaScript(`
-      window.playedAudio = [];
-      const originalPlay = HTMLMediaElement.prototype.play;
-      HTMLMediaElement.prototype.play = function (...args) {
-        window.playedAudio.push(this);
-        window.lastPlayback = originalPlay.apply(this, args);
-        return window.lastPlayback;
-      };
-      void 0;
-    `);
+    await view.executeJavaScript(RECORD_PLAYBACK);
   }
   // Background music keeps playing while the volume changes, unlike a sound
   // effect, which reads the gain when it starts.
@@ -104,15 +107,8 @@ app.whenReady().then(async () => {
     win.webContents.getURL().endsWith('panel-chrome.html') && !panelWindows.includes(win)), 'background music panel');
   const musicView = musicWindow.contentView.children[0].webContents;
   await until(() => musicView.executeJavaScript("!!document.querySelector('button[title=\"Play\"]')"), 'music controls');
-  await musicView.executeJavaScript(`
-    window.playedAudio = [];
-    const originalPlay = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function (...args) {
-      window.playedAudio.push(this);
-      return originalPlay.apply(this, args);
-    };
-    document.querySelector('button[title="Play"]').click();
-  `);
+  await musicView.executeJavaScript(RECORD_PLAYBACK);
+  await musicView.executeJavaScript(`document.querySelector('button[title="Play"]').click()`);
   const music = () => musicView.executeJavaScript(`(() => {
     const audio = window.playedAudio[0];
     return audio && { volume: audio.volume, playing: !audio.paused, time: audio.currentTime };
