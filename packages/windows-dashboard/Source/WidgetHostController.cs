@@ -178,13 +178,9 @@ public sealed class WidgetHostController
         IsAvailable = false;
         _reloadInProgress = true;
 
-        var preparation = _panelPreparation = _coordinator.PrepareForDeactivationAsync();
-        if (await Task.WhenAny(preparation, Task.Delay(2000)) != preparation)
-        {
-            ResumeAfterFailedDeactivation();
-            return false;
-        }
-        var (changes, prepared) = preparation.Result;
+        // Panels bound their own answers. An outer timeout here would give up on
+        // a slow panel after it drained its edit, losing that edit.
+        var (changes, prepared) = await (_panelPreparation = _coordinator.PrepareForDeactivationAsync());
         if (_hostFailurePending) return false;
 
         for (var attempt = 0; attempt <= 20; attempt++)
@@ -354,6 +350,9 @@ public sealed class WidgetHostController
             }
             return;
         }
+        // A reload or quit is still collecting edits from the panels; its
+        // completion decides whether they reopen.
+        if (_panelPreparation is { IsCompleted: false }) return;
         _reloadInProgress = false;
         _hostFailurePending = false;
         _coordinator.Activate();

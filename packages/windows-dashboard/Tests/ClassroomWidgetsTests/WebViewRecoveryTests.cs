@@ -334,6 +334,111 @@ public sealed class WebViewRecoveryTests
             Log($"D13 refused {(terminating ? "quit" : "reload")} preserved ABC in both host inventory and rendered List");
         });
 
+    // Failure modes: a native deadline shorter than a slow panel's answer
+    // discards the edit the page already handed over (900 ms per panel, 2 s
+    // for quit); quit then reports failure and the app exits without it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SlowPanelKeepsLatestQueuedEdit(bool terminating)
+        => WithBrowser((host, _) =>
+        {
+            Add(host, 2);
+            var list = Panels(host).Single();
+            WaitForTextArea(View(list));
+            EnterText(View(list), "A");
+            WaitForState(host, "A");
+            Script(View(list), "window.classroomWidgetPanel.receiveSnapshot = () => {};");
+            EnterText(View(list), "AB");
+            WaitForState(host, "AB");
+            EnterText(View(list), "ABC");
+            WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(100));
+            Assert.Equal("AB", ListState(host));
+            // Keep the real page busy for 2.5 s before it hands over ABC.
+            Script(View(list), """
+                (() => {
+                    const take = window.classroomWidgetPanel.takePendingState;
+                    window.classroomWidgetPanel.takePendingState = () => {
+                        const start = Date.now();
+                        while (Date.now() - start < 2500) {}
+                        return take();
+                    };
+                })()
+                """);
+            var started = DateTime.UtcNow;
+            if (terminating)
+            {
+                var quit = host.PrepareForTerminationAsync();
+                Complete(quit);
+                Log($"slow panel quit: ready={quit.Result} after {(DateTime.UtcNow - started).TotalSeconds:F2}s");
+                Assert.True(quit.Result, "A slow but healthy panel must not make quit drop its edit");
+                WaitForHostStorage(host, "ABC");
+            }
+            else
+            {
+                Complete(host.ReloadWidgetsAsync());
+                WaitForState(host, "ABC");
+                var restored = Panels(host).Single();
+                WaitForListText(View(restored), "ABC");
+            }
+            Log($"slow panel {(terminating ? "quit" : "reload")}: ABC kept");
+        });
+
+    // Failure mode: a host inventory published while panels are still handing
+    // over edits clears the reload guard, so a second quit collects nothing and
+    // exits while the first collection still holds the edit.
+    [Fact]
+    public void HostUpdateDuringSlowReloadDoesNotStartSecondQuit()
+        => WithBrowser((host, _) =>
+        {
+            Add(host, 2);
+            var list = Panels(host).Single();
+            WaitForTextArea(View(list));
+            Script(View(list), "window.classroomWidgetPanel.receiveSnapshot = () => {};");
+            // Hold the host's inventories so the one for A arrives mid-reload.
+            Script(View(host), """
+                (() => {
+                    const post = window.chrome.webview.postMessage.bind(window.chrome.webview);
+                    window.__heldInventories = [];
+                    window.chrome.webview.postMessage = message => {
+                        if (message?.type === 'widget-panels-changed') window.__heldInventories.push(message);
+                        else post(message);
+                    };
+                    window.__releaseInventories = () => {
+                        window.chrome.webview.postMessage = post;
+                        window.__heldInventories.splice(0).forEach(post);
+                    };
+                })()
+                """);
+            EnterText(View(list), "A");
+            WpfTestHost.PumpUntil(() => SafeBool(View(host), "window.__heldInventories.length > 0"),
+                TimeSpan.FromSeconds(15), "host to apply A");
+            EnterText(View(list), "AB");
+            // Within the 900 ms budget, but long enough for the inventory to land first.
+            Script(View(list), """
+                (() => {
+                    const post = window.chrome.webview.postMessage.bind(window.chrome.webview);
+                    window.chrome.webview.postMessage = message => {
+                        if (message.type === 'panel-writes-checkpoint') setTimeout(() => post(message), 800);
+                        else post(message);
+                    };
+                })()
+                """);
+            var reload = host.ReloadWidgetsAsync();
+            WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(200));
+            Script(View(host), "window.__releaseInventories()");
+            WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(150));
+            Assert.False(reload.IsCompleted, "The inventory must land while the reload is still collecting edits");
+            var quit = host.PrepareForTerminationAsync();
+            Complete(quit);
+            Log($"host update mid-reload: second quit ready={quit.Result}, reload done={reload.IsCompleted}");
+            Assert.False(quit.Result, "Quit must not proceed while a reload is still collecting edits");
+            Complete(reload);
+            WaitForState(host, "AB");
+            WaitForListText(View(Panels(host).Single()), "AB");
+            Log("host update mid-reload: AB kept in host and rendered List");
+        });
+
     // A failure must not dispose a panel while another operation is consuming
     // its edit. Browser exit also removes the checkpoint sender, so a valid
     // returned edit must survive even when that checkpoint cannot arrive.
@@ -477,6 +582,12 @@ public sealed class WebViewRecoveryTests
 
     private static void WaitForState(WidgetHostController host, string text)
         => WpfTestHost.PumpUntil(() => ListState(host) == text, TimeSpan.FromSeconds(15), $"host List state {text}");
+
+    // Panels are closed after a successful quit, so read the host's own storage.
+    private static void WaitForHostStorage(WidgetHostController host, string text)
+        => WpfTestHost.PumpUntil(() => SafeBool(View(host),
+            $"Object.values(localStorage).some(v => v.includes(JSON.stringify({JsonSerializer.Serialize(text)})))"),
+            TimeSpan.FromSeconds(15), $"host storage {text}");
 
     private static string? ListState(WidgetHostController host)
     {
