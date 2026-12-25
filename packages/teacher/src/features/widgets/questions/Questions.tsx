@@ -6,7 +6,7 @@ import { NetworkedWidgetEmpty } from '../shared/NetworkedWidgetEmpty';
 import { widgetWrapper, widgetContainer } from '@shared/utils/styles';
 import { NetworkedWidgetOverlays, NetworkedWidgetStats, NetworkedWidgetControlBar } from '../shared/components';
 import { useSocketEvents } from '../../session/hooks/useSocketEvents';
-import { getQuestionColor, questionColors } from '@shared/constants/questionColors';
+import { getQuestionColor, getStableQuestionColourIndex } from '@shared/constants/questionColors';
 import type { WidgetProps } from '../shared/widgetProps';
 import type { QuestionsNewQuestionData } from '@shared/types/socket.types';
 
@@ -18,15 +18,6 @@ interface Question {
   studentName?: string;
   answered?: boolean;
 }
-
-const getStableColourIndex = (id: string) => {
-  let hash = 0;
-  for (let i = 0; i < id.length; i += 1) {
-    hash = (hash << 5) - hash + id.charCodeAt(i);
-    hash |= 0;
-  }
-  return Math.abs(hash) % questionColors.length;
-};
 
 // Socket payloads, recovery snapshots and persisted saved state all carry the
 // timestamp as a string or number; it must be a Date before the list is sorted.
@@ -58,7 +49,7 @@ interface QuestionRowProps {
 // Memoized so a new question renders only its own row, not every row already
 // in a long list.
 const QuestionRow = React.memo(function QuestionRow({ question, isReady, onMarkAnswered, onDelete }: QuestionRowProps) {
-  const colorIndex = getStableColourIndex(question.id);
+  const colorIndex = getStableQuestionColourIndex(question.id);
   const questionColor = getQuestionColor(colorIndex);
 
   return (

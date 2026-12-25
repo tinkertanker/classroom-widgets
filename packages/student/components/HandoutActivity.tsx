@@ -99,63 +99,9 @@ const HandoutActivity: React.FC<HandoutActivityProps> = ({
             </div>
           ) : (
             <div className="space-y-2">
-              {items.map((item) => {
-                const linkable = item.isLink && isSafeHttpUrl(item.content);
-                return (
-                  <div
-                    key={item.id}
-                    className="bg-warm-gray-50 dark:bg-warm-gray-700/50 rounded-lg p-3 border border-warm-gray-200 dark:border-warm-gray-600"
-                  >
-                    <div className="flex justify-between items-start gap-2">
-                      <div className="flex-1 min-w-0">
-                        {linkable ? (
-                          <a
-                            href={item.content}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-sm text-slate-blue-600 hover:text-slate-blue-700 dark:text-slate-blue-400 dark:hover:text-slate-blue-300 break-all"
-                          >
-                            {item.content}
-                          </a>
-                        ) : (
-                          <p className="text-sm text-warm-gray-700 dark:text-warm-gray-300 whitespace-pre-wrap break-words">
-                            {item.content}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(item)}
-                          className={`p-1.5 rounded transition-colors ${
-                            copiedId === item.id
-                              ? 'bg-sage-100 dark:bg-sage-900/30 text-sage-600 dark:text-sage-400'
-                              : 'text-warm-gray-400 hover:text-slate-blue-600 dark:hover:text-slate-blue-400 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600'
-                          }`}
-                          title={copiedId === item.id ? 'Copied!' : 'Copy to clipboard'}
-                        >
-                          {copiedId === item.id ? (
-                            <FaCheck className="text-xs" />
-                          ) : (
-                            <FaCopy className="text-xs" />
-                          )}
-                        </button>
-                        {linkable && (
-                          <a
-                            href={item.content}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 rounded text-warm-gray-400 hover:text-slate-blue-600 dark:hover:text-slate-blue-400 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600 transition-colors"
-                            title="Open link"
-                          >
-                            <FaArrowUpRightFromSquare className="text-xs" />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+              {items.map((item) => (
+                <HandoutRow key={item.id} item={item} isCopied={copiedId === item.id} onCopy={handleCopy} />
+              ))}
             </div>
           )}
         </div>
@@ -163,5 +109,69 @@ const HandoutActivity: React.FC<HandoutActivityProps> = ({
     </div>
   );
 };
+
+interface HandoutRowProps {
+  item: HandoutItem;
+  isCopied: boolean;
+  onCopy: (item: HandoutItem) => void;
+}
+
+// Memoised so a new item or a copy click re-renders one row, not every row's icons.
+const HandoutRow = React.memo(function HandoutRow({ item, isCopied, onCopy }: HandoutRowProps) {
+  const linkable = item.isLink && isSafeHttpUrl(item.content);
+  return (
+    <div
+      className="bg-warm-gray-50 dark:bg-warm-gray-700/50 rounded-lg p-3 border border-warm-gray-200 dark:border-warm-gray-600"
+    >
+      <div className="flex justify-between items-start gap-2">
+        <div className="flex-1 min-w-0">
+          {linkable ? (
+            <a
+              href={item.content}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-slate-blue-600 hover:text-slate-blue-700 dark:text-slate-blue-400 dark:hover:text-slate-blue-300 break-all"
+            >
+              {item.content}
+            </a>
+          ) : (
+            <p className="text-sm text-warm-gray-700 dark:text-warm-gray-300 whitespace-pre-wrap break-words">
+              {item.content}
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-1 flex-shrink-0">
+          <button
+            type="button"
+            onClick={() => onCopy(item)}
+            className={`p-1.5 rounded transition-colors ${
+              isCopied
+                ? 'bg-sage-100 dark:bg-sage-900/30 text-sage-600 dark:text-sage-400'
+                : 'text-warm-gray-400 hover:text-slate-blue-600 dark:hover:text-slate-blue-400 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600'
+            }`}
+            title={isCopied ? 'Copied!' : 'Copy to clipboard'}
+          >
+            {isCopied ? (
+              <FaCheck className="text-xs" />
+            ) : (
+              <FaCopy className="text-xs" />
+            )}
+          </button>
+          {linkable && (
+            <a
+              href={item.content}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-1.5 rounded text-warm-gray-400 hover:text-slate-blue-600 dark:hover:text-slate-blue-400 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600 transition-colors"
+              title="Open link"
+            >
+              <FaArrowUpRightFromSquare className="text-xs" />
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+});
 
 export default HandoutActivity;
