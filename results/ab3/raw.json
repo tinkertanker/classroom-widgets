@@ -1,0 +1,6856 @@
+[
+ {
+  "build": "base",
+  "scen": "focus",
+  "n": 60,
+  "cpu": 4,
+  "run": 0,
+  "wallMs": 7450,
+  "taskMs": 7427.489000000001,
+  "scriptMs": 1793.087,
+  "layoutMs": 285.668,
+  "styleMs": 3594.282,
+  "layouts": 43,
+  "styles": 92,
+  "frames": 16,
+  "frameP50": 483.39999999999964,
+  "frameP95": 1633.2999999999993,
+  "frameMax": 1633.2999999999993,
+  "framesOver50": 12,
+  "commits": 22,
+  "renders": 10055,
+  "mounts": 42,
+  "stringifyCalls": 421,
+  "stringifyKB": 384.8828125,
+  "stringifyMs": 15.999999998137355,
+  "bigStringify": 21,
+  "lsWrites": 1,
+  "lsKB": 18.30078125,
+  "longTasks": 21,
+  "longTaskMs": 7167,
+  "top": [
+   [
+    "IconBase",
+    1277
+   ],
+   [
+    "FaTrash",
+    636
+   ],
+   [
+    "WidgetWrapper",
+    615
+   ],
+   [
+    "Rnd2",
+    615
+   ],
+   [
+    "Draggable",
+    615
+   ],
+   [
+    "DraggableCore",
+    615
+   ],
+   [
+    "Resizable2",
+    615
+   ],
+   [
+    "WidgetActions",
+    615
+   ],
+   [
+    "WidgetRenderer",
+    610
+   ],
+   [
+    "ErrorBoundary",
+    610
+   ],
+   [
+    "CanvasWidgetRenderer",
+    600
+   ],
+   [
+    "WidgetControlBar",
+    317
+   ],
+   [
+    "FaVolumeXmark",
+    221
+   ],
+   [
+    "FaPlus",
+    191
+   ],
+   [
+    "Timer",
+    115
+   ],
+   [
+    "TimerControlBar",
+    115
+   ],
+   [
+    "TaskCue",
+    103
+   ],
+   [
+    "Randomiser",
+    102
+   ],
+   [
+    "SlotMachine",
+    102
+   ],
+   [
+    "RandomiserControlBar",
+    102
+   ],
+   [
+    "FaDice",
+    102
+   ],
+   [
+    "FaGear",
+    102
+   ],
+   [
+    "List",
+    100
+   ],
+   [
+    "DndContext2",
+    100
+   ],
+   [
+    "SortableContext",
+    100
+   ],
+   [
+    "RestoreFocus",
+    100
+   ],
+   [
+    "Accessibility",
+    100
+   ],
+   [
+    "HiddenText",
+    100
+   ],
+   [
+    "LiveRegion",
+    100
+   ],
+   [
+    "ListControlBar",
+    100
+   ],
+   [
+    "TrafficLight",
+    100
+   ],
+   [
+    "TextBanner",
+    90
+   ],
+   [
+    "TrashZone",
+    21
+   ],
+   [
+    "WidgetList",
+    10
+   ],
+   [
+    "FaVolumeLow",
+    3
+   ],
+   [
+    "FaComments",
+    3
+   ],
+   [
+    "FaUser",
+    3
+   ],
+   [
+    "FaPeopleGroup",
+    3
+   ],
+   [
+    "FaMugHot",
+    3
+   ],
+   [
+    "FaBroom",
+    3
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "focus",
+  "n": 60,
+  "cpu": 4,
+  "run": 0,
+  "wallMs": 7980,
+  "taskMs": 7928.125999999999,
+  "scriptMs": 1262.08,
+  "layoutMs": 939.917,
+  "styleMs": 2302.16,
+  "layouts": 50,
+  "styles": 85,
+  "frames": 21,
+  "frameP50": 133.3000000000011,
+  "frameP95": 2899.800000000001,
+  "frameMax": 2899.800000000001,
+  "framesOver50": 14,
+  "commits": 23,
+  "renders": 543,
+  "mounts": 42,
+  "stringifyCalls": 23,
+  "stringifyKB": 415.4326171875,
+  "stringifyMs": 11.100000001490116,
+  "bigStringify": 23,
+  "lsWrites": 3,
+  "lsKB": 54.9169921875,
+  "longTasks": 19,
+  "longTaskMs": 7363,
+  "top": [
+   [
+    "IconBase",
+    94
+   ],
+   [
+    "FaTrash",
+    55
+   ],
+   [
+    "Draggable",
+    37
+   ],
+   [
+    "DraggableCore",
+    37
+   ],
+   [
+    "Resizable2",
+    37
+   ],
+   [
+    "WidgetWrapper",
+    33
+   ],
+   [
+    "Rnd2",
+    33
+   ],
+   [
+    "WidgetActions",
+    33
+   ],
+   [
+    "TrashZone",
+    22
+   ],
+   [
+    "WidgetRenderer",
+    19
+   ],
+   [
+    "ErrorBoundary",
+    19
+   ],
+   [
+    "FaVolumeXmark",
+    15
+   ],
+   [
+    "WidgetControlBar",
+    14
+   ],
+   [
+    "Timer",
+    10
+   ],
+   [
+    "TimerControlBar",
+    10
+   ],
+   [
+    "GradientIcon",
+    6
+   ],
+   [
+    "TaskCue",
+    5
+   ],
+   [
+    "Randomiser",
+    4
+   ],
+   [
+    "SlotMachine",
+    4
+   ],
+   [
+    "RandomiserControlBar",
+    4
+   ],
+   [
+    "FaDice",
+    4
+   ],
+   [
+    "FaGear",
+    4
+   ],
+   [
+    "HudGroupButton",
+    4
+   ],
+   [
+    "HudProximityProvider",
+    2
+   ],
+   [
+    "TopControls",
+    2
+   ],
+   [
+    "WorkspaceSwitcher",
+    2
+   ],
+   [
+    "FaFolder",
+    2
+   ],
+   [
+    "FaChevronDown",
+    2
+   ],
+   [
+    "VolumeControl",
+    2
+   ],
+   [
+    "FaVolumeHigh",
+    2
+   ],
+   [
+    "FaWifi",
+    2
+   ],
+   [
+    "HudButtonGroup",
+    2
+   ],
+   [
+    "FaMinus",
+    2
+   ],
+   [
+    "FaPlus",
+    2
+   ],
+   [
+    "HudButton",
+    2
+   ],
+   [
+    "FaExpand",
+    2
+   ],
+   [
+    "BottomBar",
+    2
+   ],
+   [
+    "LaunchpadIcon",
+    2
+   ],
+   [
+    "StackedStickersIcon",
+    2
+   ],
+   [
+    "CustomStar",
+    2
+   ],
+   [
+    "CustomHeart",
+    2
+   ],
+   [
+    "CustomThumbsUp",
+    2
+   ],
+   [
+    "FaBars",
+    2
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "drag",
+  "n": 60,
+  "cpu": 4,
+  "run": 0,
+  "wallMs": 20140,
+  "taskMs": 17552.628,
+  "scriptMs": 1489.8839999999996,
+  "layoutMs": 169.60999999999996,
+  "styleMs": 2245.276,
+  "layouts": 9,
+  "styles": 285,
+  "frames": 219,
+  "frameP50": 33.400000000001455,
+  "frameP95": 283.39999999999964,
+  "frameMax": 1950,
+  "framesOver50": 86,
+  "commits": 65,
+  "renders": 1264,
+  "mounts": 14,
+  "stringifyCalls": 44,
+  "stringifyKB": 73.26171875,
+  "stringifyMs": 22.099999997764826,
+  "bigStringify": 4,
+  "lsWrites": 2,
+  "lsKB": 36.6025390625,
+  "longTasks": 77,
+  "longTaskMs": 12862,
+  "top": [
+   [
+    "IconBase",
+    150
+   ],
+   [
+    "Draggable",
+    123
+   ],
+   [
+    "DraggableCore",
+    123
+   ],
+   [
+    "Resizable2",
+    123
+   ],
+   [
+    "FaTrash",
+    66
+   ],
+   [
+    "WidgetWrapper",
+    62
+   ],
+   [
+    "Rnd2",
+    62
+   ],
+   [
+    "WidgetActions",
+    62
+   ],
+   [
+    "WidgetRenderer",
+    61
+   ],
+   [
+    "ErrorBoundary",
+    61
+   ],
+   [
+    "CanvasWidgetRenderer",
+    60
+   ],
+   [
+    "WidgetControlBar",
+    31
+   ],
+   [
+    "FaVolumeXmark",
+    23
+   ],
+   [
+    "FaPlus",
+    21
+   ],
+   [
+    "Timer",
+    11
+   ],
+   [
+    "TimerControlBar",
+    11
+   ],
+   [
+    "TaskCue",
+    11
+   ],
+   [
+    "Randomiser",
+    10
+   ],
+   [
+    "SlotMachine",
+    10
+   ],
+   [
+    "RandomiserControlBar",
+    10
+   ],
+   [
+    "FaDice",
+    10
+   ],
+   [
+    "FaGear",
+    10
+   ],
+   [
+    "List",
+    10
+   ],
+   [
+    "DndContext2",
+    10
+   ],
+   [
+    "SortableContext",
+    10
+   ],
+   [
+    "RestoreFocus",
+    10
+   ],
+   [
+    "Accessibility",
+    10
+   ],
+   [
+    "HiddenText",
+    10
+   ],
+   [
+    "LiveRegion",
+    10
+   ],
+   [
+    "ListControlBar",
+    10
+   ],
+   [
+    "TrafficLight",
+    10
+   ],
+   [
+    "TextBanner",
+    9
+   ],
+   [
+    "TrashZone",
+    4
+   ],
+   [
+    "HudGroupButton",
+    4
+   ],
+   [
+    "HudProximityProvider",
+    2
+   ],
+   [
+    "TopControls",
+    2
+   ],
+   [
+    "WorkspaceSwitcher",
+    2
+   ],
+   [
+    "FaFolder",
+    2
+   ],
+   [
+    "FaChevronDown",
+    2
+   ],
+   [
+    "VolumeControl",
+    2
+   ],
+   [
+    "FaVolumeHigh",
+    2
+   ],
+   [
+    "FaWifi",
+    2
+   ],
+   [
+    "HudButtonGroup",
+    2
+   ],
+   [
+    "FaMinus",
+    2
+   ],
+   [
+    "HudButton",
+    2
+   ],
+   [
+    "FaExpand",
+    2
+   ],
+   [
+    "BottomBar",
+    2
+   ],
+   [
+    "LaunchpadIcon",
+    2
+   ],
+   [
+    "StackedStickersIcon",
+    2
+   ],
+   [
+    "CustomStar",
+    2
+   ],
+   [
+    "CustomHeart",
+    2
+   ],
+   [
+    "CustomThumbsUp",
+    2
+   ],
+   [
+    "FaBars",
+    2
+   ],
+   [
+    "WidgetList",
+    1
+   ],
+   [
+    "Clock",
+    1
+   ],
+   [
+    "FaVolumeLow",
+    1
+   ],
+   [
+    "FaComments",
+    1
+   ],
+   [
+    "FaUser",
+    1
+   ],
+   [
+    "FaPeopleGroup",
+    1
+   ],
+   [
+    "FaMugHot",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "drag",
+  "n": 60,
+  "cpu": 4,
+  "run": 0,
+  "wallMs": 10923,
+  "taskMs": 9347.711000000001,
+  "scriptMs": 674.9239999999999,
+  "layoutMs": 25.555999999999997,
+  "styleMs": 678.8249999999999,
+  "layouts": 8,
+  "styles": 220,
+  "frames": 202,
+  "frameP50": 33.30000000000109,
+  "frameP95": 199.89999999999964,
+  "frameMax": 350,
+  "framesOver50": 61,
+  "commits": 64,
+  "renders": 290,
+  "mounts": 14,
+  "stringifyCalls": 4,
+  "stringifyKB": 72.654296875,
+  "stringifyMs": 1.3999999985098839,
+  "bigStringify": 4,
+  "lsWrites": 2,
+  "lsKB": 36.6064453125,
+  "longTasks": 46,
+  "longTaskMs": 5806,
+  "top": [
+   [
+    "Draggable",
+    64
+   ],
+   [
+    "DraggableCore",
+    64
+   ],
+   [
+    "Resizable2",
+    64
+   ],
+   [
+    "IconBase",
+    24
+   ],
+   [
+    "FaTrash",
+    7
+   ],
+   [
+    "GradientIcon",
+    6
+   ],
+   [
+    "TrashZone",
+    4
+   ],
+   [
+    "HudGroupButton",
+    4
+   ],
+   [
+    "WidgetWrapper",
+    3
+   ],
+   [
+    "Rnd2",
+    3
+   ],
+   [
+    "WidgetActions",
+    3
+   ],
+   [
+    "HudProximityProvider",
+    2
+   ],
+   [
+    "TopControls",
+    2
+   ],
+   [
+    "WorkspaceSwitcher",
+    2
+   ],
+   [
+    "FaFolder",
+    2
+   ],
+   [
+    "FaChevronDown",
+    2
+   ],
+   [
+    "VolumeControl",
+    2
+   ],
+   [
+    "FaVolumeHigh",
+    2
+   ],
+   [
+    "FaWifi",
+    2
+   ],
+   [
+    "HudButtonGroup",
+    2
+   ],
+   [
+    "FaMinus",
+    2
+   ],
+   [
+    "FaPlus",
+    2
+   ],
+   [
+    "HudButton",
+    2
+   ],
+   [
+    "FaExpand",
+    2
+   ],
+   [
+    "BottomBar",
+    2
+   ],
+   [
+    "LaunchpadIcon",
+    2
+   ],
+   [
+    "StackedStickersIcon",
+    2
+   ],
+   [
+    "CustomStar",
+    2
+   ],
+   [
+    "CustomHeart",
+    2
+   ],
+   [
+    "CustomThumbsUp",
+    2
+   ],
+   [
+    "FaBars",
+    2
+   ],
+   [
+    "WidgetRenderer",
+    1
+   ],
+   [
+    "ErrorBoundary",
+    1
+   ],
+   [
+    "TaskCue",
+    1
+   ],
+   [
+    "FaVolumeXmark",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "resize",
+  "n": 60,
+  "cpu": 4,
+  "run": 0,
+  "wallMs": 8295,
+  "taskMs": 7456.217,
+  "scriptMs": 753.111,
+  "layoutMs": 150.88799999999998,
+  "styleMs": 872.25,
+  "layouts": 95,
+  "styles": 240,
+  "frames": 146,
+  "frameP50": 16.700000000000728,
+  "frameP95": 233.30000000000018,
+  "frameMax": 916.6000000000004,
+  "framesOver50": 33,
+  "commits": 8,
+  "renders": 1061,
+  "mounts": 14,
+  "stringifyCalls": 45,
+  "stringifyKB": 91.28125,
+  "stringifyMs": 2.1999999955296516,
+  "bigStringify": 5,
+  "lsWrites": 2,
+  "lsKB": 36.6015625,
+  "longTasks": 31,
+  "longTaskMs": 4876,
+  "top": [
+   [
+    "IconBase",
+    141
+   ],
+   [
+    "Resizable2",
+    66
+   ],
+   [
+    "Draggable",
+    65
+   ],
+   [
+    "DraggableCore",
+    65
+   ],
+   [
+    "FaTrash",
+    65
+   ],
+   [
+    "WidgetWrapper",
+    64
+   ],
+   [
+    "Rnd2",
+    64
+   ],
+   [
+    "WidgetActions",
+    64
+   ],
+   [
+    "WidgetRenderer",
+    61
+   ],
+   [
+    "ErrorBoundary",
+    61
+   ],
+   [
+    "CanvasWidgetRenderer",
+    60
+   ],
+   [
+    "WidgetControlBar",
+    31
+   ],
+   [
+    "FaVolumeXmark",
+    23
+   ],
+   [
+    "FaPlus",
+    20
+   ],
+   [
+    "Timer",
+    11
+   ],
+   [
+    "TimerControlBar",
+    11
+   ],
+   [
+    "TaskCue",
+    11
+   ],
+   [
+    "Randomiser",
+    10
+   ],
+   [
+    "SlotMachine",
+    10
+   ],
+   [
+    "RandomiserControlBar",
+    10
+   ],
+   [
+    "FaDice",
+    10
+   ],
+   [
+    "FaGear",
+    10
+   ],
+   [
+    "List",
+    10
+   ],
+   [
+    "DndContext2",
+    10
+   ],
+   [
+    "SortableContext",
+    10
+   ],
+   [
+    "RestoreFocus",
+    10
+   ],
+   [
+    "Accessibility",
+    10
+   ],
+   [
+    "HiddenText",
+    10
+   ],
+   [
+    "LiveRegion",
+    10
+   ],
+   [
+    "ListControlBar",
+    10
+   ],
+   [
+    "TrafficLight",
+    10
+   ],
+   [
+    "TextBanner",
+    9
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "TrashZone",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ],
+   [
+    "WidgetList",
+    1
+   ],
+   [
+    "FaVolumeLow",
+    1
+   ],
+   [
+    "FaComments",
+    1
+   ],
+   [
+    "FaUser",
+    1
+   ],
+   [
+    "FaPeopleGroup",
+    1
+   ],
+   [
+    "FaMugHot",
+    1
+   ],
+   [
+    "FaBroom",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "resize",
+  "n": 60,
+  "cpu": 4,
+  "run": 0,
+  "wallMs": 8297,
+  "taskMs": 7631.298000000002,
+  "scriptMs": 573.9440000000002,
+  "layoutMs": 209.45299999999997,
+  "styleMs": 619.357,
+  "layouts": 95,
+  "styles": 215,
+  "frames": 121,
+  "frameP50": 50,
+  "frameP95": 166.69999999999982,
+  "frameMax": 633.1999999999998,
+  "framesOver50": 56,
+  "commits": 10,
+  "renders": 99,
+  "mounts": 14,
+  "stringifyCalls": 5,
+  "stringifyKB": 90.67578125,
+  "stringifyMs": 0.8000000007450581,
+  "bigStringify": 5,
+  "lsWrites": 2,
+  "lsKB": 36.60546875,
+  "longTasks": 53,
+  "longTaskMs": 5391,
+  "top": [
+   [
+    "IconBase",
+    17
+   ],
+   [
+    "Resizable2",
+    8
+   ],
+   [
+    "Draggable",
+    7
+   ],
+   [
+    "DraggableCore",
+    7
+   ],
+   [
+    "FaTrash",
+    7
+   ],
+   [
+    "WidgetWrapper",
+    6
+   ],
+   [
+    "Rnd2",
+    6
+   ],
+   [
+    "WidgetActions",
+    6
+   ],
+   [
+    "GradientIcon",
+    3
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "WidgetRenderer",
+    2
+   ],
+   [
+    "ErrorBoundary",
+    2
+   ],
+   [
+    "TaskCue",
+    2
+   ],
+   [
+    "FaVolumeXmark",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "FaPlus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "TrashZone",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ],
+   [
+    "Clock",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "focus",
+  "n": 60,
+  "cpu": 4,
+  "run": 1,
+  "wallMs": 5922,
+  "taskMs": 5778.293999999998,
+  "scriptMs": 947.9000000000001,
+  "layoutMs": 471.5619999999999,
+  "styleMs": 1196.8120000000001,
+  "layouts": 48,
+  "styles": 81,
+  "frames": 14,
+  "frameP50": 433.1999999999989,
+  "frameP95": 1066.7000000000007,
+  "frameMax": 1066.7000000000007,
+  "framesOver50": 12,
+  "commits": 23,
+  "renders": 506,
+  "mounts": 42,
+  "stringifyCalls": 21,
+  "stringifyKB": 378.8212890625,
+  "stringifyMs": 7.000000001862645,
+  "bigStringify": 21,
+  "lsWrites": 1,
+  "lsKB": 18.3056640625,
+  "longTasks": 20,
+  "longTaskMs": 5365,
+  "top": [
+   [
+    "IconBase",
+    86
+   ],
+   [
+    "FaTrash",
+    55
+   ],
+   [
+    "Draggable",
+    35
+   ],
+   [
+    "DraggableCore",
+    35
+   ],
+   [
+    "Resizable2",
+    35
+   ],
+   [
+    "WidgetWrapper",
+    34
+   ],
+   [
+    "Rnd2",
+    34
+   ],
+   [
+    "WidgetActions",
+    34
+   ],
+   [
+    "TrashZone",
+    21
+   ],
+   [
+    "WidgetRenderer",
+    19
+   ],
+   [
+    "ErrorBoundary",
+    19
+   ],
+   [
+    "FaVolumeXmark",
+    15
+   ],
+   [
+    "WidgetControlBar",
+    14
+   ],
+   [
+    "Timer",
+    10
+   ],
+   [
+    "TimerControlBar",
+    10
+   ],
+   [
+    "TaskCue",
+    5
+   ],
+   [
+    "Randomiser",
+    4
+   ],
+   [
+    "SlotMachine",
+    4
+   ],
+   [
+    "RandomiserControlBar",
+    4
+   ],
+   [
+    "FaDice",
+    4
+   ],
+   [
+    "FaGear",
+    4
+   ],
+   [
+    "GradientIcon",
+    3
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "FaPlus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "focus",
+  "n": 60,
+  "cpu": 4,
+  "run": 1,
+  "wallMs": 10999,
+  "taskMs": 10971.237999999998,
+  "scriptMs": 3395.1449999999995,
+  "layoutMs": 203.4330000000001,
+  "styleMs": 4517.642,
+  "layouts": 44,
+  "styles": 91,
+  "frames": 14,
+  "frameP50": 949.8999999999978,
+  "frameP95": 1616.6000000000022,
+  "frameMax": 1616.6000000000022,
+  "framesOver50": 12,
+  "commits": 23,
+  "renders": 10063,
+  "mounts": 42,
+  "stringifyCalls": 421,
+  "stringifyKB": 384.8828125,
+  "stringifyMs": 15.000000005587935,
+  "bigStringify": 21,
+  "lsWrites": 1,
+  "lsKB": 18.30078125,
+  "longTasks": 23,
+  "longTaskMs": 10756,
+  "top": [
+   [
+    "IconBase",
+    1278
+   ],
+   [
+    "FaTrash",
+    637
+   ],
+   [
+    "WidgetWrapper",
+    616
+   ],
+   [
+    "Rnd2",
+    616
+   ],
+   [
+    "Draggable",
+    616
+   ],
+   [
+    "DraggableCore",
+    616
+   ],
+   [
+    "Resizable2",
+    616
+   ],
+   [
+    "WidgetActions",
+    616
+   ],
+   [
+    "WidgetRenderer",
+    610
+   ],
+   [
+    "ErrorBoundary",
+    610
+   ],
+   [
+    "CanvasWidgetRenderer",
+    600
+   ],
+   [
+    "WidgetControlBar",
+    317
+   ],
+   [
+    "FaVolumeXmark",
+    221
+   ],
+   [
+    "FaPlus",
+    191
+   ],
+   [
+    "Timer",
+    115
+   ],
+   [
+    "TimerControlBar",
+    115
+   ],
+   [
+    "TaskCue",
+    103
+   ],
+   [
+    "Randomiser",
+    102
+   ],
+   [
+    "SlotMachine",
+    102
+   ],
+   [
+    "RandomiserControlBar",
+    102
+   ],
+   [
+    "FaDice",
+    102
+   ],
+   [
+    "FaGear",
+    102
+   ],
+   [
+    "List",
+    100
+   ],
+   [
+    "DndContext2",
+    100
+   ],
+   [
+    "SortableContext",
+    100
+   ],
+   [
+    "RestoreFocus",
+    100
+   ],
+   [
+    "Accessibility",
+    100
+   ],
+   [
+    "HiddenText",
+    100
+   ],
+   [
+    "LiveRegion",
+    100
+   ],
+   [
+    "ListControlBar",
+    100
+   ],
+   [
+    "TrafficLight",
+    100
+   ],
+   [
+    "TextBanner",
+    90
+   ],
+   [
+    "TrashZone",
+    21
+   ],
+   [
+    "WidgetList",
+    10
+   ],
+   [
+    "FaVolumeLow",
+    3
+   ],
+   [
+    "FaComments",
+    3
+   ],
+   [
+    "FaUser",
+    3
+   ],
+   [
+    "FaPeopleGroup",
+    3
+   ],
+   [
+    "FaMugHot",
+    3
+   ],
+   [
+    "FaBroom",
+    3
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "drag",
+  "n": 60,
+  "cpu": 4,
+  "run": 1,
+  "wallMs": 7996,
+  "taskMs": 6924.934999999999,
+  "scriptMs": 470.2930000000001,
+  "layoutMs": 35.833999999999975,
+  "styleMs": 1074.685,
+  "layouts": 8,
+  "styles": 239,
+  "frames": 215,
+  "frameP50": 16.700000000000728,
+  "frameP95": 100,
+  "frameMax": 716.6999999999998,
+  "framesOver50": 30,
+  "commits": 64,
+  "renders": 290,
+  "mounts": 14,
+  "stringifyCalls": 4,
+  "stringifyKB": 72.654296875,
+  "stringifyMs": 1.799999998882413,
+  "bigStringify": 4,
+  "lsWrites": 2,
+  "lsKB": 36.6064453125,
+  "longTasks": 36,
+  "longTaskMs": 4022,
+  "top": [
+   [
+    "Draggable",
+    64
+   ],
+   [
+    "DraggableCore",
+    64
+   ],
+   [
+    "Resizable2",
+    64
+   ],
+   [
+    "IconBase",
+    24
+   ],
+   [
+    "FaTrash",
+    7
+   ],
+   [
+    "GradientIcon",
+    6
+   ],
+   [
+    "HudGroupButton",
+    4
+   ],
+   [
+    "TrashZone",
+    4
+   ],
+   [
+    "WidgetWrapper",
+    3
+   ],
+   [
+    "Rnd2",
+    3
+   ],
+   [
+    "WidgetActions",
+    3
+   ],
+   [
+    "HudProximityProvider",
+    2
+   ],
+   [
+    "TopControls",
+    2
+   ],
+   [
+    "WorkspaceSwitcher",
+    2
+   ],
+   [
+    "FaFolder",
+    2
+   ],
+   [
+    "FaChevronDown",
+    2
+   ],
+   [
+    "VolumeControl",
+    2
+   ],
+   [
+    "FaVolumeHigh",
+    2
+   ],
+   [
+    "FaWifi",
+    2
+   ],
+   [
+    "HudButtonGroup",
+    2
+   ],
+   [
+    "FaMinus",
+    2
+   ],
+   [
+    "FaPlus",
+    2
+   ],
+   [
+    "HudButton",
+    2
+   ],
+   [
+    "FaExpand",
+    2
+   ],
+   [
+    "BottomBar",
+    2
+   ],
+   [
+    "LaunchpadIcon",
+    2
+   ],
+   [
+    "StackedStickersIcon",
+    2
+   ],
+   [
+    "CustomStar",
+    2
+   ],
+   [
+    "CustomHeart",
+    2
+   ],
+   [
+    "CustomThumbsUp",
+    2
+   ],
+   [
+    "FaBars",
+    2
+   ],
+   [
+    "WidgetRenderer",
+    1
+   ],
+   [
+    "ErrorBoundary",
+    1
+   ],
+   [
+    "TaskCue",
+    1
+   ],
+   [
+    "FaVolumeXmark",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "drag",
+  "n": 60,
+  "cpu": 4,
+  "run": 1,
+  "wallMs": 9351,
+  "taskMs": 7867.581000000001,
+  "scriptMs": 552.2869999999998,
+  "layoutMs": 126.73,
+  "styleMs": 1180.319,
+  "layouts": 8,
+  "styles": 299,
+  "frames": 232,
+  "frameP50": 16.700000000000728,
+  "frameP95": 100,
+  "frameMax": 900,
+  "framesOver50": 32,
+  "commits": 65,
+  "renders": 1263,
+  "mounts": 14,
+  "stringifyCalls": 44,
+  "stringifyKB": 73.26171875,
+  "stringifyMs": 0.5000000018626451,
+  "bigStringify": 4,
+  "lsWrites": 2,
+  "lsKB": 36.6025390625,
+  "longTasks": 42,
+  "longTaskMs": 4645,
+  "top": [
+   [
+    "IconBase",
+    150
+   ],
+   [
+    "Draggable",
+    123
+   ],
+   [
+    "DraggableCore",
+    123
+   ],
+   [
+    "Resizable2",
+    123
+   ],
+   [
+    "FaTrash",
+    66
+   ],
+   [
+    "WidgetWrapper",
+    62
+   ],
+   [
+    "Rnd2",
+    62
+   ],
+   [
+    "WidgetActions",
+    62
+   ],
+   [
+    "WidgetRenderer",
+    61
+   ],
+   [
+    "ErrorBoundary",
+    61
+   ],
+   [
+    "CanvasWidgetRenderer",
+    60
+   ],
+   [
+    "WidgetControlBar",
+    31
+   ],
+   [
+    "FaVolumeXmark",
+    23
+   ],
+   [
+    "FaPlus",
+    21
+   ],
+   [
+    "Timer",
+    11
+   ],
+   [
+    "TimerControlBar",
+    11
+   ],
+   [
+    "TaskCue",
+    11
+   ],
+   [
+    "Randomiser",
+    10
+   ],
+   [
+    "SlotMachine",
+    10
+   ],
+   [
+    "RandomiserControlBar",
+    10
+   ],
+   [
+    "FaDice",
+    10
+   ],
+   [
+    "FaGear",
+    10
+   ],
+   [
+    "List",
+    10
+   ],
+   [
+    "DndContext2",
+    10
+   ],
+   [
+    "SortableContext",
+    10
+   ],
+   [
+    "RestoreFocus",
+    10
+   ],
+   [
+    "Accessibility",
+    10
+   ],
+   [
+    "HiddenText",
+    10
+   ],
+   [
+    "LiveRegion",
+    10
+   ],
+   [
+    "ListControlBar",
+    10
+   ],
+   [
+    "TrafficLight",
+    10
+   ],
+   [
+    "TextBanner",
+    9
+   ],
+   [
+    "HudGroupButton",
+    4
+   ],
+   [
+    "TrashZone",
+    4
+   ],
+   [
+    "HudProximityProvider",
+    2
+   ],
+   [
+    "TopControls",
+    2
+   ],
+   [
+    "WorkspaceSwitcher",
+    2
+   ],
+   [
+    "FaFolder",
+    2
+   ],
+   [
+    "FaChevronDown",
+    2
+   ],
+   [
+    "VolumeControl",
+    2
+   ],
+   [
+    "FaVolumeHigh",
+    2
+   ],
+   [
+    "FaWifi",
+    2
+   ],
+   [
+    "HudButtonGroup",
+    2
+   ],
+   [
+    "FaMinus",
+    2
+   ],
+   [
+    "HudButton",
+    2
+   ],
+   [
+    "FaExpand",
+    2
+   ],
+   [
+    "BottomBar",
+    2
+   ],
+   [
+    "LaunchpadIcon",
+    2
+   ],
+   [
+    "StackedStickersIcon",
+    2
+   ],
+   [
+    "CustomStar",
+    2
+   ],
+   [
+    "CustomHeart",
+    2
+   ],
+   [
+    "CustomThumbsUp",
+    2
+   ],
+   [
+    "FaBars",
+    2
+   ],
+   [
+    "WidgetList",
+    1
+   ],
+   [
+    "FaVolumeLow",
+    1
+   ],
+   [
+    "FaComments",
+    1
+   ],
+   [
+    "FaUser",
+    1
+   ],
+   [
+    "FaPeopleGroup",
+    1
+   ],
+   [
+    "FaMugHot",
+    1
+   ],
+   [
+    "FaBroom",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "resize",
+  "n": 60,
+  "cpu": 4,
+  "run": 1,
+  "wallMs": 4133,
+  "taskMs": 3054.707,
+  "scriptMs": 274.48699999999997,
+  "layoutMs": 114.15100000000001,
+  "styleMs": 515.392,
+  "layouts": 95,
+  "styles": 249,
+  "frames": 154,
+  "frameP50": 16.699999999999818,
+  "frameP95": 66.80000000000018,
+  "frameMax": 383.3000000000002,
+  "framesOver50": 10,
+  "commits": 8,
+  "renders": 98,
+  "mounts": 14,
+  "stringifyCalls": 5,
+  "stringifyKB": 90.67578125,
+  "stringifyMs": 2.500000001862645,
+  "bigStringify": 5,
+  "lsWrites": 2,
+  "lsKB": 36.60546875,
+  "longTasks": 9,
+  "longTaskMs": 1141,
+  "top": [
+   [
+    "IconBase",
+    17
+   ],
+   [
+    "Resizable2",
+    8
+   ],
+   [
+    "Draggable",
+    7
+   ],
+   [
+    "DraggableCore",
+    7
+   ],
+   [
+    "FaTrash",
+    7
+   ],
+   [
+    "WidgetWrapper",
+    6
+   ],
+   [
+    "Rnd2",
+    6
+   ],
+   [
+    "WidgetActions",
+    6
+   ],
+   [
+    "GradientIcon",
+    3
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "WidgetRenderer",
+    2
+   ],
+   [
+    "ErrorBoundary",
+    2
+   ],
+   [
+    "TaskCue",
+    2
+   ],
+   [
+    "FaVolumeXmark",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "FaPlus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "TrashZone",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "resize",
+  "n": 60,
+  "cpu": 4,
+  "run": 1,
+  "wallMs": 4207,
+  "taskMs": 3297.3379999999997,
+  "scriptMs": 367.1,
+  "layoutMs": 71.94500000000002,
+  "styleMs": 495.906,
+  "layouts": 95,
+  "styles": 246,
+  "frames": 150,
+  "frameP50": 16.699999999999818,
+  "frameP95": 66.80000000000018,
+  "frameMax": 350,
+  "framesOver50": 13,
+  "commits": 7,
+  "renders": 1061,
+  "mounts": 14,
+  "stringifyCalls": 45,
+  "stringifyKB": 91.28125,
+  "stringifyMs": 4.600000003352761,
+  "bigStringify": 5,
+  "lsWrites": 2,
+  "lsKB": 36.6015625,
+  "longTasks": 13,
+  "longTaskMs": 1462,
+  "top": [
+   [
+    "IconBase",
+    141
+   ],
+   [
+    "Resizable2",
+    66
+   ],
+   [
+    "Draggable",
+    65
+   ],
+   [
+    "DraggableCore",
+    65
+   ],
+   [
+    "FaTrash",
+    65
+   ],
+   [
+    "WidgetWrapper",
+    64
+   ],
+   [
+    "Rnd2",
+    64
+   ],
+   [
+    "WidgetActions",
+    64
+   ],
+   [
+    "WidgetRenderer",
+    61
+   ],
+   [
+    "ErrorBoundary",
+    61
+   ],
+   [
+    "CanvasWidgetRenderer",
+    60
+   ],
+   [
+    "WidgetControlBar",
+    31
+   ],
+   [
+    "FaVolumeXmark",
+    23
+   ],
+   [
+    "FaPlus",
+    20
+   ],
+   [
+    "Timer",
+    11
+   ],
+   [
+    "TimerControlBar",
+    11
+   ],
+   [
+    "TaskCue",
+    11
+   ],
+   [
+    "Randomiser",
+    10
+   ],
+   [
+    "SlotMachine",
+    10
+   ],
+   [
+    "RandomiserControlBar",
+    10
+   ],
+   [
+    "FaDice",
+    10
+   ],
+   [
+    "FaGear",
+    10
+   ],
+   [
+    "List",
+    10
+   ],
+   [
+    "DndContext2",
+    10
+   ],
+   [
+    "SortableContext",
+    10
+   ],
+   [
+    "RestoreFocus",
+    10
+   ],
+   [
+    "Accessibility",
+    10
+   ],
+   [
+    "HiddenText",
+    10
+   ],
+   [
+    "LiveRegion",
+    10
+   ],
+   [
+    "ListControlBar",
+    10
+   ],
+   [
+    "TrafficLight",
+    10
+   ],
+   [
+    "TextBanner",
+    9
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "WidgetList",
+    1
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "TrashZone",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ],
+   [
+    "FaVolumeLow",
+    1
+   ],
+   [
+    "FaComments",
+    1
+   ],
+   [
+    "FaUser",
+    1
+   ],
+   [
+    "FaPeopleGroup",
+    1
+   ],
+   [
+    "FaMugHot",
+    1
+   ],
+   [
+    "FaBroom",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "focus",
+  "n": 60,
+  "cpu": 4,
+  "run": 2,
+  "wallMs": 9706,
+  "taskMs": 9673.146999999999,
+  "scriptMs": 2233.9570000000003,
+  "layoutMs": 189.92500000000004,
+  "styleMs": 5049.496999999999,
+  "layouts": 43,
+  "styles": 91,
+  "frames": 13,
+  "frameP50": 850.1000000000004,
+  "frameP95": 1399.9000000000005,
+  "frameMax": 1399.9000000000005,
+  "framesOver50": 12,
+  "commits": 22,
+  "renders": 10055,
+  "mounts": 42,
+  "stringifyCalls": 421,
+  "stringifyKB": 384.8828125,
+  "stringifyMs": 16.299999995157123,
+  "bigStringify": 21,
+  "lsWrites": 1,
+  "lsKB": 18.30078125,
+  "longTasks": 22,
+  "longTaskMs": 9509,
+  "top": [
+   [
+    "IconBase",
+    1277
+   ],
+   [
+    "FaTrash",
+    636
+   ],
+   [
+    "WidgetWrapper",
+    615
+   ],
+   [
+    "Rnd2",
+    615
+   ],
+   [
+    "Draggable",
+    615
+   ],
+   [
+    "DraggableCore",
+    615
+   ],
+   [
+    "Resizable2",
+    615
+   ],
+   [
+    "WidgetActions",
+    615
+   ],
+   [
+    "WidgetRenderer",
+    610
+   ],
+   [
+    "ErrorBoundary",
+    610
+   ],
+   [
+    "CanvasWidgetRenderer",
+    600
+   ],
+   [
+    "WidgetControlBar",
+    317
+   ],
+   [
+    "FaVolumeXmark",
+    221
+   ],
+   [
+    "FaPlus",
+    191
+   ],
+   [
+    "Timer",
+    115
+   ],
+   [
+    "TimerControlBar",
+    115
+   ],
+   [
+    "TaskCue",
+    103
+   ],
+   [
+    "Randomiser",
+    102
+   ],
+   [
+    "SlotMachine",
+    102
+   ],
+   [
+    "RandomiserControlBar",
+    102
+   ],
+   [
+    "FaDice",
+    102
+   ],
+   [
+    "FaGear",
+    102
+   ],
+   [
+    "List",
+    100
+   ],
+   [
+    "DndContext2",
+    100
+   ],
+   [
+    "SortableContext",
+    100
+   ],
+   [
+    "RestoreFocus",
+    100
+   ],
+   [
+    "Accessibility",
+    100
+   ],
+   [
+    "HiddenText",
+    100
+   ],
+   [
+    "LiveRegion",
+    100
+   ],
+   [
+    "ListControlBar",
+    100
+   ],
+   [
+    "TrafficLight",
+    100
+   ],
+   [
+    "TextBanner",
+    90
+   ],
+   [
+    "TrashZone",
+    21
+   ],
+   [
+    "WidgetList",
+    10
+   ],
+   [
+    "FaVolumeLow",
+    3
+   ],
+   [
+    "FaComments",
+    3
+   ],
+   [
+    "FaUser",
+    3
+   ],
+   [
+    "FaPeopleGroup",
+    3
+   ],
+   [
+    "FaMugHot",
+    3
+   ],
+   [
+    "FaBroom",
+    3
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "focus",
+  "n": 60,
+  "cpu": 4,
+  "run": 2,
+  "wallMs": 4461,
+  "taskMs": 4441.870000000001,
+  "scriptMs": 652.0049999999999,
+  "layoutMs": 378.03099999999995,
+  "styleMs": 1245.946,
+  "layouts": 49,
+  "styles": 86,
+  "frames": 21,
+  "frameP50": 166.69999999999982,
+  "frameP95": 1183.3000000000002,
+  "frameMax": 1183.3000000000002,
+  "framesOver50": 13,
+  "commits": 21,
+  "renders": 495,
+  "mounts": 42,
+  "stringifyCalls": 21,
+  "stringifyKB": 378.8212890625,
+  "stringifyMs": 7.100000001490116,
+  "bigStringify": 21,
+  "lsWrites": 1,
+  "lsKB": 18.3056640625,
+  "longTasks": 21,
+  "longTaskMs": 4087,
+  "top": [
+   [
+    "IconBase",
+    85
+   ],
+   [
+    "FaTrash",
+    54
+   ],
+   [
+    "WidgetWrapper",
+    33
+   ],
+   [
+    "Rnd2",
+    33
+   ],
+   [
+    "Draggable",
+    33
+   ],
+   [
+    "DraggableCore",
+    33
+   ],
+   [
+    "Resizable2",
+    33
+   ],
+   [
+    "WidgetActions",
+    33
+   ],
+   [
+    "TrashZone",
+    21
+   ],
+   [
+    "WidgetRenderer",
+    19
+   ],
+   [
+    "ErrorBoundary",
+    19
+   ],
+   [
+    "FaVolumeXmark",
+    15
+   ],
+   [
+    "WidgetControlBar",
+    14
+   ],
+   [
+    "Timer",
+    10
+   ],
+   [
+    "TimerControlBar",
+    10
+   ],
+   [
+    "TaskCue",
+    5
+   ],
+   [
+    "Randomiser",
+    4
+   ],
+   [
+    "SlotMachine",
+    4
+   ],
+   [
+    "RandomiserControlBar",
+    4
+   ],
+   [
+    "FaDice",
+    4
+   ],
+   [
+    "FaGear",
+    4
+   ],
+   [
+    "GradientIcon",
+    3
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "FaPlus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "drag",
+  "n": 60,
+  "cpu": 4,
+  "run": 2,
+  "wallMs": 13468,
+  "taskMs": 12363.187000000002,
+  "scriptMs": 1324.2599999999998,
+  "layoutMs": 45.39700000000005,
+  "styleMs": 1921.1889999999999,
+  "layouts": 9,
+  "styles": 268,
+  "frames": 203,
+  "frameP50": 33.29999999999927,
+  "frameP95": 200,
+  "frameMax": 1549.8999999999996,
+  "framesOver50": 60,
+  "commits": 65,
+  "renders": 1264,
+  "mounts": 14,
+  "stringifyCalls": 44,
+  "stringifyKB": 73.26171875,
+  "stringifyMs": 30.200000001117587,
+  "bigStringify": 4,
+  "lsWrites": 2,
+  "lsKB": 36.6025390625,
+  "longTasks": 59,
+  "longTaskMs": 8562,
+  "top": [
+   [
+    "IconBase",
+    150
+   ],
+   [
+    "Draggable",
+    123
+   ],
+   [
+    "DraggableCore",
+    123
+   ],
+   [
+    "Resizable2",
+    123
+   ],
+   [
+    "FaTrash",
+    66
+   ],
+   [
+    "WidgetWrapper",
+    62
+   ],
+   [
+    "Rnd2",
+    62
+   ],
+   [
+    "WidgetActions",
+    62
+   ],
+   [
+    "WidgetRenderer",
+    61
+   ],
+   [
+    "ErrorBoundary",
+    61
+   ],
+   [
+    "CanvasWidgetRenderer",
+    60
+   ],
+   [
+    "WidgetControlBar",
+    31
+   ],
+   [
+    "FaVolumeXmark",
+    23
+   ],
+   [
+    "FaPlus",
+    21
+   ],
+   [
+    "Timer",
+    11
+   ],
+   [
+    "TimerControlBar",
+    11
+   ],
+   [
+    "TaskCue",
+    11
+   ],
+   [
+    "Randomiser",
+    10
+   ],
+   [
+    "SlotMachine",
+    10
+   ],
+   [
+    "RandomiserControlBar",
+    10
+   ],
+   [
+    "FaDice",
+    10
+   ],
+   [
+    "FaGear",
+    10
+   ],
+   [
+    "List",
+    10
+   ],
+   [
+    "DndContext2",
+    10
+   ],
+   [
+    "SortableContext",
+    10
+   ],
+   [
+    "RestoreFocus",
+    10
+   ],
+   [
+    "Accessibility",
+    10
+   ],
+   [
+    "HiddenText",
+    10
+   ],
+   [
+    "LiveRegion",
+    10
+   ],
+   [
+    "ListControlBar",
+    10
+   ],
+   [
+    "TrafficLight",
+    10
+   ],
+   [
+    "TextBanner",
+    9
+   ],
+   [
+    "TrashZone",
+    4
+   ],
+   [
+    "HudGroupButton",
+    4
+   ],
+   [
+    "HudProximityProvider",
+    2
+   ],
+   [
+    "TopControls",
+    2
+   ],
+   [
+    "WorkspaceSwitcher",
+    2
+   ],
+   [
+    "FaFolder",
+    2
+   ],
+   [
+    "FaChevronDown",
+    2
+   ],
+   [
+    "VolumeControl",
+    2
+   ],
+   [
+    "FaVolumeHigh",
+    2
+   ],
+   [
+    "FaWifi",
+    2
+   ],
+   [
+    "HudButtonGroup",
+    2
+   ],
+   [
+    "FaMinus",
+    2
+   ],
+   [
+    "HudButton",
+    2
+   ],
+   [
+    "FaExpand",
+    2
+   ],
+   [
+    "BottomBar",
+    2
+   ],
+   [
+    "LaunchpadIcon",
+    2
+   ],
+   [
+    "StackedStickersIcon",
+    2
+   ],
+   [
+    "CustomStar",
+    2
+   ],
+   [
+    "CustomHeart",
+    2
+   ],
+   [
+    "CustomThumbsUp",
+    2
+   ],
+   [
+    "FaBars",
+    2
+   ],
+   [
+    "WidgetList",
+    1
+   ],
+   [
+    "Clock",
+    1
+   ],
+   [
+    "FaVolumeLow",
+    1
+   ],
+   [
+    "FaComments",
+    1
+   ],
+   [
+    "FaUser",
+    1
+   ],
+   [
+    "FaPeopleGroup",
+    1
+   ],
+   [
+    "FaMugHot",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "drag",
+  "n": 60,
+  "cpu": 4,
+  "run": 2,
+  "wallMs": 9560,
+  "taskMs": 8404.613,
+  "scriptMs": 891.7969999999999,
+  "layoutMs": 37.88500000000005,
+  "styleMs": 451.254,
+  "layouts": 7,
+  "styles": 233,
+  "frames": 216,
+  "frameP50": 16.700000000000728,
+  "frameP95": 133.30000000000018,
+  "frameMax": 566.6000000000004,
+  "framesOver50": 54,
+  "commits": 64,
+  "renders": 290,
+  "mounts": 14,
+  "stringifyCalls": 4,
+  "stringifyKB": 72.654296875,
+  "stringifyMs": 10.699999997392297,
+  "bigStringify": 4,
+  "lsWrites": 2,
+  "lsKB": 36.6064453125,
+  "longTasks": 59,
+  "longTaskMs": 5787,
+  "top": [
+   [
+    "Draggable",
+    64
+   ],
+   [
+    "DraggableCore",
+    64
+   ],
+   [
+    "Resizable2",
+    64
+   ],
+   [
+    "IconBase",
+    24
+   ],
+   [
+    "FaTrash",
+    7
+   ],
+   [
+    "GradientIcon",
+    6
+   ],
+   [
+    "TrashZone",
+    4
+   ],
+   [
+    "HudGroupButton",
+    4
+   ],
+   [
+    "WidgetWrapper",
+    3
+   ],
+   [
+    "Rnd2",
+    3
+   ],
+   [
+    "WidgetActions",
+    3
+   ],
+   [
+    "HudProximityProvider",
+    2
+   ],
+   [
+    "TopControls",
+    2
+   ],
+   [
+    "WorkspaceSwitcher",
+    2
+   ],
+   [
+    "FaFolder",
+    2
+   ],
+   [
+    "FaChevronDown",
+    2
+   ],
+   [
+    "VolumeControl",
+    2
+   ],
+   [
+    "FaVolumeHigh",
+    2
+   ],
+   [
+    "FaWifi",
+    2
+   ],
+   [
+    "HudButtonGroup",
+    2
+   ],
+   [
+    "FaMinus",
+    2
+   ],
+   [
+    "FaPlus",
+    2
+   ],
+   [
+    "HudButton",
+    2
+   ],
+   [
+    "FaExpand",
+    2
+   ],
+   [
+    "BottomBar",
+    2
+   ],
+   [
+    "LaunchpadIcon",
+    2
+   ],
+   [
+    "StackedStickersIcon",
+    2
+   ],
+   [
+    "CustomStar",
+    2
+   ],
+   [
+    "CustomHeart",
+    2
+   ],
+   [
+    "CustomThumbsUp",
+    2
+   ],
+   [
+    "FaBars",
+    2
+   ],
+   [
+    "WidgetRenderer",
+    1
+   ],
+   [
+    "ErrorBoundary",
+    1
+   ],
+   [
+    "TaskCue",
+    1
+   ],
+   [
+    "FaVolumeXmark",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "resize",
+  "n": 60,
+  "cpu": 4,
+  "run": 2,
+  "wallMs": 8706,
+  "taskMs": 8167.023000000001,
+  "scriptMs": 804.268,
+  "layoutMs": 184.21700000000004,
+  "styleMs": 735.0780000000001,
+  "layouts": 94,
+  "styles": 232,
+  "frames": 138,
+  "frameP50": 33.30000000000109,
+  "frameP95": 233.30000000000018,
+  "frameMax": 533.3000000000002,
+  "framesOver50": 51,
+  "commits": 7,
+  "renders": 1061,
+  "mounts": 14,
+  "stringifyCalls": 45,
+  "stringifyKB": 91.28125,
+  "stringifyMs": 2.400000002235174,
+  "bigStringify": 5,
+  "lsWrites": 2,
+  "lsKB": 36.6015625,
+  "longTasks": 46,
+  "longTaskMs": 5357,
+  "top": [
+   [
+    "IconBase",
+    141
+   ],
+   [
+    "Resizable2",
+    66
+   ],
+   [
+    "Draggable",
+    65
+   ],
+   [
+    "DraggableCore",
+    65
+   ],
+   [
+    "FaTrash",
+    65
+   ],
+   [
+    "WidgetWrapper",
+    64
+   ],
+   [
+    "Rnd2",
+    64
+   ],
+   [
+    "WidgetActions",
+    64
+   ],
+   [
+    "WidgetRenderer",
+    61
+   ],
+   [
+    "ErrorBoundary",
+    61
+   ],
+   [
+    "CanvasWidgetRenderer",
+    60
+   ],
+   [
+    "WidgetControlBar",
+    31
+   ],
+   [
+    "FaVolumeXmark",
+    23
+   ],
+   [
+    "FaPlus",
+    20
+   ],
+   [
+    "Timer",
+    11
+   ],
+   [
+    "TimerControlBar",
+    11
+   ],
+   [
+    "TaskCue",
+    11
+   ],
+   [
+    "Randomiser",
+    10
+   ],
+   [
+    "SlotMachine",
+    10
+   ],
+   [
+    "RandomiserControlBar",
+    10
+   ],
+   [
+    "FaDice",
+    10
+   ],
+   [
+    "FaGear",
+    10
+   ],
+   [
+    "List",
+    10
+   ],
+   [
+    "DndContext2",
+    10
+   ],
+   [
+    "SortableContext",
+    10
+   ],
+   [
+    "RestoreFocus",
+    10
+   ],
+   [
+    "Accessibility",
+    10
+   ],
+   [
+    "HiddenText",
+    10
+   ],
+   [
+    "LiveRegion",
+    10
+   ],
+   [
+    "ListControlBar",
+    10
+   ],
+   [
+    "TrafficLight",
+    10
+   ],
+   [
+    "TextBanner",
+    9
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "WidgetList",
+    1
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "TrashZone",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ],
+   [
+    "FaVolumeLow",
+    1
+   ],
+   [
+    "FaComments",
+    1
+   ],
+   [
+    "FaUser",
+    1
+   ],
+   [
+    "FaPeopleGroup",
+    1
+   ],
+   [
+    "FaMugHot",
+    1
+   ],
+   [
+    "FaBroom",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "resize",
+  "n": 60,
+  "cpu": 4,
+  "run": 2,
+  "wallMs": 8928,
+  "taskMs": 7980.809999999999,
+  "scriptMs": 980.8030000000001,
+  "layoutMs": 252.48000000000008,
+  "styleMs": 1190.7949999999998,
+  "layouts": 94,
+  "styles": 226,
+  "frames": 133,
+  "frameP50": 33.29999999999927,
+  "frameP95": 266.60000000000036,
+  "frameMax": 1016.7000000000007,
+  "framesOver50": 33,
+  "commits": 8,
+  "renders": 98,
+  "mounts": 14,
+  "stringifyCalls": 5,
+  "stringifyKB": 90.67578125,
+  "stringifyMs": 0.2999999988824129,
+  "bigStringify": 5,
+  "lsWrites": 2,
+  "lsKB": 36.60546875,
+  "longTasks": 28,
+  "longTaskMs": 5345,
+  "top": [
+   [
+    "IconBase",
+    17
+   ],
+   [
+    "Resizable2",
+    8
+   ],
+   [
+    "Draggable",
+    7
+   ],
+   [
+    "DraggableCore",
+    7
+   ],
+   [
+    "FaTrash",
+    7
+   ],
+   [
+    "WidgetWrapper",
+    6
+   ],
+   [
+    "Rnd2",
+    6
+   ],
+   [
+    "WidgetActions",
+    6
+   ],
+   [
+    "GradientIcon",
+    3
+   ],
+   [
+    "WidgetRenderer",
+    2
+   ],
+   [
+    "ErrorBoundary",
+    2
+   ],
+   [
+    "TaskCue",
+    2
+   ],
+   [
+    "FaVolumeXmark",
+    2
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "FaPlus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "TrashZone",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "focus",
+  "n": 60,
+  "cpu": 4,
+  "run": 3,
+  "wallMs": 3285,
+  "taskMs": 3063.369,
+  "scriptMs": 433.7929999999999,
+  "layoutMs": 171.89000000000001,
+  "styleMs": 713.3290000000001,
+  "layouts": 49,
+  "styles": 87,
+  "frames": 22,
+  "frameP50": 133.39999999999964,
+  "frameP95": 333.3000000000002,
+  "frameMax": 583.3000000000002,
+  "framesOver50": 14,
+  "commits": 21,
+  "renders": 495,
+  "mounts": 42,
+  "stringifyCalls": 21,
+  "stringifyKB": 378.8212890625,
+  "stringifyMs": 5.600000001490116,
+  "bigStringify": 21,
+  "lsWrites": 1,
+  "lsKB": 18.3056640625,
+  "longTasks": 22,
+  "longTaskMs": 2917,
+  "top": [
+   [
+    "IconBase",
+    85
+   ],
+   [
+    "FaTrash",
+    54
+   ],
+   [
+    "WidgetWrapper",
+    33
+   ],
+   [
+    "Rnd2",
+    33
+   ],
+   [
+    "Draggable",
+    33
+   ],
+   [
+    "DraggableCore",
+    33
+   ],
+   [
+    "Resizable2",
+    33
+   ],
+   [
+    "WidgetActions",
+    33
+   ],
+   [
+    "TrashZone",
+    21
+   ],
+   [
+    "WidgetRenderer",
+    19
+   ],
+   [
+    "ErrorBoundary",
+    19
+   ],
+   [
+    "FaVolumeXmark",
+    15
+   ],
+   [
+    "WidgetControlBar",
+    14
+   ],
+   [
+    "Timer",
+    10
+   ],
+   [
+    "TimerControlBar",
+    10
+   ],
+   [
+    "TaskCue",
+    5
+   ],
+   [
+    "Randomiser",
+    4
+   ],
+   [
+    "SlotMachine",
+    4
+   ],
+   [
+    "RandomiserControlBar",
+    4
+   ],
+   [
+    "FaDice",
+    4
+   ],
+   [
+    "FaGear",
+    4
+   ],
+   [
+    "GradientIcon",
+    3
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "FaPlus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "focus",
+  "n": 60,
+  "cpu": 4,
+  "run": 3,
+  "wallMs": 14540,
+  "taskMs": 14658.778,
+  "scriptMs": 3355.8240000000005,
+  "layoutMs": 253.482,
+  "styleMs": 7666.271999999999,
+  "layouts": 47,
+  "styles": 93,
+  "frames": 15,
+  "frameP50": 1033.2999999999993,
+  "frameP95": 2566.6000000000004,
+  "frameMax": 2566.6000000000004,
+  "framesOver50": 13,
+  "commits": 24,
+  "renders": 10134,
+  "mounts": 42,
+  "stringifyCalls": 422,
+  "stringifyKB": 403.18359375,
+  "stringifyMs": 69.89999999292195,
+  "bigStringify": 22,
+  "lsWrites": 2,
+  "lsKB": 36.6015625,
+  "longTasks": 23,
+  "longTaskMs": 14217,
+  "top": [
+   [
+    "IconBase",
+    1291
+   ],
+   [
+    "FaTrash",
+    642
+   ],
+   [
+    "Draggable",
+    622
+   ],
+   [
+    "DraggableCore",
+    622
+   ],
+   [
+    "Resizable2",
+    622
+   ],
+   [
+    "WidgetWrapper",
+    620
+   ],
+   [
+    "Rnd2",
+    620
+   ],
+   [
+    "WidgetActions",
+    620
+   ],
+   [
+    "WidgetRenderer",
+    610
+   ],
+   [
+    "ErrorBoundary",
+    610
+   ],
+   [
+    "CanvasWidgetRenderer",
+    600
+   ],
+   [
+    "WidgetControlBar",
+    317
+   ],
+   [
+    "FaVolumeXmark",
+    221
+   ],
+   [
+    "FaPlus",
+    192
+   ],
+   [
+    "Timer",
+    115
+   ],
+   [
+    "TimerControlBar",
+    115
+   ],
+   [
+    "TaskCue",
+    103
+   ],
+   [
+    "Randomiser",
+    102
+   ],
+   [
+    "SlotMachine",
+    102
+   ],
+   [
+    "RandomiserControlBar",
+    102
+   ],
+   [
+    "FaDice",
+    102
+   ],
+   [
+    "FaGear",
+    102
+   ],
+   [
+    "List",
+    100
+   ],
+   [
+    "DndContext2",
+    100
+   ],
+   [
+    "SortableContext",
+    100
+   ],
+   [
+    "RestoreFocus",
+    100
+   ],
+   [
+    "Accessibility",
+    100
+   ],
+   [
+    "HiddenText",
+    100
+   ],
+   [
+    "LiveRegion",
+    100
+   ],
+   [
+    "ListControlBar",
+    100
+   ],
+   [
+    "TrafficLight",
+    100
+   ],
+   [
+    "TextBanner",
+    90
+   ],
+   [
+    "TrashZone",
+    22
+   ],
+   [
+    "WidgetList",
+    10
+   ],
+   [
+    "HudGroupButton",
+    4
+   ],
+   [
+    "FaVolumeLow",
+    3
+   ],
+   [
+    "FaComments",
+    3
+   ],
+   [
+    "FaUser",
+    3
+   ],
+   [
+    "FaPeopleGroup",
+    3
+   ],
+   [
+    "FaMugHot",
+    3
+   ],
+   [
+    "FaBroom",
+    3
+   ],
+   [
+    "HudProximityProvider",
+    2
+   ],
+   [
+    "TopControls",
+    2
+   ],
+   [
+    "WorkspaceSwitcher",
+    2
+   ],
+   [
+    "FaFolder",
+    2
+   ],
+   [
+    "FaChevronDown",
+    2
+   ],
+   [
+    "VolumeControl",
+    2
+   ],
+   [
+    "FaVolumeHigh",
+    2
+   ],
+   [
+    "FaWifi",
+    2
+   ],
+   [
+    "HudButtonGroup",
+    2
+   ],
+   [
+    "FaMinus",
+    2
+   ],
+   [
+    "HudButton",
+    2
+   ],
+   [
+    "FaExpand",
+    2
+   ],
+   [
+    "BottomBar",
+    2
+   ],
+   [
+    "LaunchpadIcon",
+    2
+   ],
+   [
+    "StackedStickersIcon",
+    2
+   ],
+   [
+    "CustomStar",
+    2
+   ],
+   [
+    "CustomHeart",
+    2
+   ],
+   [
+    "CustomThumbsUp",
+    2
+   ],
+   [
+    "FaBars",
+    2
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "drag",
+  "n": 60,
+  "cpu": 4,
+  "run": 3,
+  "wallMs": 15911,
+  "taskMs": 14046.956999999999,
+  "scriptMs": 993.241,
+  "layoutMs": 42.35600000000002,
+  "styleMs": 751.385,
+  "layouts": 8,
+  "styles": 222,
+  "frames": 204,
+  "frameP50": 33.399999999999636,
+  "frameP95": 266.6999999999971,
+  "frameMax": 616.5999999999985,
+  "framesOver50": 80,
+  "commits": 64,
+  "renders": 290,
+  "mounts": 14,
+  "stringifyCalls": 4,
+  "stringifyKB": 72.654296875,
+  "stringifyMs": 2.099999999627471,
+  "bigStringify": 4,
+  "lsWrites": 2,
+  "lsKB": 36.6064453125,
+  "longTasks": 63,
+  "longTaskMs": 10605,
+  "top": [
+   [
+    "Draggable",
+    64
+   ],
+   [
+    "DraggableCore",
+    64
+   ],
+   [
+    "Resizable2",
+    64
+   ],
+   [
+    "IconBase",
+    24
+   ],
+   [
+    "FaTrash",
+    7
+   ],
+   [
+    "GradientIcon",
+    6
+   ],
+   [
+    "TrashZone",
+    4
+   ],
+   [
+    "HudGroupButton",
+    4
+   ],
+   [
+    "WidgetWrapper",
+    3
+   ],
+   [
+    "Rnd2",
+    3
+   ],
+   [
+    "WidgetActions",
+    3
+   ],
+   [
+    "HudProximityProvider",
+    2
+   ],
+   [
+    "TopControls",
+    2
+   ],
+   [
+    "WorkspaceSwitcher",
+    2
+   ],
+   [
+    "FaFolder",
+    2
+   ],
+   [
+    "FaChevronDown",
+    2
+   ],
+   [
+    "VolumeControl",
+    2
+   ],
+   [
+    "FaVolumeHigh",
+    2
+   ],
+   [
+    "FaWifi",
+    2
+   ],
+   [
+    "HudButtonGroup",
+    2
+   ],
+   [
+    "FaMinus",
+    2
+   ],
+   [
+    "FaPlus",
+    2
+   ],
+   [
+    "HudButton",
+    2
+   ],
+   [
+    "FaExpand",
+    2
+   ],
+   [
+    "BottomBar",
+    2
+   ],
+   [
+    "LaunchpadIcon",
+    2
+   ],
+   [
+    "StackedStickersIcon",
+    2
+   ],
+   [
+    "CustomStar",
+    2
+   ],
+   [
+    "CustomHeart",
+    2
+   ],
+   [
+    "CustomThumbsUp",
+    2
+   ],
+   [
+    "FaBars",
+    2
+   ],
+   [
+    "WidgetRenderer",
+    1
+   ],
+   [
+    "ErrorBoundary",
+    1
+   ],
+   [
+    "TaskCue",
+    1
+   ],
+   [
+    "FaVolumeXmark",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "drag",
+  "n": 60,
+  "cpu": 4,
+  "run": 3,
+  "wallMs": 9269,
+  "taskMs": 8008.029000000001,
+  "scriptMs": 920.9350000000002,
+  "layoutMs": 86.89800000000008,
+  "styleMs": 1434.339,
+  "layouts": 8,
+  "styles": 278,
+  "frames": 211,
+  "frameP50": 16.700000000000728,
+  "frameP95": 83.39999999999964,
+  "frameMax": 1066.6000000000004,
+  "framesOver50": 28,
+  "commits": 64,
+  "renders": 1263,
+  "mounts": 14,
+  "stringifyCalls": 44,
+  "stringifyKB": 73.26171875,
+  "stringifyMs": 4.300000000745058,
+  "bigStringify": 4,
+  "lsWrites": 2,
+  "lsKB": 36.6025390625,
+  "longTasks": 35,
+  "longTaskMs": 4760,
+  "top": [
+   [
+    "IconBase",
+    150
+   ],
+   [
+    "Draggable",
+    123
+   ],
+   [
+    "DraggableCore",
+    123
+   ],
+   [
+    "Resizable2",
+    123
+   ],
+   [
+    "FaTrash",
+    66
+   ],
+   [
+    "WidgetWrapper",
+    62
+   ],
+   [
+    "Rnd2",
+    62
+   ],
+   [
+    "WidgetActions",
+    62
+   ],
+   [
+    "WidgetRenderer",
+    61
+   ],
+   [
+    "ErrorBoundary",
+    61
+   ],
+   [
+    "CanvasWidgetRenderer",
+    60
+   ],
+   [
+    "WidgetControlBar",
+    31
+   ],
+   [
+    "FaVolumeXmark",
+    23
+   ],
+   [
+    "FaPlus",
+    21
+   ],
+   [
+    "Timer",
+    11
+   ],
+   [
+    "TimerControlBar",
+    11
+   ],
+   [
+    "TaskCue",
+    11
+   ],
+   [
+    "Randomiser",
+    10
+   ],
+   [
+    "SlotMachine",
+    10
+   ],
+   [
+    "RandomiserControlBar",
+    10
+   ],
+   [
+    "FaDice",
+    10
+   ],
+   [
+    "FaGear",
+    10
+   ],
+   [
+    "List",
+    10
+   ],
+   [
+    "DndContext2",
+    10
+   ],
+   [
+    "SortableContext",
+    10
+   ],
+   [
+    "RestoreFocus",
+    10
+   ],
+   [
+    "Accessibility",
+    10
+   ],
+   [
+    "HiddenText",
+    10
+   ],
+   [
+    "LiveRegion",
+    10
+   ],
+   [
+    "ListControlBar",
+    10
+   ],
+   [
+    "TrafficLight",
+    10
+   ],
+   [
+    "TextBanner",
+    9
+   ],
+   [
+    "TrashZone",
+    4
+   ],
+   [
+    "HudGroupButton",
+    4
+   ],
+   [
+    "HudProximityProvider",
+    2
+   ],
+   [
+    "TopControls",
+    2
+   ],
+   [
+    "WorkspaceSwitcher",
+    2
+   ],
+   [
+    "FaFolder",
+    2
+   ],
+   [
+    "FaChevronDown",
+    2
+   ],
+   [
+    "VolumeControl",
+    2
+   ],
+   [
+    "FaVolumeHigh",
+    2
+   ],
+   [
+    "FaWifi",
+    2
+   ],
+   [
+    "HudButtonGroup",
+    2
+   ],
+   [
+    "FaMinus",
+    2
+   ],
+   [
+    "HudButton",
+    2
+   ],
+   [
+    "FaExpand",
+    2
+   ],
+   [
+    "BottomBar",
+    2
+   ],
+   [
+    "LaunchpadIcon",
+    2
+   ],
+   [
+    "StackedStickersIcon",
+    2
+   ],
+   [
+    "CustomStar",
+    2
+   ],
+   [
+    "CustomHeart",
+    2
+   ],
+   [
+    "CustomThumbsUp",
+    2
+   ],
+   [
+    "FaBars",
+    2
+   ],
+   [
+    "WidgetList",
+    1
+   ],
+   [
+    "FaVolumeLow",
+    1
+   ],
+   [
+    "FaComments",
+    1
+   ],
+   [
+    "FaUser",
+    1
+   ],
+   [
+    "FaPeopleGroup",
+    1
+   ],
+   [
+    "FaMugHot",
+    1
+   ],
+   [
+    "FaBroom",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "resize",
+  "n": 60,
+  "cpu": 4,
+  "run": 3,
+  "wallMs": 4771,
+  "taskMs": 3800.6459999999997,
+  "scriptMs": 308.05299999999994,
+  "layoutMs": 127.19500000000004,
+  "styleMs": 560.2620000000001,
+  "layouts": 95,
+  "styles": 247,
+  "frames": 151,
+  "frameP50": 16.699999999999818,
+  "frameP95": 83.39999999999964,
+  "frameMax": 349.89999999999964,
+  "framesOver50": 17,
+  "commits": 8,
+  "renders": 98,
+  "mounts": 14,
+  "stringifyCalls": 5,
+  "stringifyKB": 90.67578125,
+  "stringifyMs": 2.999999998137355,
+  "bigStringify": 5,
+  "lsWrites": 2,
+  "lsKB": 36.60546875,
+  "longTasks": 19,
+  "longTaskMs": 1968,
+  "top": [
+   [
+    "IconBase",
+    17
+   ],
+   [
+    "Resizable2",
+    8
+   ],
+   [
+    "Draggable",
+    7
+   ],
+   [
+    "DraggableCore",
+    7
+   ],
+   [
+    "FaTrash",
+    7
+   ],
+   [
+    "WidgetWrapper",
+    6
+   ],
+   [
+    "Rnd2",
+    6
+   ],
+   [
+    "WidgetActions",
+    6
+   ],
+   [
+    "GradientIcon",
+    3
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "WidgetRenderer",
+    2
+   ],
+   [
+    "ErrorBoundary",
+    2
+   ],
+   [
+    "TaskCue",
+    2
+   ],
+   [
+    "FaVolumeXmark",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "FaPlus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "TrashZone",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "resize",
+  "n": 60,
+  "cpu": 4,
+  "run": 3,
+  "wallMs": 4433,
+  "taskMs": 3525.594,
+  "scriptMs": 362.16299999999995,
+  "layoutMs": 85.67000000000002,
+  "styleMs": 441.085,
+  "layouts": 94,
+  "styles": 242,
+  "frames": 149,
+  "frameP50": 16.699999999999818,
+  "frameP95": 83.30000000000018,
+  "frameMax": 383.2999999999997,
+  "framesOver50": 15,
+  "commits": 7,
+  "renders": 1061,
+  "mounts": 14,
+  "stringifyCalls": 45,
+  "stringifyKB": 91.28125,
+  "stringifyMs": 3.199999997392297,
+  "bigStringify": 5,
+  "lsWrites": 2,
+  "lsKB": 36.6015625,
+  "longTasks": 11,
+  "longTaskMs": 1455,
+  "top": [
+   [
+    "IconBase",
+    141
+   ],
+   [
+    "Resizable2",
+    66
+   ],
+   [
+    "Draggable",
+    65
+   ],
+   [
+    "DraggableCore",
+    65
+   ],
+   [
+    "FaTrash",
+    65
+   ],
+   [
+    "WidgetWrapper",
+    64
+   ],
+   [
+    "Rnd2",
+    64
+   ],
+   [
+    "WidgetActions",
+    64
+   ],
+   [
+    "WidgetRenderer",
+    61
+   ],
+   [
+    "ErrorBoundary",
+    61
+   ],
+   [
+    "CanvasWidgetRenderer",
+    60
+   ],
+   [
+    "WidgetControlBar",
+    31
+   ],
+   [
+    "FaVolumeXmark",
+    23
+   ],
+   [
+    "FaPlus",
+    20
+   ],
+   [
+    "Timer",
+    11
+   ],
+   [
+    "TimerControlBar",
+    11
+   ],
+   [
+    "TaskCue",
+    11
+   ],
+   [
+    "Randomiser",
+    10
+   ],
+   [
+    "SlotMachine",
+    10
+   ],
+   [
+    "RandomiserControlBar",
+    10
+   ],
+   [
+    "FaDice",
+    10
+   ],
+   [
+    "FaGear",
+    10
+   ],
+   [
+    "List",
+    10
+   ],
+   [
+    "DndContext2",
+    10
+   ],
+   [
+    "SortableContext",
+    10
+   ],
+   [
+    "RestoreFocus",
+    10
+   ],
+   [
+    "Accessibility",
+    10
+   ],
+   [
+    "HiddenText",
+    10
+   ],
+   [
+    "LiveRegion",
+    10
+   ],
+   [
+    "ListControlBar",
+    10
+   ],
+   [
+    "TrafficLight",
+    10
+   ],
+   [
+    "TextBanner",
+    9
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "WidgetList",
+    1
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "TrashZone",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ],
+   [
+    "FaVolumeLow",
+    1
+   ],
+   [
+    "FaComments",
+    1
+   ],
+   [
+    "FaUser",
+    1
+   ],
+   [
+    "FaPeopleGroup",
+    1
+   ],
+   [
+    "FaMugHot",
+    1
+   ],
+   [
+    "FaBroom",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "focus",
+  "n": 60,
+  "cpu": 4,
+  "run": 4,
+  "wallMs": 6974,
+  "taskMs": 6828.792000000001,
+  "scriptMs": 1665.7699999999995,
+  "layoutMs": 254.093,
+  "styleMs": 3382.65,
+  "layouts": 44,
+  "styles": 100,
+  "frames": 24,
+  "frameP50": 100.10000000000036,
+  "frameP95": 966.5,
+  "frameMax": 1016.5,
+  "framesOver50": 12,
+  "commits": 21,
+  "renders": 10047,
+  "mounts": 42,
+  "stringifyCalls": 421,
+  "stringifyKB": 384.8828125,
+  "stringifyMs": 15.399999996647239,
+  "bigStringify": 21,
+  "lsWrites": 1,
+  "lsKB": 18.30078125,
+  "longTasks": 22,
+  "longTaskMs": 6618,
+  "top": [
+   [
+    "IconBase",
+    1276
+   ],
+   [
+    "FaTrash",
+    635
+   ],
+   [
+    "WidgetWrapper",
+    614
+   ],
+   [
+    "Rnd2",
+    614
+   ],
+   [
+    "Draggable",
+    614
+   ],
+   [
+    "DraggableCore",
+    614
+   ],
+   [
+    "Resizable2",
+    614
+   ],
+   [
+    "WidgetActions",
+    614
+   ],
+   [
+    "WidgetRenderer",
+    610
+   ],
+   [
+    "ErrorBoundary",
+    610
+   ],
+   [
+    "CanvasWidgetRenderer",
+    600
+   ],
+   [
+    "WidgetControlBar",
+    317
+   ],
+   [
+    "FaVolumeXmark",
+    221
+   ],
+   [
+    "FaPlus",
+    191
+   ],
+   [
+    "Timer",
+    115
+   ],
+   [
+    "TimerControlBar",
+    115
+   ],
+   [
+    "TaskCue",
+    103
+   ],
+   [
+    "Randomiser",
+    102
+   ],
+   [
+    "SlotMachine",
+    102
+   ],
+   [
+    "RandomiserControlBar",
+    102
+   ],
+   [
+    "FaDice",
+    102
+   ],
+   [
+    "FaGear",
+    102
+   ],
+   [
+    "List",
+    100
+   ],
+   [
+    "DndContext2",
+    100
+   ],
+   [
+    "SortableContext",
+    100
+   ],
+   [
+    "RestoreFocus",
+    100
+   ],
+   [
+    "Accessibility",
+    100
+   ],
+   [
+    "HiddenText",
+    100
+   ],
+   [
+    "LiveRegion",
+    100
+   ],
+   [
+    "ListControlBar",
+    100
+   ],
+   [
+    "TrafficLight",
+    100
+   ],
+   [
+    "TextBanner",
+    90
+   ],
+   [
+    "TrashZone",
+    21
+   ],
+   [
+    "WidgetList",
+    10
+   ],
+   [
+    "FaVolumeLow",
+    3
+   ],
+   [
+    "FaComments",
+    3
+   ],
+   [
+    "FaUser",
+    3
+   ],
+   [
+    "FaPeopleGroup",
+    3
+   ],
+   [
+    "FaMugHot",
+    3
+   ],
+   [
+    "FaBroom",
+    3
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "focus",
+  "n": 60,
+  "cpu": 4,
+  "run": 4,
+  "wallMs": 2519,
+  "taskMs": 2414.481,
+  "scriptMs": 316.462,
+  "layoutMs": 146.378,
+  "styleMs": 610.5159999999998,
+  "layouts": 54,
+  "styles": 100,
+  "frames": 33,
+  "frameP50": 50,
+  "frameP95": 350,
+  "frameMax": 499.89999999999964,
+  "framesOver50": 13,
+  "commits": 24,
+  "renders": 615,
+  "mounts": 42,
+  "stringifyCalls": 22,
+  "stringifyKB": 397.126953125,
+  "stringifyMs": 5.499999998137355,
+  "bigStringify": 22,
+  "lsWrites": 2,
+  "lsKB": 36.611328125,
+  "longTasks": 16,
+  "longTaskMs": 1748,
+  "top": [
+   [
+    "IconBase",
+    112
+   ],
+   [
+    "FaTrash",
+    57
+   ],
+   [
+    "Draggable",
+    37
+   ],
+   [
+    "DraggableCore",
+    37
+   ],
+   [
+    "Resizable2",
+    37
+   ],
+   [
+    "WidgetWrapper",
+    33
+   ],
+   [
+    "Rnd2",
+    33
+   ],
+   [
+    "WidgetActions",
+    33
+   ],
+   [
+    "TrashZone",
+    24
+   ],
+   [
+    "WidgetRenderer",
+    19
+   ],
+   [
+    "ErrorBoundary",
+    19
+   ],
+   [
+    "FaVolumeXmark",
+    15
+   ],
+   [
+    "WidgetControlBar",
+    14
+   ],
+   [
+    "GradientIcon",
+    12
+   ],
+   [
+    "Timer",
+    10
+   ],
+   [
+    "TimerControlBar",
+    10
+   ],
+   [
+    "HudGroupButton",
+    8
+   ],
+   [
+    "TaskCue",
+    5
+   ],
+   [
+    "Randomiser",
+    4
+   ],
+   [
+    "SlotMachine",
+    4
+   ],
+   [
+    "RandomiserControlBar",
+    4
+   ],
+   [
+    "FaDice",
+    4
+   ],
+   [
+    "FaGear",
+    4
+   ],
+   [
+    "HudProximityProvider",
+    4
+   ],
+   [
+    "TopControls",
+    4
+   ],
+   [
+    "WorkspaceSwitcher",
+    4
+   ],
+   [
+    "FaFolder",
+    4
+   ],
+   [
+    "FaChevronDown",
+    4
+   ],
+   [
+    "VolumeControl",
+    4
+   ],
+   [
+    "FaVolumeHigh",
+    4
+   ],
+   [
+    "FaWifi",
+    4
+   ],
+   [
+    "HudButtonGroup",
+    4
+   ],
+   [
+    "FaMinus",
+    4
+   ],
+   [
+    "FaPlus",
+    4
+   ],
+   [
+    "HudButton",
+    4
+   ],
+   [
+    "FaExpand",
+    4
+   ],
+   [
+    "BottomBar",
+    4
+   ],
+   [
+    "LaunchpadIcon",
+    4
+   ],
+   [
+    "StackedStickersIcon",
+    4
+   ],
+   [
+    "CustomStar",
+    4
+   ],
+   [
+    "CustomHeart",
+    4
+   ],
+   [
+    "CustomThumbsUp",
+    4
+   ],
+   [
+    "FaBars",
+    4
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "drag",
+  "n": 60,
+  "cpu": 4,
+  "run": 4,
+  "wallMs": 6920,
+  "taskMs": 5930.5289999999995,
+  "scriptMs": 617.124,
+  "layoutMs": 16.897000000000006,
+  "styleMs": 676.539,
+  "layouts": 8,
+  "styles": 284,
+  "frames": 216,
+  "frameP50": 16.699999999999818,
+  "frameP95": 83.30000000000018,
+  "frameMax": 516.6999999999998,
+  "framesOver50": 27,
+  "commits": 64,
+  "renders": 1263,
+  "mounts": 14,
+  "stringifyCalls": 44,
+  "stringifyKB": 73.26171875,
+  "stringifyMs": 3.5000000074505806,
+  "bigStringify": 4,
+  "lsWrites": 2,
+  "lsKB": 36.6025390625,
+  "longTasks": 38,
+  "longTaskMs": 3308,
+  "top": [
+   [
+    "IconBase",
+    150
+   ],
+   [
+    "Draggable",
+    123
+   ],
+   [
+    "DraggableCore",
+    123
+   ],
+   [
+    "Resizable2",
+    123
+   ],
+   [
+    "FaTrash",
+    66
+   ],
+   [
+    "WidgetWrapper",
+    62
+   ],
+   [
+    "Rnd2",
+    62
+   ],
+   [
+    "WidgetActions",
+    62
+   ],
+   [
+    "WidgetRenderer",
+    61
+   ],
+   [
+    "ErrorBoundary",
+    61
+   ],
+   [
+    "CanvasWidgetRenderer",
+    60
+   ],
+   [
+    "WidgetControlBar",
+    31
+   ],
+   [
+    "FaVolumeXmark",
+    23
+   ],
+   [
+    "FaPlus",
+    21
+   ],
+   [
+    "Timer",
+    11
+   ],
+   [
+    "TimerControlBar",
+    11
+   ],
+   [
+    "TaskCue",
+    11
+   ],
+   [
+    "Randomiser",
+    10
+   ],
+   [
+    "SlotMachine",
+    10
+   ],
+   [
+    "RandomiserControlBar",
+    10
+   ],
+   [
+    "FaDice",
+    10
+   ],
+   [
+    "FaGear",
+    10
+   ],
+   [
+    "List",
+    10
+   ],
+   [
+    "DndContext2",
+    10
+   ],
+   [
+    "SortableContext",
+    10
+   ],
+   [
+    "RestoreFocus",
+    10
+   ],
+   [
+    "Accessibility",
+    10
+   ],
+   [
+    "HiddenText",
+    10
+   ],
+   [
+    "LiveRegion",
+    10
+   ],
+   [
+    "ListControlBar",
+    10
+   ],
+   [
+    "TrafficLight",
+    10
+   ],
+   [
+    "TextBanner",
+    9
+   ],
+   [
+    "TrashZone",
+    4
+   ],
+   [
+    "HudGroupButton",
+    4
+   ],
+   [
+    "HudProximityProvider",
+    2
+   ],
+   [
+    "TopControls",
+    2
+   ],
+   [
+    "WorkspaceSwitcher",
+    2
+   ],
+   [
+    "FaFolder",
+    2
+   ],
+   [
+    "FaChevronDown",
+    2
+   ],
+   [
+    "VolumeControl",
+    2
+   ],
+   [
+    "FaVolumeHigh",
+    2
+   ],
+   [
+    "FaWifi",
+    2
+   ],
+   [
+    "HudButtonGroup",
+    2
+   ],
+   [
+    "FaMinus",
+    2
+   ],
+   [
+    "HudButton",
+    2
+   ],
+   [
+    "FaExpand",
+    2
+   ],
+   [
+    "BottomBar",
+    2
+   ],
+   [
+    "LaunchpadIcon",
+    2
+   ],
+   [
+    "StackedStickersIcon",
+    2
+   ],
+   [
+    "CustomStar",
+    2
+   ],
+   [
+    "CustomHeart",
+    2
+   ],
+   [
+    "CustomThumbsUp",
+    2
+   ],
+   [
+    "FaBars",
+    2
+   ],
+   [
+    "WidgetList",
+    1
+   ],
+   [
+    "FaVolumeLow",
+    1
+   ],
+   [
+    "FaComments",
+    1
+   ],
+   [
+    "FaUser",
+    1
+   ],
+   [
+    "FaPeopleGroup",
+    1
+   ],
+   [
+    "FaMugHot",
+    1
+   ],
+   [
+    "FaBroom",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "drag",
+  "n": 60,
+  "cpu": 4,
+  "run": 4,
+  "wallMs": 7014,
+  "taskMs": 6014.5070000000005,
+  "scriptMs": 451.8799999999999,
+  "layoutMs": 25.728000000000065,
+  "styleMs": 661.876,
+  "layouts": 9,
+  "styles": 221,
+  "frames": 193,
+  "frameP50": 16.700000000000728,
+  "frameP95": 83.39999999999964,
+  "frameMax": 366.6999999999998,
+  "framesOver50": 31,
+  "commits": 64,
+  "renders": 290,
+  "mounts": 14,
+  "stringifyCalls": 4,
+  "stringifyKB": 72.654296875,
+  "stringifyMs": 1.0000000018626451,
+  "bigStringify": 4,
+  "lsWrites": 2,
+  "lsKB": 36.6064453125,
+  "longTasks": 40,
+  "longTaskMs": 3599,
+  "top": [
+   [
+    "Draggable",
+    64
+   ],
+   [
+    "DraggableCore",
+    64
+   ],
+   [
+    "Resizable2",
+    64
+   ],
+   [
+    "IconBase",
+    24
+   ],
+   [
+    "FaTrash",
+    7
+   ],
+   [
+    "GradientIcon",
+    6
+   ],
+   [
+    "HudGroupButton",
+    4
+   ],
+   [
+    "TrashZone",
+    4
+   ],
+   [
+    "WidgetWrapper",
+    3
+   ],
+   [
+    "Rnd2",
+    3
+   ],
+   [
+    "WidgetActions",
+    3
+   ],
+   [
+    "HudProximityProvider",
+    2
+   ],
+   [
+    "TopControls",
+    2
+   ],
+   [
+    "WorkspaceSwitcher",
+    2
+   ],
+   [
+    "FaFolder",
+    2
+   ],
+   [
+    "FaChevronDown",
+    2
+   ],
+   [
+    "VolumeControl",
+    2
+   ],
+   [
+    "FaVolumeHigh",
+    2
+   ],
+   [
+    "FaWifi",
+    2
+   ],
+   [
+    "HudButtonGroup",
+    2
+   ],
+   [
+    "FaMinus",
+    2
+   ],
+   [
+    "FaPlus",
+    2
+   ],
+   [
+    "HudButton",
+    2
+   ],
+   [
+    "FaExpand",
+    2
+   ],
+   [
+    "BottomBar",
+    2
+   ],
+   [
+    "LaunchpadIcon",
+    2
+   ],
+   [
+    "StackedStickersIcon",
+    2
+   ],
+   [
+    "CustomStar",
+    2
+   ],
+   [
+    "CustomHeart",
+    2
+   ],
+   [
+    "CustomThumbsUp",
+    2
+   ],
+   [
+    "FaBars",
+    2
+   ],
+   [
+    "WidgetRenderer",
+    1
+   ],
+   [
+    "ErrorBoundary",
+    1
+   ],
+   [
+    "TaskCue",
+    1
+   ],
+   [
+    "FaVolumeXmark",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "base",
+  "scen": "resize",
+  "n": 60,
+  "cpu": 4,
+  "run": 4,
+  "wallMs": 3894,
+  "taskMs": 3657.8469999999998,
+  "scriptMs": 548.5550000000001,
+  "layoutMs": 102.59099999999998,
+  "styleMs": 439.076,
+  "layouts": 95,
+  "styles": 207,
+  "frames": 111,
+  "frameP50": 16.699999999999818,
+  "frameP95": 100,
+  "frameMax": 383.2999999999997,
+  "framesOver50": 11,
+  "commits": 8,
+  "renders": 1061,
+  "mounts": 14,
+  "stringifyCalls": 45,
+  "stringifyKB": 91.28125,
+  "stringifyMs": 9.5,
+  "bigStringify": 5,
+  "lsWrites": 2,
+  "lsKB": 36.6015625,
+  "longTasks": 13,
+  "longTaskMs": 1563,
+  "top": [
+   [
+    "IconBase",
+    141
+   ],
+   [
+    "Resizable2",
+    66
+   ],
+   [
+    "Draggable",
+    65
+   ],
+   [
+    "DraggableCore",
+    65
+   ],
+   [
+    "FaTrash",
+    65
+   ],
+   [
+    "WidgetWrapper",
+    64
+   ],
+   [
+    "Rnd2",
+    64
+   ],
+   [
+    "WidgetActions",
+    64
+   ],
+   [
+    "WidgetRenderer",
+    61
+   ],
+   [
+    "ErrorBoundary",
+    61
+   ],
+   [
+    "CanvasWidgetRenderer",
+    60
+   ],
+   [
+    "WidgetControlBar",
+    31
+   ],
+   [
+    "FaVolumeXmark",
+    23
+   ],
+   [
+    "FaPlus",
+    20
+   ],
+   [
+    "Timer",
+    11
+   ],
+   [
+    "TimerControlBar",
+    11
+   ],
+   [
+    "TaskCue",
+    11
+   ],
+   [
+    "Randomiser",
+    10
+   ],
+   [
+    "SlotMachine",
+    10
+   ],
+   [
+    "RandomiserControlBar",
+    10
+   ],
+   [
+    "FaDice",
+    10
+   ],
+   [
+    "FaGear",
+    10
+   ],
+   [
+    "List",
+    10
+   ],
+   [
+    "DndContext2",
+    10
+   ],
+   [
+    "SortableContext",
+    10
+   ],
+   [
+    "RestoreFocus",
+    10
+   ],
+   [
+    "Accessibility",
+    10
+   ],
+   [
+    "HiddenText",
+    10
+   ],
+   [
+    "LiveRegion",
+    10
+   ],
+   [
+    "ListControlBar",
+    10
+   ],
+   [
+    "TrafficLight",
+    10
+   ],
+   [
+    "TextBanner",
+    9
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "TrashZone",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ],
+   [
+    "WidgetList",
+    1
+   ],
+   [
+    "FaVolumeLow",
+    1
+   ],
+   [
+    "FaComments",
+    1
+   ],
+   [
+    "FaUser",
+    1
+   ],
+   [
+    "FaPeopleGroup",
+    1
+   ],
+   [
+    "FaMugHot",
+    1
+   ],
+   [
+    "FaBroom",
+    1
+   ]
+  ],
+  "errors": 0
+ },
+ {
+  "build": "after",
+  "scen": "resize",
+  "n": 60,
+  "cpu": 4,
+  "run": 4,
+  "wallMs": 6662,
+  "taskMs": 5609.140000000001,
+  "scriptMs": 789.3589999999999,
+  "layoutMs": 246.78400000000005,
+  "styleMs": 515.866,
+  "layouts": 94,
+  "styles": 245,
+  "frames": 151,
+  "frameP50": 16.700000000000728,
+  "frameP95": 133.30000000000018,
+  "frameMax": 1433.1999999999998,
+  "framesOver50": 11,
+  "commits": 8,
+  "renders": 98,
+  "mounts": 14,
+  "stringifyCalls": 5,
+  "stringifyKB": 90.67578125,
+  "stringifyMs": 4.399999998509884,
+  "bigStringify": 5,
+  "lsWrites": 2,
+  "lsKB": 36.60546875,
+  "longTasks": 16,
+  "longTaskMs": 3428,
+  "top": [
+   [
+    "IconBase",
+    17
+   ],
+   [
+    "Resizable2",
+    8
+   ],
+   [
+    "Draggable",
+    7
+   ],
+   [
+    "DraggableCore",
+    7
+   ],
+   [
+    "FaTrash",
+    7
+   ],
+   [
+    "WidgetWrapper",
+    6
+   ],
+   [
+    "Rnd2",
+    6
+   ],
+   [
+    "WidgetActions",
+    6
+   ],
+   [
+    "GradientIcon",
+    3
+   ],
+   [
+    "WidgetRenderer",
+    2
+   ],
+   [
+    "ErrorBoundary",
+    2
+   ],
+   [
+    "TaskCue",
+    2
+   ],
+   [
+    "FaVolumeXmark",
+    2
+   ],
+   [
+    "HudGroupButton",
+    2
+   ],
+   [
+    "HudProximityProvider",
+    1
+   ],
+   [
+    "TopControls",
+    1
+   ],
+   [
+    "WorkspaceSwitcher",
+    1
+   ],
+   [
+    "FaFolder",
+    1
+   ],
+   [
+    "FaChevronDown",
+    1
+   ],
+   [
+    "VolumeControl",
+    1
+   ],
+   [
+    "FaVolumeHigh",
+    1
+   ],
+   [
+    "FaWifi",
+    1
+   ],
+   [
+    "HudButtonGroup",
+    1
+   ],
+   [
+    "FaMinus",
+    1
+   ],
+   [
+    "FaPlus",
+    1
+   ],
+   [
+    "HudButton",
+    1
+   ],
+   [
+    "FaExpand",
+    1
+   ],
+   [
+    "BottomBar",
+    1
+   ],
+   [
+    "TrashZone",
+    1
+   ],
+   [
+    "LaunchpadIcon",
+    1
+   ],
+   [
+    "StackedStickersIcon",
+    1
+   ],
+   [
+    "CustomStar",
+    1
+   ],
+   [
+    "CustomHeart",
+    1
+   ],
+   [
+    "CustomThumbsUp",
+    1
+   ],
+   [
+    "FaBars",
+    1
+   ]
+  ],
+  "errors": 0
+ }
+]

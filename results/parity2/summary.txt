@@ -1,0 +1,2 @@
+plain 33 steps x 4 fields, differences=0, column equal=true
+messy 33 steps x 4 fields, differences=0, column equal=true

@@ -1,0 +1,1070 @@
+{
+ "seed": "messy",
+ "steps": [
+  {
+   "step": "load",
+   "inv": [
+    "perf0",
+    "perf1",
+    "perf2",
+    "perf3",
+    "perf4",
+    "perf5",
+    "perf6"
+   ],
+   "saved": [
+    "perf0",
+    "perf1",
+    "perf2",
+    "perf3",
+    "perf4",
+    "perf5",
+    "perf6"
+   ],
+   "stack": [
+    "perf6",
+    "perf2",
+    "perf4",
+    "perf0",
+    "perf1",
+    "perf3",
+    "perf5"
+   ],
+   "voice": "perf0",
+   "maxZ": 107
+  },
+  {
+   "step": "2",
+   "inv": [
+    "perf0",
+    "perf1",
+    "perf3",
+    "perf4",
+    "perf5",
+    "perf6",
+    "perf2"
+   ],
+   "saved": [
+    "perf0",
+    "perf1",
+    "perf3",
+    "perf4",
+    "perf5",
+    "perf6",
+    "perf2"
+   ],
+   "stack": [
+    "perf0",
+    "perf1",
+    "perf3",
+    "perf4",
+    "perf5",
+    "perf6",
+    "perf2"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  },
+  {
+   "step": "0",
+   "inv": [
+    "perf1",
+    "perf3",
+    "perf4",
+    "perf5",
+    "perf6",
+    "perf2",
+    "perf0"
+   ],
+   "saved": [
+    "perf1",
+    "perf3",
+    "perf4",
+    "perf5",
+    "perf6",
+    "perf2",
+    "perf0"
+   ],
+   "stack": [
+    "perf1",
+    "perf3",
+    "perf4",
+    "perf5",
+    "perf6",
+    "perf2",
+    "perf0"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "5",
+   "inv": [
+    "perf1",
+    "perf3",
+    "perf4",
+    "perf6",
+    "perf2",
+    "perf0",
+    "perf5"
+   ],
+   "saved": [
+    "perf1",
+    "perf3",
+    "perf4",
+    "perf6",
+    "perf2",
+    "perf0",
+    "perf5"
+   ],
+   "stack": [
+    "perf1",
+    "perf3",
+    "perf4",
+    "perf6",
+    "perf2",
+    "perf0",
+    "perf5"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "5",
+   "inv": [
+    "perf1",
+    "perf3",
+    "perf4",
+    "perf6",
+    "perf2",
+    "perf0",
+    "perf5"
+   ],
+   "saved": [
+    "perf1",
+    "perf3",
+    "perf4",
+    "perf6",
+    "perf2",
+    "perf0",
+    "perf5"
+   ],
+   "stack": [
+    "perf1",
+    "perf3",
+    "perf4",
+    "perf6",
+    "perf2",
+    "perf0",
+    "perf5"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "3",
+   "inv": [
+    "perf1",
+    "perf4",
+    "perf6",
+    "perf2",
+    "perf0",
+    "perf5",
+    "perf3"
+   ],
+   "saved": [
+    "perf1",
+    "perf4",
+    "perf6",
+    "perf2",
+    "perf0",
+    "perf5",
+    "perf3"
+   ],
+   "stack": [
+    "perf1",
+    "perf4",
+    "perf6",
+    "perf2",
+    "perf0",
+    "perf5",
+    "perf3"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  },
+  {
+   "step": "1",
+   "inv": [
+    "perf4",
+    "perf6",
+    "perf2",
+    "perf0",
+    "perf5",
+    "perf3",
+    "perf1"
+   ],
+   "saved": [
+    "perf4",
+    "perf6",
+    "perf2",
+    "perf0",
+    "perf5",
+    "perf3",
+    "perf1"
+   ],
+   "stack": [
+    "perf4",
+    "perf6",
+    "perf2",
+    "perf0",
+    "perf5",
+    "perf3",
+    "perf1"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  },
+  {
+   "step": "6",
+   "inv": [
+    "perf4",
+    "perf2",
+    "perf0",
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6"
+   ],
+   "saved": [
+    "perf4",
+    "perf2",
+    "perf0",
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6"
+   ],
+   "stack": [
+    "perf4",
+    "perf2",
+    "perf0",
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  },
+  {
+   "step": "0",
+   "inv": [
+    "perf4",
+    "perf2",
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6",
+    "perf0"
+   ],
+   "saved": [
+    "perf4",
+    "perf2",
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6",
+    "perf0"
+   ],
+   "stack": [
+    "perf4",
+    "perf2",
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6",
+    "perf0"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "4",
+   "inv": [
+    "perf2",
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6",
+    "perf0",
+    "perf4"
+   ],
+   "saved": [
+    "perf2",
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6",
+    "perf0",
+    "perf4"
+   ],
+   "stack": [
+    "perf2",
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6",
+    "perf0",
+    "perf4"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "2",
+   "inv": [
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6",
+    "perf0",
+    "perf4",
+    "perf2"
+   ],
+   "saved": [
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6",
+    "perf0",
+    "perf4",
+    "perf2"
+   ],
+   "stack": [
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6",
+    "perf0",
+    "perf4",
+    "perf2"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "2",
+   "inv": [
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6",
+    "perf0",
+    "perf4",
+    "perf2"
+   ],
+   "saved": [
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6",
+    "perf0",
+    "perf4",
+    "perf2"
+   ],
+   "stack": [
+    "perf5",
+    "perf3",
+    "perf1",
+    "perf6",
+    "perf0",
+    "perf4",
+    "perf2"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "3",
+   "inv": [
+    "perf5",
+    "perf1",
+    "perf6",
+    "perf0",
+    "perf4",
+    "perf2",
+    "perf3"
+   ],
+   "saved": [
+    "perf5",
+    "perf1",
+    "perf6",
+    "perf0",
+    "perf4",
+    "perf2",
+    "perf3"
+   ],
+   "stack": [
+    "perf5",
+    "perf1",
+    "perf6",
+    "perf0",
+    "perf4",
+    "perf2",
+    "perf3"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  },
+  {
+   "step": "6",
+   "inv": [
+    "perf5",
+    "perf1",
+    "perf0",
+    "perf4",
+    "perf2",
+    "perf3",
+    "perf6"
+   ],
+   "saved": [
+    "perf5",
+    "perf1",
+    "perf0",
+    "perf4",
+    "perf2",
+    "perf3",
+    "perf6"
+   ],
+   "stack": [
+    "perf5",
+    "perf1",
+    "perf0",
+    "perf4",
+    "perf2",
+    "perf3",
+    "perf6"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  },
+  {
+   "step": "1",
+   "inv": [
+    "perf5",
+    "perf0",
+    "perf4",
+    "perf2",
+    "perf3",
+    "perf6",
+    "perf1"
+   ],
+   "saved": [
+    "perf5",
+    "perf0",
+    "perf4",
+    "perf2",
+    "perf3",
+    "perf6",
+    "perf1"
+   ],
+   "stack": [
+    "perf5",
+    "perf0",
+    "perf4",
+    "perf2",
+    "perf3",
+    "perf6",
+    "perf1"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  },
+  {
+   "step": "0",
+   "inv": [
+    "perf5",
+    "perf4",
+    "perf2",
+    "perf3",
+    "perf6",
+    "perf1",
+    "perf0"
+   ],
+   "saved": [
+    "perf5",
+    "perf4",
+    "perf2",
+    "perf3",
+    "perf6",
+    "perf1",
+    "perf0"
+   ],
+   "stack": [
+    "perf5",
+    "perf4",
+    "perf2",
+    "perf3",
+    "perf6",
+    "perf1",
+    "perf0"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "5",
+   "inv": [
+    "perf4",
+    "perf2",
+    "perf3",
+    "perf6",
+    "perf1",
+    "perf0",
+    "perf5"
+   ],
+   "saved": [
+    "perf4",
+    "perf2",
+    "perf3",
+    "perf6",
+    "perf1",
+    "perf0",
+    "perf5"
+   ],
+   "stack": [
+    "perf4",
+    "perf2",
+    "perf3",
+    "perf6",
+    "perf1",
+    "perf0",
+    "perf5"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "4",
+   "inv": [
+    "perf2",
+    "perf3",
+    "perf6",
+    "perf1",
+    "perf0",
+    "perf5",
+    "perf4"
+   ],
+   "saved": [
+    "perf2",
+    "perf3",
+    "perf6",
+    "perf1",
+    "perf0",
+    "perf5",
+    "perf4"
+   ],
+   "stack": [
+    "perf2",
+    "perf3",
+    "perf6",
+    "perf1",
+    "perf0",
+    "perf5",
+    "perf4"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "3",
+   "inv": [
+    "perf2",
+    "perf6",
+    "perf1",
+    "perf0",
+    "perf5",
+    "perf4",
+    "perf3"
+   ],
+   "saved": [
+    "perf2",
+    "perf6",
+    "perf1",
+    "perf0",
+    "perf5",
+    "perf4",
+    "perf3"
+   ],
+   "stack": [
+    "perf2",
+    "perf6",
+    "perf1",
+    "perf0",
+    "perf5",
+    "perf4",
+    "perf3"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  },
+  {
+   "step": "2",
+   "inv": [
+    "perf6",
+    "perf1",
+    "perf0",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2"
+   ],
+   "saved": [
+    "perf6",
+    "perf1",
+    "perf0",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2"
+   ],
+   "stack": [
+    "perf6",
+    "perf1",
+    "perf0",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  },
+  {
+   "step": "1",
+   "inv": [
+    "perf6",
+    "perf0",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1"
+   ],
+   "saved": [
+    "perf6",
+    "perf0",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1"
+   ],
+   "stack": [
+    "perf6",
+    "perf0",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  },
+  {
+   "step": "0",
+   "inv": [
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0"
+   ],
+   "saved": [
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0"
+   ],
+   "stack": [
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "6",
+   "inv": [
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6"
+   ],
+   "saved": [
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6"
+   ],
+   "stack": [
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "5",
+   "inv": [
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf5"
+   ],
+   "saved": [
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf5"
+   ],
+   "stack": [
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf5"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "4",
+   "inv": [
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf5",
+    "perf4"
+   ],
+   "saved": [
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf5",
+    "perf4"
+   ],
+   "stack": [
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf5",
+    "perf4"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "drag3",
+   "inv": [
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3"
+   ],
+   "saved": [
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3"
+   ],
+   "stack": [
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  },
+  {
+   "step": "2",
+   "inv": [
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2"
+   ],
+   "saved": [
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2"
+   ],
+   "stack": [
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  },
+  {
+   "step": "0",
+   "inv": [
+    "perf1",
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf0"
+   ],
+   "saved": [
+    "perf1",
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf0"
+   ],
+   "stack": [
+    "perf1",
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf0"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "1",
+   "inv": [
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf0",
+    "perf1"
+   ],
+   "saved": [
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf0",
+    "perf1"
+   ],
+   "stack": [
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf0",
+    "perf1"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "drag0",
+   "inv": [
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0"
+   ],
+   "saved": [
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0"
+   ],
+   "stack": [
+    "perf6",
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "6",
+   "inv": [
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6"
+   ],
+   "saved": [
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6"
+   ],
+   "stack": [
+    "perf5",
+    "perf4",
+    "perf3",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6"
+   ],
+   "voice": "perf3",
+   "maxZ": 106
+  },
+  {
+   "step": "3",
+   "inv": [
+    "perf5",
+    "perf4",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf3"
+   ],
+   "saved": [
+    "perf5",
+    "perf4",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf3"
+   ],
+   "stack": [
+    "perf5",
+    "perf4",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf3"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  },
+  {
+   "step": "3",
+   "inv": [
+    "perf5",
+    "perf4",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf3"
+   ],
+   "saved": [
+    "perf5",
+    "perf4",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf3"
+   ],
+   "stack": [
+    "perf5",
+    "perf4",
+    "perf2",
+    "perf1",
+    "perf0",
+    "perf6",
+    "perf3"
+   ],
+   "voice": "perf0",
+   "maxZ": 106
+  }
+ ],
+ "column": [
+  "perf5",
+  "perf4",
+  "perf2",
+  "perf1",
+  "perf0",
+  "perf6",
+  "perf3"
+ ]
+}

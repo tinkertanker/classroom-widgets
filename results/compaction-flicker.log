@@ -1,0 +1,18 @@
+cc-build-base zAfterPress {'B': '100', 'A': '101'} framesAfterPress 20 B on top after press 0 .BAAAAAAAAAAAAAAAAAAAA
+ exit=0
+cc-build-base zAfterPress {'B': '100', 'A': '101'} framesAfterPress 24 B on top after press 0 .BAAAAAAAAAAAAAAAAAAAAAAAA
+ exit=0
+cc-build-base zAfterPress {'B': '100', 'A': '101'} framesAfterPress 24 B on top after press 0 .BAAAAAAAAAAAAAAAAAAAAAAAA
+ exit=0
+cc-build-after zAfterPress {'A': '101', 'B': '100'} framesAfterPress 24 B on top after press 7 .BBBBBBBBAAAAAAAAAAAAAAAAA
+ exit=1
+cc-build-after zAfterPress {'A': '101', 'B': '100'} framesAfterPress 23 B on top after press 7 .BBBBBBBBAAAAAAAAAAAAAAAA
+ exit=1
+cc-build-after zAfterPress {'A': '101', 'B': '100'} framesAfterPress 21 B on top after press 6 .B.BBBBBBBAAAAAAAAAAAAAAA
+ exit=1
+cc-build-fix zAfterPress {'A': '101', 'B': '100'} framesAfterPress 21 B on top after press 0 .BAAAAAAAAAAAAAAAAAAAAA
+ exit=0
+cc-build-fix zAfterPress {'A': '101', 'B': '100'} framesAfterPress 23 B on top after press 0 .B.BAAAAAAAAAAAAAAAAAAAAAAA
+ exit=0
+cc-build-fix zAfterPress {'A': '101', 'B': '100'} framesAfterPress 24 B on top after press 0 .BAAAAAAAAAAAAAAAAAAAAAAAA
+ exit=0

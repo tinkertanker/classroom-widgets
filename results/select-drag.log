@@ -1,0 +1,8 @@
+{"build":"cc-build-base","neg":false,"text":"Enter a list to randomise!","userSelectBefore":"auto","userSelectDuring":"auto","selectedDuring":25,"selectedAfter":0,"selectedAfterText":"","wrapperLeftDuring":0}
+{"build":"cc-build-base","neg":false,"text":"Enter a list to randomise!","userSelectBefore":"auto","userSelectDuring":"auto","selectedDuring":25,"selectedAfter":0,"selectedAfterText":"","wrapperLeftDuring":0}
+{"build":"cc-build-after","neg":false,"text":"Enter a list to randomise!","userSelectBefore":"auto","userSelectDuring":"auto","selectedDuring":25,"selectedAfter":25,"selectedAfterText":"Enter a list to randomise","wrapperLeftDuring":0}
+{"build":"cc-build-after","neg":false,"text":"Enter a list to randomise!","userSelectBefore":"auto","userSelectDuring":"auto","selectedDuring":25,"selectedAfter":25,"selectedAfterText":"Enter a list to randomise","wrapperLeftDuring":0}
+{"build":"cc-build-fix","neg":false,"text":"Enter a list to randomise!","userSelectBefore":"auto","userSelectDuring":"none","selectedDuring":0,"selectedAfter":0,"selectedAfterText":"","wrapperLeftDuring":0}
+{"build":"cc-build-fix","neg":false,"text":"Enter a list to randomise!","userSelectBefore":"auto","userSelectDuring":"none","selectedDuring":0,"selectedAfter":0,"selectedAfterText":"","wrapperLeftDuring":0}
+{"build":"cc-build-fix","neg":true,"text":"Enter a list to randomise!","userSelectBefore":"text","userSelectDuring":"text","selectedDuring":25,"selectedAfter":25,"selectedAfterText":"Enter a list to randomise","wrapperLeftDuring":0}
+{"build":"cc-build-fix","neg":true,"text":"Enter a list to randomise!","userSelectBefore":"text","userSelectDuring":"text","selectedDuring":25,"selectedAfter":25,"selectedAfterText":"Enter a list to randomise","wrapperLeftDuring":0}

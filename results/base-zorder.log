@@ -1,0 +1,17 @@
+PASS initial top is C
+PASS click A brings it to front ({"B":100,"C":101,"A":102})
+PASS click B brings it to front ({"C":100,"A":101,"B":102})
+PASS click A brings it to front ({"C":100,"B":101,"A":102})
+PASS click C brings it to front ({"B":100,"A":101,"C":102})
+PASS click B brings it to front ({"A":100,"C":101,"B":102})
+PASS full stacking order B > C > A ({"A":100,"C":101,"B":102})
+PASS 30 more clicks: last clicked (C) on top, B > A ({"A":100,"B":101,"C":102})
+PASS zIndex bounded (<= 100 + 2n) ({"A":100,"B":101,"C":102})
+PASS drag moves A (40 -> 440)
+PASS drag selects no text (selected chars during drag=0)
+PASS dragged widget on top
+info during drag: body class="react-draggable-transparent-selection", dragged widget-surface has select-none=false
+PASS resize grows B (350 -> 430)
+PASS positions/sizes survive reload ({"C":"translate(240px, 160px) 350px","A":"translate(440px, 340px) 350px","B":"translate(140px, 100px) 430px"})
+PASS stacking order survives reload (CAB vs CAB)
+failures=0
