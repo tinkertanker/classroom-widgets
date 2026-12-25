@@ -6,7 +6,7 @@ Runs production on Cloudflare under the same hostnames as the office host
 | Hostname | Worker | What it serves |
 |---|---|---|
 | `widgets.tk.sg` | `classroom-widgets-web` ([`web/`](web/)) | Teacher SPA from static assets. `/admin*` goes to the backend over a service binding, as `nginx.prod.conf` did |
-| `go.tk.sg` | `classroom-widgets-backend` ([`backend/`](backend/)) | One Cloudflare Container running `packages/server/Dockerfile.prod` unchanged: API, Socket.IO (polling and WebSocket), `/student`, `/admin` |
+| `go.tk.sg` | `classroom-widgets-backend` ([`backend/`](backend/)) | One Cloudflare Container running `packages/server/Dockerfile.prod` unchanged: API, Socket.IO (polling and WebSocket), `/student`, `/admin`. The Worker caches the student app's hashed files at the edge |
 
 Account: Tinkertanker (`b8b1032c61d9475cd00229c74db7ec72`); zone `tk.sg`.
 
@@ -37,6 +37,20 @@ part of the app workspace.
   `Host: widgets.tk.sg`. The dashboard's sign-in checks `Origin` against
   `Host`, so a plain fetch would make every sign-in fail with 403.
   `X-Forwarded-For` is set to the client's address.
+- **Student app files at the edge.** The image builds the student app from
+  source (`.dockerignore` leaves out the checked-in
+  `packages/server/public/student`, which is not kept up to date), so the
+  container always serves the bundle of the commit it was built from. The
+  backend Worker puts the container's copy of each `/student/assets/*` file
+  (JS, CSS, fonts) in Cloudflare's cache (Cache API, per data centre) for a
+  year, immutable, and `/student/favicon.{svg,ico}` for a day. Every other
+  request, including `/student/` (`index.html`, with helmet's security
+  headers), still reaches the container. Vite puts a content hash in every
+  asset name, so a deploy only changes which names the new `index.html`
+  asks for: the cache can never pair a new page with old files, and a
+  backend deploy needs no cache purge. The cache does not merge concurrent
+  misses, so the first class in each data centre after a deploy still sends
+  some asset requests to the container while the cache fills.
 - **One instance.** Sessions live in the Node process's memory, so every request
   goes to the Durable Object named `main` (location hint `apac-se`). That object
   runs one container, with `max_instances: 1`.
@@ -174,6 +188,8 @@ This writes `/tmp/classroom-widgets-cloudflare-evidence/cloudflare-check.log`
 - the session is visible over HTTP
 - a student joins over polling, and the teacher sees the participant
 - `/student/` and `/admin` on go.tk.sg, and that `/` redirects to `/student/`
+- that the student app's hashed script comes back immutable from the edge
+  cache, while `/student/` stays uncached with helmet's headers
 - on widgets.tk.sg: SPA routes, headers, caching, a 404 for a missing asset,
   the `/admin` proxy, and the sign-in same-origin check
 
@@ -220,7 +236,7 @@ This leaves your IP rate-limited on the session probe for a minute.
   value to apply within a couple of minutes, with live sessions dropped.
 - **Verify** after either deploy:
   `node verify.mjs --backend https://go.tk.sg --web https://widgets.tk.sg`
-  (15 checks; it opens and closes one test session).
+  (16 checks; it opens and closes one test session).
 - **Rollback targets:** `pnpm exec wrangler deployments list -c <config>`
   shows the previous version ID for `wrangler rollback`.
 

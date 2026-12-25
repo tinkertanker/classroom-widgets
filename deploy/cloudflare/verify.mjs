@@ -141,6 +141,28 @@ await step('backend serves the student app at /student/', async () => {
   return res.headers.get('content-type');
 });
 
+// The backend Worker caches the hashed student files at the edge and marks them
+// immutable (the container alone sends max-age=2592000); index.html is never
+// cached and keeps helmet's headers.
+await step('backend caches student assets at the edge; index.html stays uncached', async () => {
+  const html = await get(`${backend}/student/`);
+  const text = await html.text();
+  assert(/no-store/.test(html.headers.get('cache-control') ?? ''), `html cache-control=${html.headers.get('cache-control')}`);
+  assert(html.headers.get('x-content-type-options') === 'nosniff', 'html missing helmet headers');
+  const js = /src="(\/student\/assets\/[^"]+\.js)"/.exec(text)?.[1];
+  assert(js, 'no hashed script in /student/');
+  let res;
+  for (let i = 0; i < 3; i++) {
+    res = await get(`${backend}${js}`);
+    await res.arrayBuffer();
+    if (res.headers.get('cf-cache-status') === 'HIT') break;
+  }
+  const cacheControl = res.headers.get('cache-control') ?? '';
+  assert(res.status === 200 && /javascript/.test(res.headers.get('content-type') ?? ''), `${js} status ${res.status} ${res.headers.get('content-type')}`);
+  assert(cacheControl.includes('immutable'), `${js} cache-control=${cacheControl}`);
+  return `${js} cache-control=${cacheControl} cf-cache-status=${res.headers.get('cf-cache-status')}`;
+});
+
 // The root once served a stale student build; it must send students to /student/.
 await step('backend / redirects to /student/, keeping the query', async () => {
   const res = await get(`${backend}/?code=TEST1`);
