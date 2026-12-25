@@ -424,11 +424,14 @@ public sealed class WebViewRecoveryTests
                     };
                 })()
                 """);
+            var revision = Field<WidgetPanelInventory>(host.Coordinator, "_lastInventory").Revision;
             var reload = host.ReloadWidgetsAsync();
             WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(200));
             Script(View(host), "window.__releaseInventories()");
-            WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(150));
+            WpfTestHost.PumpUntil(() => Field<WidgetPanelInventory>(host.Coordinator, "_lastInventory").Revision > revision,
+                TimeSpan.FromSeconds(5), "the held inventory to reach native");
             Assert.False(reload.IsCompleted, "The inventory must land while the reload is still collecting edits");
+            Assert.True(Field<bool>(host, "_reloadInProgress"), "A host update must not end a reload that is still collecting edits");
             var quit = host.PrepareForTerminationAsync();
             Complete(quit);
             Log($"host update mid-reload: second quit ready={quit.Result}, reload done={reload.IsCompleted}");
