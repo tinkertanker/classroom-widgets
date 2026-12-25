@@ -6,6 +6,7 @@ import {
 } from 'react-icons/fa6';
 import { dropdownContainer, zIndex } from '@shared/utils/styles';
 import { isTypingTarget } from '../widgets/shared/utils/keyboard';
+import { useWorkspaceStore } from '../../store/workspaceStore';
 import {
   DRAWING_COLORS, DRAWING_SIZES, useDrawingStore,
   type DrawingShape, type DrawingTool
@@ -43,13 +44,24 @@ const SHORTCUTS: [string, string][] = [
   ['Esc', 'Stop drawing']
 ];
 
-const ShapePath = memo(function ShapePath({ shape, complete = true }: { shape: DrawingShape; complete?: boolean }) {
+// On the dark board, black ink would vanish, so black and white swap places.
+const DARK_SWAPS: Record<string, { value: string; name: string }> = {
+  '#1e1e1e': { value: '#ffffff', name: 'White' },
+  '#ffffff': { value: '#1e1e1e', name: 'Black' }
+};
+
+function inkColour(value: string, dark: boolean) {
+  return dark ? DARK_SWAPS[value]?.value ?? value : value;
+}
+
+const ShapePath = memo(function ShapePath({ shape, dark, complete = true }: { shape: DrawingShape; dark: boolean; complete?: boolean }) {
   const { d, filled } = shapePath(shape, complete);
+  const colour = inkColour(shape.color, dark);
   return (
     <path
       d={d}
-      fill={filled ? shape.color : 'none'}
-      stroke={filled ? 'none' : shape.color}
+      fill={filled ? colour : 'none'}
+      stroke={filled ? 'none' : colour}
       strokeWidth={filled ? undefined : strokeWidth(shape)}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -85,6 +97,7 @@ const DrawingOverlay: React.FC = () => {
   // Closed, the layer only shows the ink, and clicks pass through to widgets.
   const { isOpen: editing, tool, color, size, shapes, past, future } = useDrawingStore();
   const { setTool, setColor, setSize, commit, undo, redo } = useDrawingStore.getState();
+  const dark = useWorkspaceStore((state) => state.theme === 'dark');
   const [draft, setDraft] = useState<DrawingShape | null>(null);
   // While erasing, the shapes left so far; committed as one step on release.
   const [erasing, setErasing] = useState<DrawingShape[] | null>(null);
@@ -135,6 +148,13 @@ const DrawingOverlay: React.FC = () => {
     return () => {
       window.removeEventListener('paste', blockPaste, true);
       if (coverBoard) board.removeAttribute('inert');
+      // The layer can stay mounted to show the ink, so a stroke in progress
+      // and the shortcut list end with the palette.
+      pointerRef.current = null;
+      updateDraft(null);
+      updateErasing(null);
+      setEraserAt(null);
+      setShowHelp(false);
       if (!previous) return;
       const target = previous.isConnected
         ? previous
@@ -149,6 +169,8 @@ const DrawingOverlay: React.FC = () => {
     if (!editing) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing || isTypingTarget(e.target)) return;
+      // An open top-bar menu (workspaces, volume) closes before drawing does.
+      if (e.key === 'Escape' && document.querySelector('[data-dashboard-chrome] [aria-expanded="true"]')) return;
       e.stopImmediatePropagation();
       shiftRef.current = e.shiftKey;
       const store = useDrawingStore.getState();
@@ -334,8 +356,8 @@ const DrawingOverlay: React.FC = () => {
         onContextMenu={(e) => e.preventDefault()}
         onPointerLeave={() => setEraserAt(null)}
       >
-        {visibleShapes.map((shape) => <ShapePath key={shape.id} shape={shape} />)}
-        {draft && <ShapePath shape={draft} complete={false} />}
+        {visibleShapes.map((shape) => <ShapePath key={shape.id} shape={shape} dark={dark} />)}
+        {draft && <ShapePath shape={draft} dark={dark} complete={false} />}
         {editing && tool === 'eraser' && eraserAt && (
           <circle
             cx={eraserAt[0]}
@@ -380,8 +402,8 @@ const DrawingOverlay: React.FC = () => {
                   key={value}
                   type="button"
                   className="flex h-9 w-7 items-center justify-center rounded-md hover:bg-warm-gray-200 dark:hover:bg-warm-gray-700"
-                  title={`${name} (${index + 1})`}
-                  aria-label={name}
+                  title={`${(dark && DARK_SWAPS[value]?.name) || name} (${index + 1})`}
+                  aria-label={(dark && DARK_SWAPS[value]?.name) || name}
                   aria-pressed={color === value}
                   onClick={() => setColor(value)}
                 >
@@ -390,7 +412,7 @@ const DrawingOverlay: React.FC = () => {
                       'block h-5 w-5 rounded-full border border-warm-gray-400/70',
                       color === value && 'ring-2 ring-sage-500 ring-offset-1 ring-offset-soft-white dark:ring-offset-warm-gray-800'
                     )}
-                    style={{ backgroundColor: value }}
+                    style={{ backgroundColor: inkColour(value, dark) }}
                   />
                 </button>
               ))}

@@ -28,12 +28,13 @@ import CompactPanelHost from '../features/desktop/CompactPanelHost';
 import { bindWindowWidgetLauncher } from '../features/desktop/widgetLauncher';
 import { getMasterVolume } from '../store/audioVolumeStore';
 import { useDrawingStore } from '../features/drawing/drawingStore';
+// Loaded with the app, so the board is protected the moment drawing starts.
+import DrawingOverlay from '../features/drawing/DrawingOverlay';
 import { isTypingTarget } from '../features/widgets/shared/utils/keyboard';
 
 import { ConfettiProvider } from '../contexts/ConfettiContext';
 
 const VoiceInterface = React.lazy(() => import('../features/voiceControl/components/VoiceInterface'));
-const DrawingOverlay = React.lazy(() => import('../features/drawing/DrawingOverlay'));
 
 
 
@@ -704,9 +705,7 @@ function App() {
           )}
 
           {(drawingOpen || inkShown) && (
-            <React.Suspense fallback={null}>
-              <DrawingOverlay />
-            </React.Suspense>
+            <DrawingOverlay />
           )}
 
           {/* Voice Control Interface */}

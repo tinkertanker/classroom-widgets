@@ -227,12 +227,50 @@ try {
   await page.keyboard.press('w');
   step('PASS: W and the Widgets button hide and show widgets; closing drawing always brings them back');
 
-  // In dark mode the board turns black instead.
-  await page.evaluate(() => document.documentElement.classList.add('dark'));
+  // Ink covers the widgets while drawing: a press on the timer lands on the ink.
+  const timerCentre = await timer.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  });
+  const hitAt = point => page.evaluate(([x, y]) => {
+    const element = document.elementFromPoint(x, y);
+    return element?.closest('[data-testid="drawing-layer"]') ? 'ink' : element?.closest('.widget-wrapper') ? 'widget' : 'other';
+  }, point);
+  assert.equal(await hitAt(timerCentre), 'ink', 'ink sits above the widgets while drawing');
+  step('PASS: while drawing, a press on a widget lands on the ink');
+
+  // In dark mode the board turns black, and the black swatch draws white.
+  const setTheme = async label => {
+    await page.keyboard.press('Escape');
+    await layer.waitFor({ state: 'detached' });
+    await page.getByTitle('Menu', { exact: true }).click();
+    await page.getByRole('button', { name: label }).click();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('d');
+    await layer.waitFor();
+  };
+  await setTheme('Dark Mode');
   assert.equal(await boardColour(), 'rgb(30, 30, 30)');
+  await page.keyboard.press('p');
+  await page.keyboard.press('1');
+  assert.equal(await page.getByRole('button', { name: 'White', exact: true }).first().getAttribute('aria-pressed'), 'true', 'swatch 1 shows as white');
+  await drag([300, 250], [500, 250], { steps: 10 });
+  const darkInk = await shapes();
+  assert.equal(darkInk[darkInk.length - 1].fill, '#ffffff', 'black ink renders white on the dark board');
   await page.screenshot({ path: join(evidence, 'dark.png') });
-  await page.evaluate(() => document.documentElement.classList.remove('dark'));
-  step('PASS: dark mode draws on a black board');
+  await page.keyboard.press('Control+z');
+  await setTheme('Light Mode');
+  assert.equal(await boardColour(), 'rgb(255, 255, 255)');
+  step('PASS: dark mode draws on a black board, with black ink shown in white');
+
+  // Esc closes an open top-bar menu before it closes drawing.
+  const workspaceMenu = page.locator('button[aria-label^="Workspace:"]');
+  await workspaceMenu.click();
+  assert.equal(await workspaceMenu.getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('Escape');
+  assert.equal(await workspaceMenu.getAttribute('aria-expanded'), 'false', 'Esc closes the workspace menu');
+  assert.equal(await layer.count(), 1, 'drawing stays on');
+  step('PASS: Esc closes an open top-bar menu first and leaves drawing on');
 
   await page.keyboard.press('?');
   await page.getByRole('region', { name: 'Drawing shortcuts' }).waitFor();
@@ -251,8 +289,8 @@ try {
   // the widgets, and the Ink switch in the top bar hides and shows it.
   assert.equal((await shapes()).length, 4, 'ink stays after the palette closes');
   assert.equal(await widgetsToggle.count(), 0, 'the Widgets switch only shows while drawing');
-  const hitsInk = await page.evaluate(() => document.elementFromPoint(640, 400)?.closest('[data-testid="drawing-layer"]') !== null);
-  assert.equal(hitsInk, false, 'clicks pass through the ink to the board');
+  assert.equal(await hitAt(timerCentre), 'widget', 'clicks pass through the ink to the widget');
+  assert.ok(await page.evaluate(() => !document.querySelector('[data-board-area]').closest('[inert]')), 'the board is usable again');
   await page.screenshot({ path: join(evidence, 'ink-kept.png') });
   await inkToggle.click();
   await ink.waitFor({ state: 'detached' });
@@ -264,10 +302,20 @@ try {
   await ink.waitFor({ state: 'detached' });
   step('PASS: closing the palette keeps the ink, clicks reach the board, and Ink hides and shows it');
 
+  // The help list stays shut, and the board is covered as soon as D is pressed.
   await page.keyboard.press('d');
+  assert.ok(await page.evaluate(() => Boolean(document.querySelector('[data-board-area]').closest('[inert]'))), 'board is inert right away');
   await layer.waitFor();
   assert.equal((await shapes()).length, 4);
-  step('PASS: D reopens the layer with the drawing kept');
+  // With ink kept, closing from the Draw switch leaves the layer mounted; the
+  // shortcut list must still close with the palette.
+  await page.keyboard.press('?');
+  await page.getByRole('button', { name: 'Draw on screen' }).click();
+  await layer.waitFor({ state: 'detached' });
+  await page.keyboard.press('d');
+  await layer.waitFor();
+  assert.equal(await page.getByRole('region', { name: 'Drawing shortcuts' }).count(), 0, 'shortcut list closed with the palette');
+  step('PASS: D reopens the layer at once with the drawing kept and the shortcut list shut');
 
   // Pasting text while drawing must not add a text banner to the covered
   // board; the same paste afterwards does (the control).

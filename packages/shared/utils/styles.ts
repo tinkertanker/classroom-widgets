@@ -172,7 +172,7 @@ export const zIndex = {
   dropdown: "z-50",           // Dropdown menus
   hud: "z-[100]",             // HUD elements (top controls, toolbar)
   hudDropdown: "z-[150]",     // Dropdowns within HUD
-  drawing: "z-[90]",          // Drawing layer: above widgets, below the HUD
+  drawing: "z-[90]",          // Drawing layer: below the HUD. It sits above widgets (z 100+) only because the board's transformed wrapper makes them a stacking context
   modal: "z-[200]",           // Modal dialogs
   tooltip: "z-[300]",         // Tooltips (highest)
   stickerBanner: "z-[999]"    // Sticker mode banner (special case)
