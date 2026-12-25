@@ -282,24 +282,10 @@ final class DisplayPreviewInteractionTests: XCTestCase {
         let window = try XCTUnwrap(controller.window)
         window.setContentSize(NSSize(width: 480, height: 280))
         window.contentView?.layoutSubtreeIfNeeded()
-        var pixelBuffer: CVPixelBuffer?
-        XCTAssertEqual(CVPixelBufferCreate(
-            kCFAllocatorDefault, 160, 90, kCVPixelFormatType_32BGRA, nil, &pixelBuffer
-        ), kCVReturnSuccess)
-        let image = try XCTUnwrap(pixelBuffer, "Fixture: expected a synthetic pixel buffer")
-        var format: CMVideoFormatDescription?
-        XCTAssertEqual(CMVideoFormatDescriptionCreateForImageBuffer(
-            allocator: kCFAllocatorDefault, imageBuffer: image, formatDescriptionOut: &format
-        ), noErr)
-        var timing = CMSampleTimingInfo(
-            duration: CMTime(value: 1, timescale: 30), presentationTimeStamp: .zero, decodeTimeStamp: .invalid
+        let sample = try XCTUnwrap(
+            makeFrameSampleBuffer(width: 160, height: 90), "Fixture: expected a synthetic frame sample buffer"
         )
-        var sample: CMSampleBuffer?
-        XCTAssertEqual(CMSampleBufferCreateReadyWithImageBuffer(
-            allocator: kCFAllocatorDefault, imageBuffer: image,
-            formatDescription: try XCTUnwrap(format), sampleTiming: &timing, sampleBufferOut: &sample
-        ), noErr)
-        XCTAssertTrue(controller.showFrame(try XCTUnwrap(sample), size: CGSize(width: 160, height: 90)))
+        XCTAssertTrue(controller.showFrame(sample, size: CGSize(width: 160, height: 90)))
         controller.presentedGeometry = DisplayPreviewFrameGeometry(
             imageRect: try XCTUnwrap(controller.previewView.fittedImageRectTopLeft()),
             sourceBounds: CGRect(x: -1920, y: 120, width: 1920, height: 1080),

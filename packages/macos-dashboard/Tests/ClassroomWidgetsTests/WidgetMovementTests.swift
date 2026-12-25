@@ -78,7 +78,7 @@ final class WidgetMovementTests: XCTestCase {
         preview.onToggleCapture?()
         let capture = try XCTUnwrap(display.session)
         let receiveFrame = try XCTUnwrap(capture.onFrame)
-        let sample = try frameSample()
+        let sample = try XCTUnwrap(makeFrameSampleBuffer())
         window.contentView?.layoutSubtreeIfNeeded()
         receiveFrame(sample, CGSize(width: 4, height: 4), 1)
         XCTAssertNotNil(preview.presentedGeometry, "The actual coordinator must accept a frame before the move")
@@ -115,23 +115,6 @@ final class WidgetMovementTests: XCTestCase {
         try await Task.sleep(nanoseconds: 300_000_000)
         XCTAssertEqual(timer.frame.origin, CGPoint(x: right.minX + 24, y: right.minY + 32), "Focused embedded widgets must still move")
         XCTAssertEqual(window.frame, original)
-    }
-
-    private func frameSample() throws -> CMSampleBuffer {
-        var pixels: CVPixelBuffer?
-        XCTAssertEqual(CVPixelBufferCreate(kCFAllocatorDefault, 4, 4, kCVPixelFormatType_32BGRA, nil, &pixels), kCVReturnSuccess)
-        let image = try XCTUnwrap(pixels)
-        var format: CMVideoFormatDescription?
-        XCTAssertEqual(CMVideoFormatDescriptionCreateForImageBuffer(
-            allocator: kCFAllocatorDefault, imageBuffer: image, formatDescriptionOut: &format
-        ), noErr)
-        var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: 30), presentationTimeStamp: .zero, decodeTimeStamp: .invalid)
-        var sample: CMSampleBuffer?
-        XCTAssertEqual(CMSampleBufferCreateReadyWithImageBuffer(
-            allocator: kCFAllocatorDefault, imageBuffer: image, formatDescription: try XCTUnwrap(format),
-            sampleTiming: &timing, sampleBufferOut: &sample
-        ), noErr)
-        return try XCTUnwrap(sample)
     }
 
     @MainActor

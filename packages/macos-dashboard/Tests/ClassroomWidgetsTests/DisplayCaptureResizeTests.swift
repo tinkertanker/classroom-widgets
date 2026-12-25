@@ -70,6 +70,15 @@ final class DisplayCaptureResizeTests: XCTestCase {
                         "Placement guard bypassed for single-screen-capable capture harness; preview excluded by production filter."]
         defer { writeEvidence(evidence) }
 
+        // The capture size the preview viewport should request, capped at 1920 px.
+        func expectedBuffer() -> (backing: CGSize, expected: CGSize) {
+            let backing = controller.previewView.convertToBacking(controller.previewView.bounds).size
+            let scale = min(backing.width / source.bounds.width, backing.height / source.bounds.height,
+                            1920 / max(source.bounds.width, source.bounds.height))
+            return (backing, CGSize(width: max(2, floor(source.bounds.width * scale)),
+                                    height: max(2, floor(source.bounds.height * scale))))
+        }
+
         // A small-start stream must grow again below the cap, not just shrink.
         for width: CGFloat in [480, 720, 520] {
             let updatesBeforeBurst = updates
@@ -81,11 +90,7 @@ final class DisplayCaptureResizeTests: XCTestCase {
                 window.contentView?.layoutSubtreeIfNeeded()
                 try await Task.sleep(nanoseconds: 30_000_000)
             }
-            let backing = controller.previewView.convertToBacking(controller.previewView.bounds).size
-            let scale = min(backing.width / source.bounds.width, backing.height / source.bounds.height,
-                            1920 / max(source.bounds.width, source.bounds.height))
-            let expected = CGSize(width: max(2, floor(source.bounds.width * scale)),
-                                  height: max(2, floor(source.bounds.height * scale)))
+            let (backing, expected) = expectedBuffer()
             let priorCount = delivered.count
             do {
                 try await waitUntil("buffer \(expected) after viewport width \(width)") {
@@ -115,11 +120,7 @@ final class DisplayCaptureResizeTests: XCTestCase {
             window.setFrameOrigin(NSPoint(x: otherScreen.visibleFrame.minX + 20, y: otherScreen.visibleFrame.minY + 20))
             try await waitUntil("native backing scale change") { window.backingScaleFactor == otherScreen.backingScaleFactor }
             window.contentView?.layoutSubtreeIfNeeded()
-            let backing = controller.previewView.convertToBacking(controller.previewView.bounds).size
-            let scale = min(backing.width / source.bounds.width, backing.height / source.bounds.height,
-                            1920 / max(source.bounds.width, source.bounds.height))
-            let expected = CGSize(width: max(2, floor(source.bounds.width * scale)),
-                                  height: max(2, floor(source.bounds.height * scale)))
+            let expected = expectedBuffer().expected
             try await waitUntil("buffer at new backing scale") { delivered.dropFirst(priorCount).contains(expected) }
             XCTAssertTrue(coordinator.session === capture)
             evidence.append("PASS native backing scale=\(window.backingScaleFactor) delivered=\(expected)")

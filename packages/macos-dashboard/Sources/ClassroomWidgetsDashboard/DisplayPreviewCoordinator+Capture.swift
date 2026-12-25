@@ -46,7 +46,7 @@ extension DisplayPreviewCoordinator {
             autoResume.cancel()
             logDisplayTransition(
                 .startFailed,
-                trigger: trigger.logLabel,
+                trigger: trigger.rawValue,
                 reason: "permissionPreflightDenied",
                 source: source,
                 intent: false,
@@ -72,7 +72,7 @@ extension DisplayPreviewCoordinator {
               catalog.currentMatching(source)?.id == source.id, !sourceOverlapsPreview(source)
         else {
             logDisplayTransition(
-                .startFailed, trigger: trigger.logLabel, reason: "startRequestInvalidated",
+                .startFailed, trigger: trigger.rawValue, reason: "startRequestInvalidated",
                 source: selectedSource, intent: intent.wantsCapture, enabled: selectedSource != nil
             )
             return
@@ -84,7 +84,7 @@ extension DisplayPreviewCoordinator {
         cancelFrameRecovery()
         logDisplayTransition(
             .start,
-            trigger: trigger.logLabel,
+            trigger: trigger.rawValue,
             source: source,
             intent: true,
             enabled: true,

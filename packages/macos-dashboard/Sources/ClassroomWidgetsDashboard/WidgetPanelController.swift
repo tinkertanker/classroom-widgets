@@ -17,13 +17,7 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
     private var descriptor: WidgetPanelDescriptor
     private let webView: WKWebView
     private let messageHandler: WidgetPanelScriptMessageHandler
-    // Chrome state is internal so WidgetPanelController+Chrome.swift can reach it.
-    let chromeBackground = NonInteractiveVisualEffectView()
-    var compactControls: NSView?
-    weak var chromeTrackingView: NSView?
-    var chromeTrackingArea: NSTrackingArea?
-    var chromeHideGeneration = 0
-    var chromeVisible = false
+    let titlebarChrome = TitlebarChrome()
     private var isProgrammaticallyChangingFrame = false
     private var isClosingPermanently = false
     var widgetCreationOptions: [CompactWidgetOption] = []
@@ -163,9 +157,10 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
         }
 
         addCompactAccessories(to: panel)
-        installChromeTracking(on: panel)
-        revealChrome()
-        scheduleChromeHide()
+        titlebarChrome.onVisibilityChanged = { [weak self] in self?.setWebChromeVisibility() }
+        titlebarChrome.install(on: panel, trackingOwner: self)
+        titlebarChrome.reveal()
+        titlebarChrome.scheduleHide()
         if spare == nil {
             loadWidget()
         } else {
@@ -240,8 +235,8 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
         guard window?.isVisible != true else { return }
         window?.orderFront(nil)
         PerfProbe.mark("panel.shown", ["widgetId": widgetID])
-        revealChrome()
-        scheduleChromeHide()
+        titlebarChrome.reveal()
+        titlebarChrome.scheduleHide()
     }
 
     private func presentPendingShow() {
@@ -413,16 +408,16 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
 
     func windowDidBecomeKey(_ notification: Notification) {
         onBecameKey?(widgetID)
-        revealChrome()
-        scheduleChromeHide()
+        titlebarChrome.reveal()
+        titlebarChrome.scheduleHide()
     }
 
     override func mouseEntered(with event: NSEvent) {
-        revealChrome()
+        titlebarChrome.reveal()
     }
 
     override func mouseExited(with event: NSEvent) {
-        scheduleChromeHide()
+        titlebarChrome.scheduleHide()
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
@@ -456,18 +451,7 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
         decidePolicyFor navigationAction: WKNavigationAction,
         decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
     ) {
-        guard let url = navigationAction.request.url else {
-            decisionHandler(.allow)
-            return
-        }
-        guard url.scheme == dashboardURLScheme || url.scheme == "about" else {
-            decisionHandler(.cancel)
-            if navigationAction.navigationType == .linkActivated {
-                ExternalLinkOpener.open(url)
-            }
-            return
-        }
-        decisionHandler(.allow)
+        DashboardNavigationPolicy.decide(navigationAction, decisionHandler: decisionHandler)
     }
 
     func webView(
@@ -476,10 +460,7 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
         for navigationAction: WKNavigationAction,
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
-        if let url = navigationAction.request.url, url.scheme != dashboardURLScheme {
-            ExternalLinkOpener.open(url)
-        }
-        return nil
+        DashboardNavigationPolicy.openNewWindow(for: navigationAction)
     }
 
     func perfReload() {
@@ -503,7 +484,7 @@ final class WidgetPanelController: NSWindowController, NSWindowDelegate, WKNavig
 
     func setWebChromeVisibility() {
         webView.evaluateJavaScript(
-            DesktopHostScripts.widgetPanelChromeVisible(visible: chromeVisible ? "\"true\"" : "\"false\"")
+            DesktopHostScripts.widgetPanelChromeVisible(visible: titlebarChrome.isVisible ? "\"true\"" : "\"false\"")
         )
     }
 

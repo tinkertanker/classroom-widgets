@@ -56,14 +56,11 @@ final class LauncherWindowCoordinator: NSObject, WKNavigationDelegate, WKUIDeleg
     func prepare() {
         guard window == nil else { return }
         PerfProbe.mark("launcher.prepare")
-        let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
-        let appVersionJSON = (try? JSONEncoder().encode(appVersion))
-            .flatMap { String(data: $0, encoding: .utf8) } ?? "\"unknown\""
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = websiteDataStore
         configuration.setURLSchemeHandler(DashboardWebKitShared.schemeHandler, forURLScheme: dashboardURLScheme)
         configuration.userContentController.addUserScript(WKUserScript(
-            source: DesktopHostScripts.macosFlag + DesktopHostScripts.macosVersion(version: appVersionJSON),
+            source: DesktopHostScripts.macosFlag + DesktopHostScripts.macosVersion(version: DashboardWebKitShared.appVersionJSON),
             injectionTime: .atDocumentStart,
             forMainFrameOnly: false
         ))
@@ -170,18 +167,7 @@ final class LauncherWindowCoordinator: NSObject, WKNavigationDelegate, WKUIDeleg
         decidePolicyFor navigationAction: WKNavigationAction,
         decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
     ) {
-        guard let url = navigationAction.request.url else {
-            decisionHandler(.allow)
-            return
-        }
-        if url.scheme == dashboardURLScheme || url.scheme == "about" {
-            decisionHandler(.allow)
-            return
-        }
-        decisionHandler(.cancel)
-        if navigationAction.navigationType == .linkActivated {
-            ExternalLinkOpener.open(url)
-        }
+        DashboardNavigationPolicy.decide(navigationAction, decisionHandler: decisionHandler)
     }
 
     func webView(
@@ -190,9 +176,6 @@ final class LauncherWindowCoordinator: NSObject, WKNavigationDelegate, WKUIDeleg
         for navigationAction: WKNavigationAction,
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
-        if let url = navigationAction.request.url, url.scheme != dashboardURLScheme {
-            ExternalLinkOpener.open(url)
-        }
-        return nil
+        DashboardNavigationPolicy.openNewWindow(for: navigationAction)
     }
 }

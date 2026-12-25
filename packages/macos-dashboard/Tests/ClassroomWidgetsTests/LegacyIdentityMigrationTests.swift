@@ -60,7 +60,8 @@ final class LegacyIdentityMigrationTests: XCTestCase {
         return String(decoding: try Data(contentsOf: file), as: UTF8.self)
     }
 
-    private func migrate(as identifier: String = "com.tinkertanker.ClassroomWidgets", legacy: [String: Any]? = nil) {
+    @discardableResult
+    private func migrate(as identifier: String = "com.tinkertanker.ClassroomWidgets", legacy: [String: Any]? = nil) -> Bool {
         LegacyIdentityMigration.run(
             bundleIdentifier: identifier,
             defaults: defaults,
@@ -127,24 +128,14 @@ final class LegacyIdentityMigrationTests: XCTestCase {
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: webKitFolder.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: webKitFolder.path) }
 
-        let firstLaunchReady = LegacyIdentityMigration.run(
-            bundleIdentifier: "com.tinkertanker.ClassroomWidgets",
-            defaults: defaults,
-            legacyPreferences: legacyPreferences,
-            library: library
-        )
+        let firstLaunchReady = migrate()
 
         XCTAssertFalse(firstLaunchReady, "The app must not open the new persistent store over a failed copy")
         XCTAssertFalse(defaults.bool(forKey: LegacyIdentityMigration.completedKey))
         XCTAssertFalse(FileManager.default.fileExists(atPath: webKit("com.tinkertanker.ClassroomWidgets").path))
 
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: webKitFolder.path)
-        let secondLaunchReady = LegacyIdentityMigration.run(
-            bundleIdentifier: "com.tinkertanker.ClassroomWidgets",
-            defaults: defaults,
-            legacyPreferences: legacyPreferences,
-            library: library
-        )
+        let secondLaunchReady = migrate()
 
         XCTAssertTrue(secondLaunchReady)
         XCTAssertTrue(defaults.bool(forKey: LegacyIdentityMigration.completedKey))
@@ -158,12 +149,7 @@ final class LegacyIdentityMigrationTests: XCTestCase {
         try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: webKitFolder.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: webKitFolder.path) }
 
-        let firstLaunchReady = LegacyIdentityMigration.run(
-            bundleIdentifier: "com.tinkertanker.ClassroomWidgets",
-            defaults: defaults,
-            legacyPreferences: legacyPreferences,
-            library: library
-        )
+        let firstLaunchReady = migrate()
 
         XCTAssertFalse(firstLaunchReady)
         XCTAssertFalse(defaults.bool(forKey: LegacyIdentityMigration.completedKey))

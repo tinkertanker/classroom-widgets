@@ -394,8 +394,10 @@ struct DashboardShortcutSettingsView: View {
     }
 
     private func statuses(for widgetType: Int) -> [String] {
-        let show = context.widgetShortcutStatuses[.widget(widgetType)]
-        let dismiss = context.widgetShortcutStatuses[.widgetDismiss(widgetType)]
+        Self.statusLines(show: context.widgetShortcutStatuses[.widget(widgetType)], dismiss: context.widgetShortcutStatuses[.widgetDismiss(widgetType)])
+    }
+
+    private static func statusLines(show: String?, dismiss: String?) -> [String] {
         if show == dismiss { return [show].compactMap { $0 } }
         return [show.map { "Show: \($0)" }, dismiss.map { "Dismiss: \($0)" }].compactMap { $0 }
     }
@@ -427,10 +429,7 @@ struct DashboardShortcutSettingsView: View {
     }
 
     private var displayStatuses: [String] {
-        let show = context.displayShortcutStatuses[.display]
-        let dismiss = context.displayShortcutStatuses[.displayDismiss]
-        if show == dismiss { return [show].compactMap { $0 } }
-        return [show.map { "Show: \($0)" }, dismiss.map { "Dismiss: \($0)" }].compactMap { $0 }
+        Self.statusLines(show: context.displayShortcutStatuses[.display], dismiss: context.displayShortcutStatuses[.displayDismiss])
     }
 
     private func displayShortcut(action: WidgetShortcutAction) -> DashboardShortcut? {
