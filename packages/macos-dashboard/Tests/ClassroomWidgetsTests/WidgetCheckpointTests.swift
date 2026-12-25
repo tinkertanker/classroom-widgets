@@ -144,6 +144,55 @@ final class WidgetCheckpointTests: XCTestCase {
         try await exerciseSlowPanel(quit: false, fault: .hostUpdateThenQuit)
     }
 
+    /// After panels hand over their edits, the reload still has to apply them.
+    /// An inventory published by that apply must not reshow the emptied panels,
+    /// which drop new typing, or let a quit start before the reload finishes.
+    @MainActor
+    func testHostUpdateWhileReloadAppliesEditsKeepsPanelsClosed() async throws {
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: WebRootResolver.resolve().appendingPathComponent("index.html").path),
+                          "Build teacher assets with pnpm --filter @classroom-widgets/teacher build:desktop")
+        _ = NSApplication.shared
+        let oldPolicy = NSApp.activationPolicy()
+        NSApp.setActivationPolicy(.regular)
+        NSApp.finishLaunching()
+        defer { NSApp.setActivationPolicy(oldPolicy) }
+        let panels = WidgetPanelCoordinator()
+        let host = WidgetHostController(websiteDataStore: .nonPersistent(), panelCoordinator: panels)
+        defer { panels.deactivate(); host.webView.stopLoading() }
+        let (list, _) = try await openListAndQR(in: host)
+        _ = try await list.evaluateJavaScript("window.classroomWidgetPanel.receiveSnapshot = () => {}; true")
+        try await type("A", in: list)
+        try await waitUntil { try await self.hostContains("A", host: host) }
+        try await type("AB", in: list)
+        // Apply the reload's flush at once, so the host publishes its inventory,
+        // but hold the reply that lets the reload continue.
+        _ = try await host.webView.evaluateJavaScript("""
+            (() => {
+              const apply = window.classroomPanelHost.applyStateChange;
+              window.classroomPanelHost.applyStateChange = change => {
+                const accepted = apply(change);
+                if (!change.flush) return accepted;
+                window.flushApplied = true;
+                return new Promise(resolve => { window.releaseFlushReply = () => resolve(accepted); });
+              };
+              return true;
+            })()
+            """)
+        host.reloadWidgets()
+        try await waitUntil { (try? await host.webView.evaluateJavaScript("window.flushApplied === true")) as? Bool == true }
+        try await waitUntil { try await self.hostContains("AB", host: host) }
+        try await Task.sleep(nanoseconds: 600_000_000)
+        let reshown = panelWebView(title: "List")
+        let quitReady = await host.prepareForTermination()
+        print("APPLY-PHASE reshownList=\(reshown != nil) quitReady=\(quitReady)")
+        XCTAssertNil(reshown, "Panels that already handed over their edits must stay closed while the reload applies them")
+        XCTAssertFalse(quitReady, "Quit must not start while the reload is still applying edits")
+        _ = try await host.webView.evaluateJavaScript("window.releaseFlushReply(); true")
+        try await waitUntil { self.panelWebView(title: "List").map { $0 !== list } == true }
+        let rebuilt = try XCTUnwrap(panelWebView(title: "List"))
+        try await waitUntil { (try? await rebuilt.evaluateJavaScript("document.querySelector('textarea')?.value")) as? String == "AB" }
+    }
+
     private enum SlowPanelFault: String {
         /// The page is busy for 2.5 s, longer than any earlier native deadline.
         case lateAnswer

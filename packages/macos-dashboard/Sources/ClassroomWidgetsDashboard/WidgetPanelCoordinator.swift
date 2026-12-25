@@ -143,6 +143,7 @@ final class WidgetPanelCoordinator: NSObject {
     /// Destroys panel web views while their state host reloads or the app exits.
     func deactivate() {
         compactPresentationActive = false
+        isPreparingDeactivation = false
         lastLayoutSignature = nil
         lastFocusedWidgetID = nil
         panelControllers.values.forEach { $0.closePermanently() }
@@ -154,8 +155,10 @@ final class WidgetPanelCoordinator: NSObject {
         frameDefaultsWriter.flush()
     }
 
-    /// True while panels are handing over their pending edits. Panels must
-    /// stay hidden until then, even if the host publishes a new inventory.
+    /// True from the moment panels start handing over their pending edits
+    /// until they are torn down, including while the host applies those edits.
+    /// Panels must stay hidden until then, even if the host publishes a new
+    /// inventory.
     private(set) var isPreparingDeactivation = false
 
     func prepareForDeactivation(completion: @escaping @MainActor ([WidgetPanelStateChange], Bool) -> Void) {
@@ -173,14 +176,13 @@ final class WidgetPanelCoordinator: NSObject {
         for controller in controllers {
             controller.hide()
             // Each controller answers exactly once, by its own deadline.
-            controller.takePendingState { [weak self] change, prepared in
+            controller.takePendingState { change, prepared in
                 if let change {
                     pendingChanges.append(change)
                 }
                 allPrepared = allPrepared && prepared
                 remaining -= 1
                 if remaining == 0 {
-                    self?.isPreparingDeactivation = false
                     completion(pendingChanges, allPrepared)
                 }
             }
