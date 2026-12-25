@@ -1,16 +1,7 @@
 import React, { useState } from 'react';
 import { useWidgetState } from '@shared/hooks/useWidgetState';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
-import {
-  CustomThumbsUp,
-  CustomHeart,
-  CustomStar,
-  CustomSmile,
-  CustomArrowUp,
-  CustomLocationDot,
-  CustomRainbow,
-  CustomCheck
-} from './CustomStickerIcons';
+import { CustomStar, CustomStickerIcons } from './CustomStickerIcons';
 
 interface StickerState {
   colorIndex: number;
@@ -24,7 +15,16 @@ interface StickerProps {
   onStateChange?: (state: StickerState) => void;
 }
 
-const getRandomColorIndex = () => Math.floor(Math.random() * 6);
+const colorSchemes = [
+  'text-pink-500',
+  'text-orange-500',
+  'text-emerald-500',
+  'text-blue-500',
+  'text-purple-500',
+  'text-yellow-500'
+];
+
+const getRandomColorIndex = () => Math.floor(Math.random() * colorSchemes.length);
 
 const Sticker: React.FC<StickerProps> = ({ savedState, onStateChange }) => {
   // Pick the fallback colour once, so a sticker with no saved colour keeps the
@@ -58,15 +58,6 @@ const Sticker: React.FC<StickerProps> = ({ savedState, onStateChange }) => {
     return steps[Math.floor(Math.random() * steps.length)];
   };
 
-  const colorSchemes = [
-    'text-pink-500',
-    'text-orange-500',
-    'text-emerald-500',
-    'text-blue-500',
-    'text-purple-500',
-    'text-yellow-500'
-  ];
-
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent widget selection
     setState({
@@ -95,28 +86,11 @@ const Sticker: React.FC<StickerProps> = ({ savedState, onStateChange }) => {
       `
     };
     
-    const renderIconWithBorder = () => {
-      switch (stickerType) {
-        case 'thumbsup':
-          return React.createElement(CustomThumbsUp, { className: iconClass, style: dropShadowStyle });
-        case 'heart':
-          return React.createElement(CustomHeart, { className: iconClass, style: dropShadowStyle });
-        case 'star':
-          return React.createElement(CustomStar, { className: iconClass, style: dropShadowStyle });
-        case 'smile':
-          return React.createElement(CustomSmile, { className: iconClass, style: dropShadowStyle });
-        case 'arrow':
-          return React.createElement(CustomArrowUp, { className: iconClass, style: dropShadowStyle });
-        case 'marker':
-          return React.createElement(CustomLocationDot, { className: iconClass, style: dropShadowStyle });
-        case 'fire':
-          return React.createElement(CustomRainbow, { className: iconClass, style: dropShadowStyle });
-        case 'check':
-          return React.createElement(CustomCheck, { className: iconClass, style: dropShadowStyle });
-        default:
-          return React.createElement(CustomStar, { className: iconClass, style: dropShadowStyle });
-      }
-    };
+    // Unknown types from older saved state fall back to the star
+    const Icon = Object.prototype.hasOwnProperty.call(CustomStickerIcons, stickerType)
+      ? CustomStickerIcons[stickerType as keyof typeof CustomStickerIcons]
+      : CustomStar;
+    const renderIconWithBorder = () => <Icon className={iconClass} style={dropShadowStyle} />;
 
     return (
       <div className="relative w-full h-full">

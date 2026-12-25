@@ -80,13 +80,3 @@ export interface SessionContextValue {
   // Error state
   error: string | null;
 }
-
-/**
- * The server's `session:createRoom` acknowledgement. `roomData` is the room
- * snapshot when the room already existed (a rejoin).
- */
-export interface CreateRoomResponse {
-  success: boolean;
-  error?: string;
-  roomData?: ActiveRoom['roomData'];
-}

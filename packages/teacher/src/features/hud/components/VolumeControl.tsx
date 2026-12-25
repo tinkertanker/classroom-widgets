@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import { FaVolumeHigh, FaVolumeLow, FaVolumeXmark } from 'react-icons/fa6';
 import { hudContainer, zIndex } from '@shared/utils/styles';
+import { useDismissOnOutsideOrEscape } from '../hooks/useDismissOnOutsideOrEscape';
 import { useAudioVolumeStore } from '../../../store/audioVolumeStore';
 
 interface VolumeControlProps {
@@ -52,32 +53,7 @@ const VolumeControl: React.FC<VolumeControlProps> = ({ avoidSessionBanner = fals
     }
   }, []);
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (!controlRef.current?.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        setIsOpen(false);
-        suppressFocusOpenRef.current = true;
-        buttonRef.current?.focus();
-        suppressFocusOpenRef.current = false;
-      }
-    };
-
-    document.addEventListener('pointerdown', closeOnOutsideClick);
-    document.addEventListener('keydown', closeOnEscape, true);
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutsideClick);
-      document.removeEventListener('keydown', closeOnEscape, true);
-    };
-  }, [isOpen]);
+  useDismissOnOutsideOrEscape(isOpen, setIsOpen, controlRef, buttonRef, suppressFocusOpenRef);
 
   const VolumeIcon = volume === 0
     ? FaVolumeXmark

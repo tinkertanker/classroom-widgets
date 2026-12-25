@@ -13,15 +13,19 @@ vi.mock('./CustomStickerIcons', () => {
   const mockIcon = (testId: string) => ({ className }: { className?: string }) => (
     <div data-testid={testId} className={className} />
   );
+  const CustomStar = mockIcon('icon-star');
   return {
-    CustomThumbsUp: mockIcon('icon-thumbsup'),
-    CustomHeart: mockIcon('icon-heart'),
-    CustomStar: mockIcon('icon-star'),
-    CustomSmile: mockIcon('icon-smile'),
-    CustomArrowUp: mockIcon('icon-arrow'),
-    CustomLocationDot: mockIcon('icon-marker'),
-    CustomRainbow: mockIcon('icon-rainbow'),
-    CustomCheck: mockIcon('icon-check')
+    CustomStar,
+    CustomStickerIcons: {
+      thumbsup: mockIcon('icon-thumbsup'),
+      heart: mockIcon('icon-heart'),
+      star: CustomStar,
+      smile: mockIcon('icon-smile'),
+      arrow: mockIcon('icon-arrow'),
+      marker: mockIcon('icon-marker'),
+      fire: mockIcon('icon-rainbow'),
+      check: mockIcon('icon-check')
+    }
   };
 });
 

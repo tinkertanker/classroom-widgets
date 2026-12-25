@@ -39,6 +39,22 @@ const backgrounds = [
   { type: BackgroundType.DOTS, name: 'Dots' },
 ];
 
+const ToggleSwitch = ({ on }: { on: boolean }) => (
+  <div
+    className={clsx(
+      'ml-auto w-9 h-5 rounded-full transition-colors duration-200 relative',
+      on ? 'bg-sage-500 dark:bg-sage-600' : 'bg-warm-gray-300 dark:bg-warm-gray-600'
+    )}
+  >
+    <div
+      className={clsx(
+        'absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200',
+        on ? 'translate-x-4' : 'translate-x-0.5'
+      )}
+    />
+  </div>
+);
+
 interface BottomBarMenuProps {
   onClose: () => void;
   onToggleLayout: () => void;
@@ -113,25 +129,6 @@ const BottomBarMenu: React.FC<BottomBarMenuProps> = ({ onClose, onToggleLayout }
     onClose();
   };
 
-  // Toggle switch component for voice control
-  const VoiceToggle = (
-    <div
-      className={clsx(
-        'ml-auto w-9 h-5 rounded-full transition-colors duration-200 relative',
-        voiceControlEnabled
-          ? 'bg-sage-500 dark:bg-sage-600'
-          : 'bg-warm-gray-300 dark:bg-warm-gray-600'
-      )}
-    >
-      <div
-        className={clsx(
-          'absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200',
-          voiceControlEnabled ? 'translate-x-4' : 'translate-x-0.5'
-        )}
-      />
-    </div>
-  );
-
   return (
     <div
       ref={menuRef}
@@ -159,23 +156,7 @@ const BottomBarMenu: React.FC<BottomBarMenuProps> = ({ onClose, onToggleLayout }
       <MenuItem
         onClick={handleToggleLayout}
         icon={FaTableColumns}
-        rightContent={
-          <div
-            className={clsx(
-              'ml-auto w-9 h-5 rounded-full transition-colors duration-200 relative',
-              layoutFormat === 'column'
-                ? 'bg-sage-500 dark:bg-sage-600'
-                : 'bg-warm-gray-300 dark:bg-warm-gray-600'
-            )}
-          >
-            <div
-              className={clsx(
-                'absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200',
-                layoutFormat === 'column' ? 'translate-x-4' : 'translate-x-0.5'
-              )}
-            />
-          </div>
-        }
+        rightContent={<ToggleSwitch on={layoutFormat === 'column'} />}
       >
         Column Layout
       </MenuItem>
@@ -252,7 +233,7 @@ const BottomBarMenu: React.FC<BottomBarMenuProps> = ({ onClose, onToggleLayout }
       <MenuItem
         onClick={handleToggleVoiceControl}
         icon={FaMicrophone}
-        rightContent={VoiceToggle}
+        rightContent={<ToggleSwitch on={voiceControlEnabled} />}
       >
         Voice Control
       </MenuItem>

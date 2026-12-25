@@ -8,7 +8,6 @@ import { isSafeHttpUrl } from '@shared/utils/validation';
 import { NetworkedWidgetOverlays, NetworkedWidgetStats, WidgetControlBar, PlayPauseButton, ClearButton } from '../shared/components';
 import { useSocketEvents } from '../../session/hooks/useSocketEvents';
 import type { WidgetProps } from '../shared/widgetProps';
-import { getEmptyStateButtonText, getEmptyStateDisabled } from '../shared/utils/networkedWidgetHelpers';
 import type { HandoutItem, HandoutItemAddedData } from '@shared/types/socket.types';
 
 function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
@@ -123,20 +122,10 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
         icon={FaFileLines}
         title="Handout"
         description="Push text or links to students"
-        buttonText={getEmptyStateButtonText({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          isReady: session.isReady,
-          defaultText: "Start Handout"
-        })}
+        buttonText="Start Handout"
+        isStarting={isStarting}
+        session={session}
         onStart={handleStart}
-        disabled={getEmptyStateDisabled({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          isReady: session.isReady
-        })}
         error={error || undefined}
       />
     );

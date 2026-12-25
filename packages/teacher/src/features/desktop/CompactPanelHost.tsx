@@ -37,6 +37,15 @@ const createHostInstanceId = (): string => {
   return `compact-host-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 };
 
+type WidgetRevisionEntry = {
+  revision: number;
+  signature: string;
+  stateRevision: number;
+  stateSignature: string;
+  stateSource?: unknown;
+  state?: JsonValue | null;
+};
+
 interface CompactPanelHostProps {
   dashboardTheme?: 'light' | 'dark';
   windowMode?: 'compact' | 'canvas';
@@ -44,14 +53,7 @@ interface CompactPanelHostProps {
 
 const CompactPanelHost = ({ dashboardTheme = 'light', windowMode = 'compact' }: CompactPanelHostProps) => {
   const revisionRef = useRef(0);
-  const widgetRevisionsRef = useRef(new Map<string, {
-    revision: number;
-    signature: string;
-    stateRevision: number;
-    stateSignature: string;
-    stateSource?: unknown;
-    state?: JsonValue | null;
-  }>());
+  const widgetRevisionsRef = useRef(new Map<string, WidgetRevisionEntry>());
   const hostInstanceIdRef = useRef(createHostInstanceId());
   const lastPostedFingerprintRef = useRef<string | null>(null);
   const widgetCreationOrderRef = useRef(new Map<string, number>());
@@ -154,14 +156,7 @@ const CompactPanelHost = ({ dashboardTheme = 'light', windowMode = 'compact' }: 
 
   useEffect(() => {
     const nextRevision = revisionRef.current + 1;
-    const nextWidgetRevisions = new Map<string, {
-      revision: number;
-      signature: string;
-      stateRevision: number;
-      stateSignature: string;
-      stateSource?: unknown;
-      state?: JsonValue | null;
-    }>();
+    const nextWidgetRevisions = new Map<string, WidgetRevisionEntry>();
     const publishedSnapshots = snapshots.map((snapshot) => {
       const metadataSignature = JSON.stringify({
         workspaceId: snapshot.workspaceId,

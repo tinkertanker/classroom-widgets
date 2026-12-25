@@ -12,8 +12,10 @@ import PollSettings from './PollSettings';
 import { getDefaultPollQuestion } from './pollQuestions';
 import { useWidget } from '@shared/hooks/useWidget';
 import type { WidgetProps } from '../shared/widgetProps';
-import { getEmptyStateButtonText, getEmptyStateDisabled } from '../shared/utils/networkedWidgetHelpers';
 import type { PollData, PollDataUpdateData, PollResults, PollVoteUpdateData } from '@shared/types/socket.types';
+
+// A 200px base plus 60px for each option, up to six options
+const pollHeightFor = (optionCount: number) => 200 + Math.min(optionCount, 6) * 60;
 
 function isPollStartable(pollData: PollData): boolean {
   return !!pollData.question.trim() && pollData.options.filter(o => o.trim()).length >= 2;
@@ -147,13 +149,7 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
 
           // Auto-resize if number of options changed
           if (data.options.length !== pollData.options.length && widget && resize) {
-            const baseHeight = 200;
-            const optionHeight = 60;
-            const maxOptions = 6;
-            const visibleOptions = Math.min(data.options.length, maxOptions);
-            const calculatedHeight = baseHeight + (visibleOptions * optionHeight);
-
-            resize({ width: widget.size.width, height: calculatedHeight });
+            resize({ width: widget.size.width, height: pollHeightFor(data.options.length) });
           }
           return true;
         }}
@@ -182,14 +178,7 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
 
     // Only auto-resize once when the widget is first created (not loaded from saved state)
     if (!savedState && widget.size) {
-      const baseHeight = 200;
-      const optionHeight = 60;
-      const maxOptions = 6;
-
-      const visibleOptions = Math.min(pollData.options.length, maxOptions);
-      const calculatedHeight = baseHeight + (visibleOptions * optionHeight);
-
-      resize({ width: widget.size.width, height: calculatedHeight });
+      resize({ width: widget.size.width, height: pollHeightFor(pollData.options.length) });
       setHasAutoResized(true);
     }
   }, [widget, resize, widgetId, savedState, hasAutoResized, pollData.options.length]);
@@ -241,20 +230,10 @@ function Poll({ widgetId, savedState, onStateChange }: WidgetProps) {
         icon={FaChartColumn}
         title="Poll"
         description="Create interactive polls for your students"
-        buttonText={getEmptyStateButtonText({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          isReady: session.isReady,
-          defaultText: "Start Poll"
-        })}
+        buttonText="Start Poll"
+        isStarting={isStarting}
+        session={session}
         onStart={handleStart}
-        disabled={getEmptyStateDisabled({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          isReady: session.isReady
-        })}
         error={error || undefined}
       />
     );

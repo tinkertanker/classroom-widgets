@@ -32,18 +32,15 @@ export const getViewportCenterPosition = (widgetType: WidgetType): { x: number; 
   return { x, y };
 };
 
-const findWidgetByType = (type: WidgetType, preferFocused = true): Widget | null => {
+/** The focused widget of this type, else the first one on the board */
+export const findTargetWidget = (type: WidgetType): Widget | null => {
   const store = useWorkspaceStore.getState();
   const focusedWidgetId = useWorkspaceUiStore.getState().focusedWidgetId;
 
-  if (preferFocused && focusedWidgetId) {
+  if (focusedWidgetId) {
     const focusedWidget = store.widgets.find(w => w.id === focusedWidgetId);
     if (focusedWidget?.type === type) return focusedWidget;
   }
 
   return store.widgets.find(w => w.type === type) || null;
 };
-
-/** The focused widget of this type, else the first one on the board */
-export const findTargetWidget = (type: WidgetType): Widget | null =>
-  findWidgetByType(type, true) || findWidgetByType(type, false);

@@ -157,16 +157,7 @@ export const workspaceStorage: StateStorage = {
       pendingPersistWorkspaceId = null;
     }
     if (persistTimeoutId === null) {
-      persistTimeoutId = setTimeout(() => {
-        persistTimeoutId = null;
-        if (pendingPersistValue !== null) {
-          const pending = pendingPersistValue;
-          const workspaceId = pendingPersistWorkspaceId;
-          pendingPersistValue = null;
-          pendingPersistWorkspaceId = null;
-          writeStorageValue(pending, workspaceId);
-        }
-      }, PERSIST_DEBOUNCE_MS);
+      persistTimeoutId = setTimeout(flushPendingPersist, PERSIST_DEBOUNCE_MS);
     }
   },
 

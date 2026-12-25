@@ -96,6 +96,34 @@ const ActiveSessionBanner: React.FC<ActiveSessionBannerProps> = ({
     }
   };
 
+  // The code, join URL and end-session button, inline on wide screens and in
+  // the drop-down below the banner on narrow ones.
+  const renderSessionCodeRow = (wide: boolean) => (
+    <>
+      <code className={clsx('select-text text-2xl', wide && 'min-[540px]:text-5xl', 'font-bold text-warm-gray-800 dark:text-warm-gray-200 tracking-wider leading-none')}>
+        {sessionCode}
+      </code>
+      <div className={clsx('w-px h-6', wide && 'min-[540px]:h-8', 'bg-warm-gray-300 dark:bg-warm-gray-600')} />
+      <span className={clsx('select-text text-sm', wide && 'min-[540px]:text-3xl', 'font-semibold text-warm-gray-600 dark:text-warm-gray-300 truncate max-w-[160px]', wide && 'min-[540px]:max-w-[420px]')}>
+        <span className="text-[0.6em] font-normal text-warm-gray-500 dark:text-warm-gray-400">Join at </span>{displayUrl?.replace(/^https?:\/\//, '')}
+      </span>
+      {connected && (
+        <>
+          <div className={clsx('w-px h-3', wide && 'min-[540px]:h-4', 'bg-warm-gray-300 dark:bg-warm-gray-600')} />
+          <button
+            type="button"
+            onClick={handleCloseSession}
+            className="text-dusty-rose-600 dark:text-dusty-rose-400 hover:text-dusty-rose-700 dark:hover:text-dusty-rose-300 transition-colors p-1 rounded hover:bg-dusty-rose-100 dark:hover:bg-dusty-rose-900/20"
+            title="End session for all students"
+            aria-label="End session for all students"
+          >
+            <FaXmark className={clsx('text-xs', wide && 'min-[540px]:text-sm')} />
+          </button>
+        </>
+      )}
+    </>
+  );
+
   // Use consistent styling with other HUD elements
   // Base: bg-soft-white/80, backdrop-blur-sm, shadow-md
   // SessionBanner keeps slightly stronger blur for readability of session code
@@ -146,27 +174,7 @@ const ActiveSessionBanner: React.FC<ActiveSessionBannerProps> = ({
             "max-[540px]:hidden",
             isExpanded ? "flex max-w-[1200px] opacity-100 ml-2 min-[540px]:ml-3" : "hidden max-w-0 opacity-0 overflow-hidden"
           )}>
-            <code className="select-text text-2xl min-[540px]:text-5xl font-bold text-warm-gray-800 dark:text-warm-gray-200 tracking-wider leading-none">
-              {sessionCode}
-            </code>
-            <div className="w-px h-6 min-[540px]:h-8 bg-warm-gray-300 dark:bg-warm-gray-600" />
-            <span className="select-text text-sm min-[540px]:text-3xl font-semibold text-warm-gray-600 dark:text-warm-gray-300 truncate max-w-[160px] min-[540px]:max-w-[420px]">
-              <span className="text-[0.6em] font-normal text-warm-gray-500 dark:text-warm-gray-400">Join at </span>{displayUrl?.replace(/^https?:\/\//, '')}
-            </span>
-            {connected && (
-              <>
-                <div className="w-px h-3 min-[540px]:h-4 bg-warm-gray-300 dark:bg-warm-gray-600" />
-                <button
-                  type="button"
-                  onClick={handleCloseSession}
-                  className="text-dusty-rose-600 dark:text-dusty-rose-400 hover:text-dusty-rose-700 dark:hover:text-dusty-rose-300 transition-colors p-1 rounded hover:bg-dusty-rose-100 dark:hover:bg-dusty-rose-900/20"
-                  title="End session for all students"
-                  aria-label="End session for all students"
-                >
-                  <FaXmark className="text-xs min-[540px]:text-sm" />
-                </button>
-              </>
-            )}
+            {renderSessionCodeRow(true)}
           </div>
         </div>
       </div>
@@ -187,27 +195,7 @@ const ActiveSessionBanner: React.FC<ActiveSessionBannerProps> = ({
             zIndex.hud
           )}
         >
-          <code className="select-text text-2xl font-bold text-warm-gray-800 dark:text-warm-gray-200 tracking-wider leading-none">
-            {sessionCode}
-          </code>
-          <div className="w-px h-6 bg-warm-gray-300 dark:bg-warm-gray-600" />
-          <span className="select-text text-sm font-semibold text-warm-gray-600 dark:text-warm-gray-300 truncate max-w-[160px]">
-            <span className="text-[0.6em] font-normal text-warm-gray-500 dark:text-warm-gray-400">Join at </span>{displayUrl?.replace(/^https?:\/\//, '')}
-          </span>
-          {connected && (
-            <>
-              <div className="w-px h-3 bg-warm-gray-300 dark:bg-warm-gray-600" />
-              <button
-                type="button"
-                onClick={handleCloseSession}
-                className="text-dusty-rose-600 dark:text-dusty-rose-400 hover:text-dusty-rose-700 dark:hover:text-dusty-rose-300 transition-colors p-1 rounded hover:bg-dusty-rose-100 dark:hover:bg-dusty-rose-900/20"
-                title="End session for all students"
-                  aria-label="End session for all students"
-              >
-                <FaXmark className="text-xs" />
-              </button>
-            </>
-          )}
+          {renderSessionCodeRow(false)}
         </div>
       )}
 

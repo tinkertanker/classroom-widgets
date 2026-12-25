@@ -90,8 +90,6 @@ export function useTimeSegmentEditor({
     handleSegmentChange,
     handleSegmentBlur,
     handleKeyDown,
-    updateFromTime,
-    setValues,
-    setTimeValues
+    updateFromTime
   };
 }

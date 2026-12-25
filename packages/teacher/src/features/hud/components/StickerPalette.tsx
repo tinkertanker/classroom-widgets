@@ -1,14 +1,16 @@
 import React from 'react';
-import { 
-  CustomThumbsUp,
-  CustomHeart,
-  CustomStar,
-  CustomSmile,
-  CustomArrowUp,
-  CustomLocationDot,
-  CustomRainbow,
-  CustomCheck
-} from '../../widgets/sticker/CustomStickerIcons';
+import { CustomStickerIcons } from '../../widgets/sticker/CustomStickerIcons';
+
+const stickerLabels: Record<keyof typeof CustomStickerIcons, string> = {
+  thumbsup: 'Thumbs Up',
+  heart: 'Heart',
+  star: 'Star',
+  smile: 'Smile',
+  arrow: 'Arrow',
+  marker: 'Marker',
+  fire: 'Rainbow',
+  check: 'Check',
+};
 
 interface StickerPaletteProps {
   selectedStickerType: string;
@@ -25,16 +27,9 @@ const StickerPalette: React.FC<StickerPaletteProps> = ({
   stickerMode,
   onClose
 }) => {
-  const stickerTypes = [
-    { type: 'thumbsup', icon: CustomThumbsUp, label: 'Thumbs Up' },
-    { type: 'heart', icon: CustomHeart, label: 'Heart' },
-    { type: 'star', icon: CustomStar, label: 'Star' },
-    { type: 'smile', icon: CustomSmile, label: 'Smile' },
-    { type: 'arrow', icon: CustomArrowUp, label: 'Arrow' },
-    { type: 'marker', icon: CustomLocationDot, label: 'Marker' },
-    { type: 'fire', icon: CustomRainbow, label: 'Rainbow' },
-    { type: 'check', icon: CustomCheck, label: 'Check' },
-  ];
+  const stickerTypes = Object.entries(CustomStickerIcons).map(([type, icon]) => ({
+    type, icon, label: stickerLabels[type as keyof typeof CustomStickerIcons]
+  }));
 
   const iconColor = 'text-warm-gray-600 dark:text-warm-gray-400';
 

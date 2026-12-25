@@ -131,7 +131,6 @@ import { widgetWrapper, widgetContainer } from '../../../shared/utils/styles';
 import { NetworkedWidgetControlBar, NetworkedWidgetOverlays, NetworkedWidgetStats } from '../shared/components';
 import { useSocketEvents } from '../../session/hooks/useSocketEvents';
 import type { WidgetProps } from '../shared/widgetProps';
-import { getEmptyStateButtonText, getEmptyStateDisabled } from '../shared/utils/networkedWidgetHelpers';
 
 function MyWidget({ widgetId, savedState, onStateChange }: WidgetProps) {
   // Your widget-specific state
@@ -192,18 +191,10 @@ function MyWidget({ widgetId, savedState, onStateChange }: WidgetProps) {
         icon={FaYourIcon}
         title="My Widget"
         description="Description of what this widget does"
-        buttonText={getEmptyStateButtonText({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          defaultText: "Start My Widget"
-        })}
+        buttonText="Start My Widget"
+        isStarting={isStarting}
+        session={session}
         onStart={handleStart}
-        disabled={getEmptyStateDisabled({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected
-        })}
         error={error || undefined}
       />
     );

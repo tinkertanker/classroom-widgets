@@ -1,9 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { WidgetTextarea } from '@shared/components/WidgetInput';
-import { normaliseChoiceList, stringifyChoiceList } from './utils/choiceList';
+import { getActiveChoices, normaliseChoiceList, stringifyChoiceList } from './utils/choiceList';
 import SavedCollectionsDialog from '@shared/components/SavedCollectionsDialog';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
 import { SavedRandomiserList } from '@shared/types/storage';
+
+const suggestions = [
+  { label: 'Generate numbers 1 to 30', choices: Array.from({ length: 30 }, (_, i) => i + 1).join('\n') },
+  { label: 'Generate the alphabet', choices: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').join('\n') },
+  { label: 'Generate fruits', choices: 'Apple\nBanana\nOrange\nMango\nStrawberry\nGrapes\nWatermelon\nPineapple\nPeach\nCherry' }
+];
 
 interface RandomiserSettingsProps {
   choices: string[];
@@ -51,17 +57,9 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
     }
   };
 
-  // Helper to process choices from input string
-  const processChoicesFromInput = (inputStr: string) => {
-    return normaliseChoiceList(inputStr);
-  };
-
-  // Helper to get active choices (excluding removed)
-  const getActiveChoicesFromInputs = () => {
-    const currentChoices = processChoicesFromInput(input);
-    const currentRemoved = processChoicesFromInput(removedInput);
-    return currentChoices.filter(choice => !currentRemoved.includes(choice));
-  };
+  // Active choices: the list without the removed ones
+  const getActiveChoicesFromInputs = () =>
+    getActiveChoices(normaliseChoiceList(input), normaliseChoiceList(removedInput));
 
   const handleSave = () => {
     const activeChoices = getActiveChoicesFromInputs();
@@ -116,39 +114,19 @@ const RandomiserSettings: React.FC<RandomiserSettingsProps> = ({
                 </button>
                 {menuOpen && (
                   <div className="absolute mt-1 w-full bg-soft-white dark:bg-warm-gray-700 rounded-md shadow-lg z-10">
-                    <button
-                      type="button"
-                      className="w-full text-left px-4 py-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600 text-warm-gray-800 dark:text-warm-gray-200 text-sm"
-                      onClick={() => {
-                        const numbers = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30";
-                        setInput(numbers);
-                        setMenuOpen(false);
-                      }}
-                    >
-                      Generate numbers 1 to 30
-                    </button>
-                    <button
-                      type="button"
-                      className="w-full text-left px-4 py-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600 text-warm-gray-800 dark:text-warm-gray-200 text-sm"
-                      onClick={() => {
-                        const alphabet = "A\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK\nL\nM\nN\nO\nP\nQ\nR\nS\nT\nU\nV\nW\nX\nY\nZ";
-                        setInput(alphabet);
-                        setMenuOpen(false);
-                      }}
-                    >
-                      Generate the alphabet
-                    </button>
-                    <button
-                      type="button"
-                      className="w-full text-left px-4 py-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600 text-warm-gray-800 dark:text-warm-gray-200 text-sm"
-                      onClick={() => {
-                        const fruits = "Apple\nBanana\nOrange\nMango\nStrawberry\nGrapes\nWatermelon\nPineapple\nPeach\nCherry";
-                        setInput(fruits);
-                        setMenuOpen(false);
-                      }}
-                    >
-                      Generate fruits
-                    </button>
+                    {suggestions.map(({ label, choices }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        className="w-full text-left px-4 py-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-600 text-warm-gray-800 dark:text-warm-gray-200 text-sm"
+                        onClick={() => {
+                          setInput(choices);
+                          setMenuOpen(false);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>

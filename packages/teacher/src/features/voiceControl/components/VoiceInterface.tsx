@@ -84,13 +84,6 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
   }
   wasOpenRef.current = isOpen;
 
-  useEffect(() => {
-    if (!isOpen) {
-      clearScheduledActions();
-      cancelSpeech();
-    }
-  }, [isOpen, clearScheduledActions, cancelSpeech]);
-
   const handleClose = useCallback(() => {
     clearScheduledActions();
     invalidateInFlightCommand();
@@ -138,6 +131,7 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
       // Modal is closed - ensure we stop recording and release microphone
       debug('🚪 Voice interface closed - releasing microphone resources');
       clearScheduledActions();
+      cancelSpeech();
       stopRecording();
       resetState();
     }
@@ -150,7 +144,7 @@ const VoiceInterface: React.FC<VoiceInterfaceProps> = ({
       stopRecording();
       resetState();
     };
-  }, [isOpen, clearScheduledActions, invalidateInFlightCommand, stopRecording, resetState]);
+  }, [isOpen, clearScheduledActions, cancelSpeech, invalidateInFlightCommand, stopRecording, resetState]);
 
   // Handle keyboard shortcuts
   useEffect(() => {

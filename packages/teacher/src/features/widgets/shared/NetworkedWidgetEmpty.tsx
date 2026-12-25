@@ -1,15 +1,18 @@
 import React from 'react';
 import { IconType } from 'react-icons';
 import { buttons, widgetContainer } from '@shared/utils/styles';
+import { getEmptyStateButtonText, getEmptyStateDisabled, type GetEmptyStateDisabledOptions } from './utils/networkedWidgetHelpers';
 
 interface NetworkedWidgetEmptyProps {
   title: string;
   description: string;
   icon: IconType;
   error?: string;
-  disabled?: boolean;
   onStart: () => void;
-  buttonText?: string;
+  // The button label once the session is ready to start
+  buttonText: string;
+  isStarting: boolean;
+  session: Omit<GetEmptyStateDisabledOptions, 'isStarting'>;
 }
 
 export const NetworkedWidgetEmpty: React.FC<NetworkedWidgetEmptyProps> = ({
@@ -17,10 +20,12 @@ export const NetworkedWidgetEmpty: React.FC<NetworkedWidgetEmptyProps> = ({
   description,
   icon: Icon,
   error,
-  disabled,
   onStart,
-  buttonText = 'Start'
+  buttonText,
+  isStarting,
+  session
 }) => {
+  const status = { ...session, isStarting };
   return (
     <div className={`${widgetContainer} items-center justify-center p-6`}>
       <div className="text-center space-y-4">
@@ -36,10 +41,10 @@ export const NetworkedWidgetEmpty: React.FC<NetworkedWidgetEmptyProps> = ({
         <button
           type="button"
           onClick={onStart}
-          disabled={disabled}
+          disabled={getEmptyStateDisabled(status)}
           className={`${buttons.primary} px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed`}
         >
-          {buttonText}
+          {getEmptyStateButtonText({ ...status, defaultText: buttonText })}
         </button>
         {error && (
           <div className="mt-4 p-3 bg-dusty-rose-100 dark:bg-dusty-rose-900 border border-dusty-rose-300 dark:border-dusty-rose-700 rounded-md max-w-sm">

@@ -588,8 +588,9 @@ function Poll({ widgetId, savedState, onStateChange }: PollProps) {
   title="Poll"
   description="Create interactive polls for your students"
   buttonText="Start Poll"
+  isStarting={isStarting}
+  session={session}
   onStart={handleStart}
-  disabled={isStarting || !session.isConnected}
   error={error}
 />
 ```

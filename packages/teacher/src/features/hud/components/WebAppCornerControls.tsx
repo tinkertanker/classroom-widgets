@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { FaDownload, FaArrowDown, FaCircleInfo } from 'react-icons/fa6';
 import { clsx } from 'clsx';
 import { dropdownContainer, hudContainer, zIndex } from '@shared/utils/styles';
+import { useDismissOnOutsideOrEscape } from '../hooks/useDismissOnOutsideOrEscape';
 import { desktopPlatforms } from '../../../desktopDownloads';
 import { useWorkspaceUiStore } from '../../../store/workspaceUiStore';
 
@@ -14,26 +15,7 @@ const WebAppCornerControls: React.FC = () => {
   const controlRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (!controlRef.current?.contains(event.target as Node)) setIsOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        setIsOpen(false);
-        buttonRef.current?.focus();
-      }
-    };
-    document.addEventListener('pointerdown', closeOnOutsideClick);
-    document.addEventListener('keydown', closeOnEscape, true);
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutsideClick);
-      document.removeEventListener('keydown', closeOnEscape, true);
-    };
-  }, [isOpen]);
+  useDismissOnOutsideOrEscape(isOpen, setIsOpen, controlRef, buttonRef);
 
   return (
     <>

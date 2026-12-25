@@ -179,7 +179,7 @@ export function createDefaultWorkspace(id: string, name: string = DEFAULT_WORKSP
   };
 }
 
-function createDefaultGlobalSettings(): GlobalSettings {
+export function createDefaultGlobalSettings(): GlobalSettings {
   return {
     theme: 'light',
     linkShortener: createDefaultShortenerSettings(),

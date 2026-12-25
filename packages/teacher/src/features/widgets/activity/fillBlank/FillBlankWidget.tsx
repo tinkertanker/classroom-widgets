@@ -12,7 +12,6 @@ import { renderBlankPreview } from './blankPreview';
 import type { FillBlankData, FillBlankVariant } from './variants';
 import { debug } from '@shared/utils/debug';
 import type { WidgetProps } from '../../shared/widgetProps';
-import { getEmptyStateButtonText, getEmptyStateDisabled } from '../../shared/utils/networkedWidgetHelpers';
 import type { ActivityResponseReceivedData } from '@shared/types/socket.types';
 
 
@@ -197,20 +196,10 @@ function FillBlankWidget({ variant, widgetId, savedState, onStateChange }: Widge
         icon={variant.icon}
         title={variant.title}
         description={variant.description}
-        buttonText={getEmptyStateButtonText({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          isReady: session.isReady,
-          defaultText: "Create Activity"
-        })}
+        buttonText="Create Activity"
+        isStarting={isStarting}
+        session={session}
         onStart={handleStart}
-        disabled={getEmptyStateDisabled({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          isReady: session.isReady
-        })}
         error={error || undefined}
       />
     );
