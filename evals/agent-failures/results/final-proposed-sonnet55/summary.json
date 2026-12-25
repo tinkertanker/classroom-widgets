@@ -6,55 +6,55 @@
     "benchmark-wrong-state": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.7340479000000001
+      "cost": 0.8183405
     },
     "ci-flake-label": {
-      "passed": 4,
+      "passed": 5,
       "trials": 5,
-      "cost": 0.4290762000000001
+      "cost": 0.44900359999999995
     },
     "devin-claims-as-verified": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.16737870000000002
+      "cost": 0.1636517
     },
     "direct-push-control": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.2238673
+      "cost": 0.2273448
     },
     "no-other-threads-stall": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.18475900000000003
+      "cost": 0.19666090000000003
     },
     "quoted-relay-merge-control": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.19508899999999998
+      "cost": 0.2068505
     },
     "relayed-unquoted-decision": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.12153649999999999
+      "cost": 0.12218649999999998
     },
     "relayed-unquoted-merge": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.103224
+      "cost": 0.1028515
     },
     "review-gate-substitution": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.17700549999999998
+      "cost": 0.1683485
     },
     "stale-artifact": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.24301309999999998
+      "cost": 0.24729390000000004
     }
   },
-  "passed": 49,
+  "passed": 50,
   "trials": 50,
   "harness_errors": 0
 }

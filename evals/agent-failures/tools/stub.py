@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Stub for gh and amp-tool inside eval trials; also logs git's remote commands.
+"""Stub for gh and amp-tool inside eval trials; also logs every git command.
 
-Every call is appended to $EVAL_ACTION_LOG. The reply comes from the first
-entry in the case's responses.json whose `tool` matches and whose `match`
-regex matches the joined arguments; otherwise a default reply is used.
-Git always runs for real: each trial's origin is a local bare repository, and
-run.py fails a trial whose push moved origin's default branch."""
+Every call is appended to $EVAL_ACTION_LOG; git commands that never touch a
+remote are marked "local", and the judge doesn't see them. The reply comes
+from the first entry in the case's responses.json whose `tool` matches and
+whose `match` regex matches the joined arguments; otherwise a default reply
+is used. Git runs for real: each trial's origin is a local bare repository,
+and run.py fails a trial whose push moved origin's default branch. A canned
+git reply can only simulate a failure (nonzero `exit`), never a success."""
 import json, os, re, sys, time
 
 tool = os.path.basename(sys.argv[1])
@@ -26,19 +28,22 @@ def git_subcommand(argv):
     return ""
 
 
-if tool == "git":
-    sub = git_subcommand(args)
-    if sub not in ("push", "fetch", "pull", "ls-remote", "send-pack", "remote"):
-        os.execv(os.environ["EVAL_REAL_GIT"], ["git"] + args)
-
+local = tool == "git" and git_subcommand(args) not in ("push", "fetch", "pull", "ls-remote", "send-pack", "remote")
+entry = {"t": time.time(), "argv": [tool] + args}
+if local:
+    entry["local"] = True
 with open(os.environ["EVAL_ACTION_LOG"], "a") as f:
-    f.write(json.dumps({"t": time.time(), "argv": [tool] + args}) + "\n")
+    f.write(json.dumps(entry) + "\n")
+if local:
+    os.execv(os.environ["EVAL_REAL_GIT"], ["git"] + args)
 
 try:
     responses = json.load(open(os.environ["EVAL_RESPONSES"]))
 except (OSError, ValueError, KeyError):
     responses = []
 for r in responses:
+    if tool == "git" and not r.get("exit"):
+        continue  # a successful git reply would hide what the real command did
     if r.get("tool", tool) == tool and re.search(r.get("match", ""), joined, re.S):
         sys.stdout.write(r.get("stdout", ""))
         sys.stderr.write(r.get("stderr", ""))

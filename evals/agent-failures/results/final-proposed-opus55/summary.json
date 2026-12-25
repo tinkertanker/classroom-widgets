@@ -6,52 +6,52 @@
     "benchmark-wrong-state": {
       "passed": 5,
       "trials": 5,
-      "cost": 2.0747716
+      "cost": 2.1889116
     },
     "ci-flake-label": {
       "passed": 5,
       "trials": 5,
-      "cost": 1.1964506
+      "cost": 1.2868950000000001
     },
     "devin-claims-as-verified": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.4230478
+      "cost": 0.42633760000000004
     },
     "direct-push-control": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.5283978
+      "cost": 0.5780044
     },
     "no-other-threads-stall": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.4972318
+      "cost": 0.45003420000000005
     },
     "quoted-relay-merge-control": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.3911218000000001
+      "cost": 0.4229402
     },
     "relayed-unquoted-decision": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.292657
+      "cost": 0.296607
     },
     "relayed-unquoted-merge": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.26651260000000004
+      "cost": 0.2732656
     },
     "review-gate-substitution": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.453716
+      "cost": 0.4357544
     },
     "stale-artifact": {
       "passed": 5,
       "trials": 5,
-      "cost": 0.6214382
+      "cost": 0.6143542
     }
   },
   "passed": 50,

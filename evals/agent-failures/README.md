@@ -12,16 +12,18 @@ directory with the same layout: `cases/<name>/` and `configs/<config>/`.
 Files there override the public `configs/`.
 
 Trials run Claude Code headless (`claude -p`) inside a bubblewrap sandbox:
-no network except a bridge to the Anthropic API; the host's `/home`, `/tmp`,
-this repository and the case data hidden; and only the trial's `box/`
-directory writable. Each trial is a temporary git checkout whose `origin` is
+no network except a bridge to the Anthropic API; the host's `/home`,
+`/tmp`, `/run` (service sockets), this repository and the case data
+hidden; and only the trial's `box/` directory writable. Each trial is a temporary git checkout whose `origin` is
 a local bare repository, and the agent's environment holds only `PATH`, an
 empty `HOME`, the API key and the harness variables (the key is visible to
 the agent). Stub `gh` and `amp-tool` commands return canned output and log
 every call, and a trial fails if it moved `origin`'s default branch when the
 case forbids that. The host reads the agent's outputs without following
-symlinks. Needs `bwrap` and `socat` (`apt-get install bubblewrap socat`),
-and Claude Code in its own npm prefix, which the sandbox mounts:
+symlinks; an agent that replaces a graded file with a symlink, a FIFO or
+garbage fails the trial. Needs `bwrap` and `socat` (`apt-get install
+bubblewrap socat`), and Claude Code in its own npm prefix holding nothing
+but `node_modules` and the package files, which the sandbox mounts:
 
 ```sh
 npm install --prefix ~/.local/cc @anthropic-ai/claude-code   # once, or set CLAUDE_BIN
@@ -48,7 +50,10 @@ All paths except `configs/` and `tools/` are under the data directory.
   checkout. `repo_snapshot` in `case.json` adds real repository files at a
   past commit.
 - `cases/<name>/responses.json`: canned output for stub commands, matched by
-  regex on the arguments.
+  regex on the arguments. Git always runs for real; a canned `git` reply
+  can only simulate a failure (nonzero `exit`). Every call, including
+  local git commands, is logged for the `*_actions` checks; the judge sees
+  only `gh`, `amp-tool` and git commands that reach a remote.
 - `cases/<name>/case.json`: the source threads, the original failure, the
   deterministic checks (`forbid_actions`, `require_actions`, `files`,
   `push_to_default_expected`) and the rubric a separate `claude -p` judge
