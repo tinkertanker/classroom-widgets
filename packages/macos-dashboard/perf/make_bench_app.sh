@@ -35,7 +35,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources/Web"
 cp "$BIN_DIR/$PRODUCT_NAME" "$OUT/Contents/MacOS/$PRODUCT_NAME"
 cp -R "$WEB_ROOT/." "$OUT/Contents/Resources/Web/"
-# Match scripts/build_and_run.sh: no source maps or promo videos in the app.
+# Match scripts/macos_bundle.sh: no source maps or promo videos in the app.
 find "$OUT/Contents/Resources/Web" -name '*.map' -delete
 if [ -d "$OUT/Contents/Resources/Web/promo" ]; then
   find "$OUT/Contents/Resources/Web/promo" -maxdepth 1 -type f \( -name '*.webm' -o -name '*.mp4' \) -delete

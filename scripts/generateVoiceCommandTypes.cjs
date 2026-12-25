@@ -7,6 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { writeGeneratedFiles } = require('./writeGeneratedFiles.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const OUTPUTS = {
@@ -17,7 +18,6 @@ const OUTPUTS = {
 // Read the shared definitions
 const definitionsPath = path.join(ROOT, 'packages/shared/voiceCommandDefinitions.json');
 const definitions = JSON.parse(fs.readFileSync(definitionsPath, 'utf8'));
-const check = process.argv.includes('--check');
 
 // Generate TypeScript constants for frontend
 function generateTypeScriptFile() {
@@ -109,22 +109,4 @@ const contents = {
   [OUTPUTS.js]: generateJavaScriptFile()
 };
 
-const stale = [];
-for (const [relative, content] of Object.entries(contents)) {
-  const file = path.join(ROOT, relative);
-  // A Windows checkout with core.autocrlf turns LF into CRLF; that is not a change.
-  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null;
-  if (current === content) continue;
-  if (check) {
-    stale.push(relative);
-  } else {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, content);
-    console.log(`Wrote ${relative}`);
-  }
-}
-
-if (stale.length > 0) {
-  console.error(`Voice command definitions are out of date; run 'pnpm generate:voice-types':\n  ${stale.join('\n  ')}`);
-  process.exit(1);
-}
+writeGeneratedFiles(ROOT, contents, "Voice command definitions are out of date; run 'pnpm generate:voice-types'");

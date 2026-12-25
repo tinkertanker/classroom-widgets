@@ -10,8 +10,9 @@ else
 fi
 
 node_is_compatible() {
-  command -v node >/dev/null 2>&1 &&
-    node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 22 || (major === 22 && minor >= 13) ? 0 : 1)'
+  local node_bin="${1:-node}"
+  command -v "${node_bin}" >/dev/null 2>&1 &&
+    "${node_bin}" -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 22 || (major === 22 && minor >= 13) ? 0 : 1)'
 }
 
 if ! node_is_compatible; then
@@ -22,8 +23,7 @@ if ! node_is_compatible; then
   "${SUDO[@]}" apt-get install -y nodejs
 fi
 
-if ! node_is_compatible && [[ -x /usr/bin/node ]] &&
-  /usr/bin/node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 22 || (major === 22 && minor >= 13) ? 0 : 1)'; then
+if ! node_is_compatible && [[ -x /usr/bin/node ]] && node_is_compatible /usr/bin/node; then
   echo "Removing an older /usr/local Node.js shim from PATH..."
   "${SUDO[@]}" ln -sf /usr/bin/node /usr/local/bin/node
   hash -r
