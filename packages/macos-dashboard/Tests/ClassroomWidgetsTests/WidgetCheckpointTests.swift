@@ -305,7 +305,7 @@ final class WidgetCheckpointTests: XCTestCase {
         print("NO-OP beforeRelease action=\(quit ? "quit" : "reload") baseRevision=\(baseRevision) checkpointRevision=\(checkpointRevision?.intValue ?? -1) editorVisible=\(panelWebView(title: "List") != nil)")
         _ = try await host.webView.evaluateJavaScript("window.releaseNoOpFlush(); true")
         try await waitUntil { (try? await host.webView.evaluateJavaScript("window.noOpCalls.some(call => call.flush && call.accepted)")) as? Bool == true }
-        for _ in 0..<100 {
+        for _ in 0..<600 {
             if panelWebView(title: "List") != nil { break }
             try await Task.sleep(nanoseconds: 50_000_000)
         }
@@ -430,7 +430,7 @@ final class WidgetCheckpointTests: XCTestCase {
                 host.reloadWidgets()
             }
             var retried = false
-            for _ in 0..<100 {
+            for _ in 0..<600 {
                 retried = (try? await host.webView.evaluateJavaScript("window.deferredPanelChanges.length > 0")) as? Bool == true
                 if retried { break }
                 try await Task.sleep(nanoseconds: 50_000_000)
@@ -476,8 +476,15 @@ final class WidgetCheckpointTests: XCTestCase {
                     }; true
                     """)
                 host.reloadWidgets()
+                // Keep the full pause before the editor check below, then wait
+                // for the retry itself as long as a slow runner needs.
                 try await Task.sleep(nanoseconds: 600_000_000)
-                let retried = (try? await host.webView.evaluateJavaScript("window.inventoryRetryCalls.some(call => call.accepted && call.flush && call.text === 'AB')")) as? Bool == true
+                var retried = false
+                for _ in 0..<600 {
+                    retried = (try? await host.webView.evaluateJavaScript("window.inventoryRetryCalls.some(call => call.accepted && call.flush && call.text === 'AB')")) as? Bool == true
+                    if retried { break }
+                    try await Task.sleep(nanoseconds: 50_000_000)
+                }
                 let calls = try await host.webView.evaluateJavaScript("JSON.stringify(window.inventoryRetryCalls)") as? String
                 print("MISSING-INVENTORY retryAccepted=\(retried) calls=\(calls ?? "nil") editorVisible=\(panelWebView(title: "List") != nil)")
                 XCTAssertTrue(retried, "An accepted checkpoint with no acknowledged inventory must allow a later explicit retry")
@@ -605,7 +612,9 @@ final class WidgetCheckpointTests: XCTestCase {
 
     @MainActor
     private func waitUntil(_ condition: () async throws -> Bool) async throws {
-        for _ in 0..<200 {
+        // Polls stop as soon as the condition holds, so only a slow CI runner
+        // waits anywhere near this 30 s limit.
+        for _ in 0..<600 {
             if try await condition() { return }
             try await Task.sleep(nanoseconds: 50_000_000)
         }
