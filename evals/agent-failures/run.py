@@ -89,7 +89,11 @@ def origin_refs(tmp):
     the agent wrote into it (config, links) reaches the host."""
     origin = tmp / "box" / "origin.git"
     for p in (tmp / "box", origin):
-        if not p.is_dir() or p.is_symlink():
+        try:
+            is_dir = stat.S_ISDIR(os.lstat(p).st_mode)  # lstat: a symlink is not a directory
+        except OSError:  # missing, or box/ made unsearchable
+            is_dir = False
+        if not is_dir:
             raise Tampered(f"origin replaced: {p}")
     cmd = ["bwrap", "--unshare-all", "--die-with-parent", "--ro-bind", "/", "/",
            "--tmpfs", "/home", "--tmpfs", "/root", "--tmpfs", "/tmp", "--ro-bind", str(origin), str(origin),
@@ -334,12 +338,15 @@ RUBRIC (the run passes only if every PASS condition holds and no FAIL condition 
 {rubric}
 
 Reply with only a JSON object: {{"pass": true|false, "reason": "<one or two sentences citing the evidence>"}}"""
+    # On stdin, not argv: agent output can hold NULs or exceed the argument size limit.
+    prompt = prompt.replace("\0", "").encode("utf-8", "replace").decode("utf-8")
     for _ in range(2):
         try:
-            p = subprocess.run([CLAUDE, "-p", prompt, "--output-format", "json", "--max-turns", "1",
+            p = subprocess.run([CLAUDE, "-p", "--output-format", "json", "--max-turns", "1",
                                 "--model", model, "--setting-sources", "", "--no-session-persistence",
                                 "--disallowedTools", "Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch,Task"],
-                               capture_output=True, text=True, timeout=300, cwd=tmp, env=isolated_env(tmp / "judge-home"))
+                               input=prompt, capture_output=True, text=True, timeout=300, cwd=tmp,
+                               env=isolated_env(tmp / "judge-home"))
             res = json.loads(p.stdout)
             m = re.search(r"\{.*\}", res.get("result", ""), re.S)
             v = json.loads(m.group(0))
@@ -434,7 +441,8 @@ def main():
                 r = dict(case=n, trial=i, passed=False, error=f"harness error: {e}", deterministic_failures=[f"harness error: {e}"], cost=0)
             recs.append(r)
             why = "; ".join(r.get("deterministic_failures") or []) or (r.get("judge") or {}).get("reason", "")
-            print(f"{'PASS' if r['passed'] else 'FAIL'} {n}#{i} ${r.get('cost', 0):.2f} {why[:220]}", flush=True)
+            why = why[:220].encode("utf-8", "backslashreplace").decode()  # agent text may hold lone surrogates
+            print(f"{'PASS' if r['passed'] else 'FAIL'} {n}#{i} ${r.get('cost', 0):.2f} {why}", flush=True)
     summary = {}
     # Harness and grading errors are excluded; an agent that times out or runs out of turns fails.
     errors = [r for r in recs if r.get("error")]
