@@ -32,13 +32,13 @@ const reporter = `(() => {
         return ['script', 'link', 'other'].includes(e.initiatorType)
           && url.origin === location.origin
           // Safari has no responseStatus; count a request that returned a body.
-          && ('responseStatus' in e ? e.responseStatus === 200 : e.transferSize > 0 || e.decodedBodySize > 0)
+          && ('responseStatus' in e ? e.responseStatus === 200 : e.decodedBodySize > 0)
           // Assets imported from JavaScript carry ?import and are modules too.
           && (/[?&]import\\b/.test(url.search)
             || !/\\.(?:png|jpe?g|webp|gif|svg|ico|woff2?|json|mp4|webmanifest)$/.test(url.pathname));
       })
       .map((e) => e.name.slice(location.origin.length));
-    navigator.sendBeacon(${JSON.stringify(REPORT_PATH)}, JSON.stringify({ page, urls }));
+    fetch(${JSON.stringify(REPORT_PATH)}, { method: 'POST', body: JSON.stringify({ page, urls }) }).catch(() => {});
   }, 3000), { once: true });
 })();`;
 
@@ -71,31 +71,48 @@ function setBounded(map, key, value) {
 // Drains an oversized body without keeping it, so the connection stays usable.
 function readBody(req) {
   return new Promise((resolve) => {
-    let body = '';
+    let chunks = [];
+    let size = 0;
     req.on('data', (chunk) => {
-      if (body !== undefined) body += chunk;
-      if (body?.length > MAX_BODY_BYTES) body = undefined;
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) chunks = undefined;
+      chunks?.push(chunk);
     });
-    req.on('end', () => resolve(body));
+    req.on('end', () => resolve(chunks && Buffer.concat(chunks).toString('utf8')));
     req.on('error', () => resolve(undefined));
   });
+}
+
+// A page's list, from a report or the saved file, or undefined when malformed.
+function parseUrls(urls) {
+  if (!Array.isArray(urls) || urls.length > MAX_URLS) return undefined;
+  // Drop Vite's hot-update timestamp; transformIndexHtml adds the current one,
+  // so an edited module is not preloaded at its old URL.
+  return [...new Set(urls
+    .filter((url) => typeof url === 'string' && url.startsWith('/') && url.length <= MAX_URL_LENGTH)
+    .map((url) => url.replace(/([?&])t=\d{13}(&|$)/, (_m, sep, next) => (next ? sep : ''))))];
 }
 
 function parseReport(body) {
   try {
     const report = JSON.parse(body);
-    if (typeof report?.page !== 'string' || !report.page.startsWith('/')) return undefined;
-    if (!Array.isArray(report.urls) || report.urls.length > MAX_URLS) return undefined;
-    const urls = report.urls.filter((url) => typeof url === 'string'
-      && url.startsWith('/') && url.length <= MAX_URL_LENGTH);
-    // Drop Vite's hot-update timestamp; transformIndexHtml adds the current one,
-    // so an edited module is not preloaded at its old URL.
-    return {
-      page: report.page,
-      urls: [...new Set(urls.map((url) => url.replace(/([?&])t=\d{13}(&|$)/, (_m, sep, next) => (next ? sep : ''))))],
-    };
+    const urls = parseUrls(report?.urls);
+    if (typeof report?.page !== 'string' || !report.page.startsWith('/') || !urls) return undefined;
+    return { page: report.page, urls };
   } catch {
     return undefined;
+  }
+}
+
+// Browsers send Sec-Fetch-Site only in secure contexts, so plain-HTTP network
+// addresses fall back to comparing Origin with Host.
+function isSameOrigin(req) {
+  const site = req.headers['sec-fetch-site'];
+  if (site) return site === 'same-origin';
+  try {
+    return new URL(req.headers.origin).host === req.headers.host;
+  } catch {
+    return false;
   }
 }
 
@@ -107,8 +124,9 @@ export default function devModulePreload() {
   const entries = new Map();
   // Page → hinted loads since it last loaded without hints.
   const hintedLoads = new Map();
-  // Page → number of the latest report, so a slower older report loses.
+  // Page → number of its latest report, so a slower older report loses.
   const reportSeq = new Map();
+  let lastSeq = 0;
   let saveTimer;
 
   const save = () => {
@@ -132,7 +150,8 @@ export default function devModulePreload() {
       file = path.join(config.cacheDir, 'dev-module-preload.json');
       try {
         for (const [page, urls] of Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')))) {
-          if (Array.isArray(urls) && urls.every((url) => typeof url === 'string')) setBounded(manifest, page, urls);
+          const valid = parseUrls(urls);
+          if (page.startsWith('/') && valid) setBounded(manifest, page, valid);
         }
       } catch {
         // No saved lists yet.
@@ -142,7 +161,7 @@ export default function devModulePreload() {
       server.httpServer?.once('close', () => clearTimeout(saveTimer));
       server.middlewares.use(REPORT_PATH, async (req, res, next) => {
         // Only this app's own pages report; other sites cannot write lists.
-        if (req.method !== 'POST' || req.headers['sec-fetch-site'] !== 'same-origin') return next();
+        if (req.method !== 'POST' || !isSameOrigin(req)) return next();
         const body = await readBody(req);
         res.statusCode = 204;
         res.end();
@@ -151,8 +170,8 @@ export default function devModulePreload() {
         // list cannot be checked, so keep the old one.
         const pageEntries = report && entries.get(report.page);
         if (!pageEntries) return;
-        const seq = (reportSeq.get(report.page) ?? 0) + 1;
-        reportSeq.set(report.page, seq);
+        const seq = ++lastSeq;
+        setBounded(reportSeq, report.page, seq);
         const urls = await stillImported(server, pageEntries, report.urls);
         if (reportSeq.get(report.page) !== seq) return;
         setBounded(manifest, report.page, urls);
