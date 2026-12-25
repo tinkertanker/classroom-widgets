@@ -126,18 +126,47 @@ const DrawingOverlay: React.FC = () => {
     setErasing(remaining);
   };
 
-  // The rest of the app is covered, so it leaves the tab order and focus moves
-  // to the panel; focus returns to where it was when drawing closes.
+  // The rest of the app is covered, so it leaves the tab order, including
+  // controls that mount while drawing (such as after a resize), and focus moves
+  // to the panel. Focus returns to where it was when drawing closes, or to the
+  // Draw on screen button if that control has gone.
   useEffect(() => {
     const layer = layerRef.current;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const covered = Array.from(layer?.parentElement?.children ?? [])
-      .filter((element) => element !== layer && !element.hasAttribute('inert'));
-    covered.forEach((element) => element.setAttribute('inert', ''));
+    const parent = layer?.parentElement;
+    if (!layer || !parent) return;
+    const previous = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+      ? document.activeElement
+      : null;
+    const covered = new Set<Element>();
+    const cover = () => {
+      for (const element of Array.from(parent.children)) {
+        if (element !== layer && !covered.has(element) && !element.hasAttribute('inert')) {
+          element.setAttribute('inert', '');
+          covered.add(element);
+        }
+      }
+    };
+    cover();
+    const observer = new MutationObserver(cover);
+    observer.observe(parent, { childList: true });
     toolbarRef.current?.focus();
+
+    // Pasting would otherwise add a widget to the covered board.
+    const blockPaste = (e: ClipboardEvent) => {
+      if (isTypingTarget(e.target)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener('paste', blockPaste, true);
+
     return () => {
+      observer.disconnect();
+      window.removeEventListener('paste', blockPaste, true);
       covered.forEach((element) => element.removeAttribute('inert'));
-      previous?.focus();
+      const target = previous?.isConnected
+        ? previous
+        : document.querySelector<HTMLElement>('button[aria-label="Draw on screen"]');
+      target?.focus({ preventScroll: true });
     };
   }, []);
 
@@ -276,7 +305,12 @@ const DrawingOverlay: React.FC = () => {
       return;
     }
     if (!draftRef.current) return;
-    const draft = extendDraft(draftRef.current, e);
+    // Pens report zero pressure as they lift, so the release point keeps the
+    // last pressure instead of ending the stroke in a blob.
+    const current = draftRef.current;
+    const draft = isFreehand(current.tool)
+      ? { ...current, points: [...current.points, toPoint(e.clientX, e.clientY, current.points[current.points.length - 1][2])] }
+      : extendDraft(current, e);
     updateDraft(null);
     const [start, end] = [draft.points[0], draft.points[draft.points.length - 1]];
     const width = Math.abs(end[0] - start[0]);
@@ -344,117 +378,119 @@ const DrawingOverlay: React.FC = () => {
 
       {/* The panel wraps on narrow screens so Stop drawing stays reachable by touch. */}
       <div className="pointer-events-none absolute inset-x-2 top-3 flex justify-center select-none">
-        <div
-          ref={toolbarRef}
-          tabIndex={-1}
-          role="toolbar"
-          aria-label="Drawing tools"
-          className={clsx('pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 p-1 shadow-lg outline-none', dropdownContainer)}
-        >
-          {TOOLS.map(({ tool: option, label, keys, icon: Icon }) => (
+        <div className="relative max-w-full">
+          <div
+            ref={toolbarRef}
+            tabIndex={-1}
+            role="toolbar"
+            aria-label="Drawing tools"
+            className={clsx('pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 p-1 shadow-lg outline-none', dropdownContainer)}
+          >
+            {TOOLS.map(({ tool: option, label, keys, icon: Icon }) => (
+              <button
+                key={option}
+                type="button"
+                className={panelButton(tool === option)}
+                title={`${label} (${keys.join(' or ')})`}
+                aria-label={label}
+                aria-pressed={tool === option}
+                onClick={() => setTool(option)}
+              >
+                <Icon className="h-4 w-4" />
+              </button>
+            ))}
+            {divider}
+            {DRAWING_COLORS.map(({ name, value }, index) => (
+              <button
+                key={value}
+                type="button"
+                className="flex h-9 w-7 items-center justify-center rounded-md hover:bg-warm-gray-200 dark:hover:bg-warm-gray-700"
+                title={`${name} (${index + 1})`}
+                aria-label={name}
+                aria-pressed={color === value}
+                onClick={() => setColor(value)}
+              >
+                <span
+                  className={clsx(
+                    'block h-5 w-5 rounded-full border border-warm-gray-400/70',
+                    color === value && 'ring-2 ring-sage-500 ring-offset-1 ring-offset-soft-white dark:ring-offset-warm-gray-800'
+                  )}
+                  style={{ backgroundColor: value }}
+                />
+              </button>
+            ))}
+            {divider}
+            {DRAWING_SIZES.map(({ name, value }) => (
+              <button
+                key={value}
+                type="button"
+                className={panelButton(size === value)}
+                title={`${name} ([ and ])`}
+                aria-label={`${name} stroke`}
+                aria-pressed={size === value}
+                onClick={() => setSize(value)}
+              >
+                <span className="block rounded-full bg-current" style={{ width: 3 + value * 0.6, height: 3 + value * 0.6 }} />
+              </button>
+            ))}
+            {divider}
             <button
-              key={option}
               type="button"
-              className={panelButton(tool === option)}
-              title={`${label} (${keys.join(' or ')})`}
-              aria-label={label}
-              aria-pressed={tool === option}
-              onClick={() => setTool(option)}
-            >
-              <Icon className="h-4 w-4" />
-            </button>
-          ))}
-          {divider}
-          {DRAWING_COLORS.map(({ name, value }, index) => (
-            <button
-              key={value}
-              type="button"
-              className="flex h-9 w-7 items-center justify-center rounded-md hover:bg-warm-gray-200 dark:hover:bg-warm-gray-700"
-              title={`${name} (${index + 1})`}
-              aria-label={name}
-              aria-pressed={color === value}
-              onClick={() => setColor(value)}
+              className={clsx(panelButton(false), 'w-auto gap-2 whitespace-nowrap px-2 text-xs font-medium')}
+              title="Change background (B)"
+              aria-label={`Background: ${BACKGROUND_LABELS[background]}`}
+              onClick={() => setBackground(nextBackground(background))}
             >
               <span
                 className={clsx(
-                  'block h-5 w-5 rounded-full border border-warm-gray-400/70',
-                  color === value && 'ring-2 ring-sage-500 ring-offset-1 ring-offset-soft-white dark:ring-offset-warm-gray-800'
+                  'block h-4 w-4 rounded border border-warm-gray-400',
+                  background === 'clear' ? 'bg-[linear-gradient(45deg,#ccc_25%,transparent_25%,transparent_75%,#ccc_75%),linear-gradient(45deg,#ccc_25%,#fff_25%,#fff_75%,#ccc_75%)] bg-[length:8px_8px] bg-[position:0_0,4px_4px]' : BACKGROUND_CLASSES[background]
                 )}
-                style={{ backgroundColor: value }}
               />
+              {BACKGROUND_LABELS[background]}
             </button>
-          ))}
-          {divider}
-          {DRAWING_SIZES.map(({ name, value }) => (
+            {divider}
+            <button type="button" className={panelButton(false)} title="Undo (⌘/Ctrl+Z)" aria-label="Undo" disabled={past.length === 0} onClick={() => { if (!gestureActive()) undo(); }}>
+              <FaRotateLeft className={clsx('h-4 w-4', past.length === 0 && 'opacity-30')} />
+            </button>
+            <button type="button" className={panelButton(false)} title="Redo (⌘/Ctrl+Shift+Z)" aria-label="Redo" disabled={future.length === 0} onClick={() => { if (!gestureActive()) redo(); }}>
+              <FaRotateRight className={clsx('h-4 w-4', future.length === 0 && 'opacity-30')} />
+            </button>
+            <button type="button" className={panelButton(false)} title="Clear everything (Delete)" aria-label="Clear drawing" disabled={shapes.length === 0} onClick={() => { if (!gestureActive()) commit([]); }}>
+              <FaTrashCan className={clsx('h-4 w-4', shapes.length === 0 && 'opacity-30')} />
+            </button>
             <button
-              key={value}
               type="button"
-              className={panelButton(size === value)}
-              title={`${name} ([ and ])`}
-              aria-label={`${name} stroke`}
-              aria-pressed={size === value}
-              onClick={() => setSize(value)}
+              className={panelButton(showHelp)}
+              title="Keyboard shortcuts (?)"
+              aria-label="Keyboard shortcuts"
+              aria-expanded={showHelp}
+              onClick={() => setShowHelp((open) => !open)}
             >
-              <span className="block rounded-full bg-current" style={{ width: 3 + value * 0.6, height: 3 + value * 0.6 }} />
+              <FaKeyboard className="h-4 w-4" />
             </button>
-          ))}
-          {divider}
-          <button
-            type="button"
-            className={clsx(panelButton(false), 'w-auto gap-2 whitespace-nowrap px-2 text-xs font-medium')}
-            title="Change background (B)"
-            aria-label={`Background: ${BACKGROUND_LABELS[background]}`}
-            onClick={() => setBackground(nextBackground(background))}
-          >
-            <span
-              className={clsx(
-                'block h-4 w-4 rounded border border-warm-gray-400',
-                background === 'clear' ? 'bg-[linear-gradient(45deg,#ccc_25%,transparent_25%,transparent_75%,#ccc_75%),linear-gradient(45deg,#ccc_25%,#fff_25%,#fff_75%,#ccc_75%)] bg-[length:8px_8px] bg-[position:0_0,4px_4px]' : BACKGROUND_CLASSES[background]
-              )}
-            />
-            {BACKGROUND_LABELS[background]}
-          </button>
-          {divider}
-          <button type="button" className={panelButton(false)} title="Undo (⌘/Ctrl+Z)" aria-label="Undo" disabled={past.length === 0} onClick={() => { if (!gestureActive()) undo(); }}>
-            <FaRotateLeft className={clsx('h-4 w-4', past.length === 0 && 'opacity-30')} />
-          </button>
-          <button type="button" className={panelButton(false)} title="Redo (⌘/Ctrl+Shift+Z)" aria-label="Redo" disabled={future.length === 0} onClick={() => { if (!gestureActive()) redo(); }}>
-            <FaRotateRight className={clsx('h-4 w-4', future.length === 0 && 'opacity-30')} />
-          </button>
-          <button type="button" className={panelButton(false)} title="Clear everything (Delete)" aria-label="Clear drawing" disabled={shapes.length === 0} onClick={() => { if (!gestureActive()) commit([]); }}>
-            <FaTrashCan className={clsx('h-4 w-4', shapes.length === 0 && 'opacity-30')} />
-          </button>
-          <button
-            type="button"
-            className={panelButton(showHelp)}
-            title="Keyboard shortcuts (?)"
-            aria-label="Keyboard shortcuts"
-            aria-expanded={showHelp}
-            onClick={() => setShowHelp((open) => !open)}
-          >
-            <FaKeyboard className="h-4 w-4" />
-          </button>
-          <button type="button" className={panelButton(false)} title="Stop drawing (Esc)" aria-label="Stop drawing" onClick={() => setOpen(false)}>
-            <FaXmark className="h-4 w-4" />
-          </button>
-        </div>
+            <button type="button" className={panelButton(false)} title="Stop drawing (Esc)" aria-label="Stop drawing" onClick={() => setOpen(false)}>
+              <FaXmark className="h-4 w-4" />
+            </button>
+          </div>
 
-        {showHelp && (
-          <section
-            aria-label="Drawing shortcuts"
-            className={clsx('pointer-events-auto absolute right-0 top-full mt-2 max-h-[calc(100vh-6rem)] w-80 max-w-full overflow-y-auto p-3 text-sm text-warm-gray-800 dark:text-warm-gray-100', dropdownContainer)}
-          >
-            <h2 className="mb-2 font-semibold">Keyboard shortcuts</h2>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-              {SHORTCUTS.map(([keys, action]) => (
-                <React.Fragment key={keys}>
-                  <dt><kbd className="rounded bg-warm-gray-200 px-1.5 py-0.5 font-mono text-xs dark:bg-warm-gray-700">{keys}</kbd></dt>
-                  <dd className="text-warm-gray-600 dark:text-warm-gray-300">{action}</dd>
-                </React.Fragment>
-              ))}
-            </dl>
-          </section>
-        )}
+          {showHelp && (
+            <section
+              aria-label="Drawing shortcuts"
+              className={clsx('pointer-events-auto absolute right-0 top-full mt-2 max-h-[calc(100vh-6rem)] w-80 max-w-full overflow-y-auto p-3 text-sm text-warm-gray-800 dark:text-warm-gray-100', dropdownContainer)}
+            >
+              <h2 className="mb-2 font-semibold">Keyboard shortcuts</h2>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                {SHORTCUTS.map(([keys, action]) => (
+                  <React.Fragment key={keys}>
+                    <dt><kbd className="rounded bg-warm-gray-200 px-1.5 py-0.5 font-mono text-xs dark:bg-warm-gray-700">{keys}</kbd></dt>
+                    <dd className="text-warm-gray-600 dark:text-warm-gray-300">{action}</dd>
+                  </React.Fragment>
+                ))}
+              </dl>
+            </section>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 // Run: CHROME_BIN=/path/to/chrome pnpm --filter @classroom-widgets/teacher e2e:drawing
 // Failure modes: D opening while the teacher types or under a dialog, sticker
-// mode surviving the pen button, keys or focus reaching the covered board
-// (Cmd+K launcher) while drawing, shapes landing away from the pointer, fast
+// mode surviving the pen button, keys, paste or focus reaching the covered
+// board (Cmd+K launcher, late-mounted links) while drawing, shapes landing away from the pointer, fast
 // strokes ending short and fast eraser sweeps skipping lines, Shift not
 // constraining, colour and thickness keys not reaching the next stroke, the
 // eraser removing untouched shapes, undo/redo/clear losing work or being
@@ -57,9 +57,10 @@ try {
   assert.equal(await search.inputValue(), 'Timerd', 'the search box receives the d');
   await search.fill('Timer');
   await search.press('ArrowDown');
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Timer', 'focus is on a launcher item');
   await page.keyboard.press('d');
-  await page.waitForTimeout(500);
-  assert.equal(await layer.count(), 0, 'D under an open dialog leaves the drawing layer closed');
+  // The widget bar unmounts as soon as drawing opens, before its chunk loads.
+  assert.equal(await page.getByTitle('More widgets (⌘K)').count(), 1, 'D under an open dialog leaves drawing closed');
   await search.fill('Timer');
   await search.press('Enter');
   await page.getByRole('dialog').waitFor({ state: 'detached' });
@@ -170,18 +171,19 @@ try {
   assert.equal((await shapes()).length, 4);
   step('PASS: undo restores the erased rectangle, redo erases it again, Delete clears and undo brings everything back');
 
-  // Delete pressed mid-erase waits for the gesture instead of being reverted by it.
-  await page.mouse.move(1100, 150);
-  await page.mouse.down();
-  await page.keyboard.press('Delete');
-  await page.keyboard.press('Control+z');
-  await page.mouse.up();
-  assert.equal((await shapes()).length, 4);
-  // The earlier Delete is still redoable: the gesture kept redo history.
-  await page.keyboard.press('Control+Shift+z');
-  assert.equal((await shapes()).length, 0, 'redo history survives the gesture');
-  await page.keyboard.press('Control+z');
-  assert.equal((await shapes()).length, 4);
+  // Delete or undo pressed mid-erase waits for the gesture instead of being
+  // reverted by it; the earlier Delete stays redoable each time.
+  for (const key of ['Delete', 'Control+z']) {
+    await page.mouse.move(1100, 150);
+    await page.mouse.down();
+    await page.keyboard.press(key);
+    await page.mouse.up();
+    assert.equal((await shapes()).length, 4, `${key} during an erase changes nothing`);
+    await page.keyboard.press('Control+Shift+z');
+    assert.equal((await shapes()).length, 0, `redo history survives ${key} during an erase`);
+    await page.keyboard.press('Control+z');
+    assert.equal((await shapes()).length, 4);
+  }
   step('PASS: Delete and undo during an erase gesture change nothing and keep redo history');
 
   await page.keyboard.press('b');
@@ -211,6 +213,40 @@ try {
   await layer.waitFor();
   assert.equal((await shapes()).length, 4);
   step('PASS: D reopens the layer with the drawing kept');
+
+  // Pasting text while drawing must not add a text banner to the covered
+  // board; the same paste afterwards does (the control).
+  const paste = text => page.evaluate(value => {
+    const data = new DataTransfer();
+    data.setData('text/plain', value);
+    document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  }, text);
+  await paste('Pasted while drawing');
+  await page.keyboard.press('Escape');
+  await layer.waitFor({ state: 'detached' });
+  // A leaked paste renders its banner within a frame or two; allow a second.
+  const leaked = await page.getByText('Pasted while drawing').first().waitFor({ timeout: 1000 }).then(() => true, () => false);
+  assert.equal(leaked, false, 'paste while drawing added nothing to the board');
+  await paste('Pasted after drawing');
+  await page.getByText('Pasted after drawing').first().waitFor();
+  step('PASS: paste while drawing leaves the board alone; the same paste afterwards adds a banner');
+
+  // Controls that mount while drawing (the web corner links appear above
+  // 540 px) are covered too.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.keyboard.press('d');
+  await layer.waitFor();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const about = page.locator('a[href="/about"]');
+  await about.waitFor({ state: 'attached' });
+  assert.ok(await about.evaluate(element => Boolean(element.closest('[inert]'))), 'About link mounted while drawing is inert');
+  await page.keyboard.press('Escape');
+  await layer.waitFor({ state: 'detached' });
+  assert.ok(await about.evaluate(element => !element.closest('[inert]')), 'About link is usable after drawing closes');
+  step('PASS: controls mounted while drawing are inert and usable again afterwards');
+
+  await page.keyboard.press('d');
+  await layer.waitFor();
 
   // On a phone the panel wraps, and Stop drawing stays on screen for touch.
   await page.setViewportSize({ width: 390, height: 844 });
