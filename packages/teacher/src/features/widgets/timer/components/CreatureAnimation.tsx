@@ -87,20 +87,42 @@ export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
     // Changing the playback rate keeps the current position, so switching to
     // a creature with a different speedFactor mid-run doesn't make the runner jump.
     useEffect(() => {
-      animationRef.current?.updatePlaybackRate(speedFactor);
+      const animation = animationRef.current;
+      if (!animation) {
+        return;
+      }
+      if (typeof animation.updatePlaybackRate === 'function') {
+        animation.updatePlaybackRate(speedFactor);
+      } else {
+        animation.playbackRate = speedFactor;
+      }
     }, [speedFactor]);
 
     // Swap calm/shocked art when the runner crosses an end of the coloured
     // arc, waking only at those crossings and when the arc shrinks.
     useEffect(() => {
       let timeout: ReturnType<typeof setTimeout> | undefined;
+      let active = true;
       const update = () => {
-        const angle = runnerAngle(animationRef.current);
+        if (!active) {
+          return;
+        }
+        const animation = animationRef.current;
+        const angle = runnerAngle(animation);
         const nextArtOnColoredArc = isCreatureOnColoredArc(angle, progress);
         // Only set state on a change: the countdown re-plans this every second.
         if (nextArtOnColoredArc !== artOnColoredArcRef.current) {
           artOnColoredArcRef.current = nextArtOnColoredArc;
           setIsOnColoredArc(nextArtOnColoredArc);
+        }
+        // Without an animation the runner stays at the top, so the art never
+        // changes. A pending animation holds its time until it starts.
+        if (!animation) {
+          return;
+        }
+        if (animation.pending) {
+          animation.ready.then(update, () => {});
+          return;
         }
         const delay = msUntilArcCrossing(angle, progress, speedFactor);
         if (delay !== null) {
@@ -108,7 +130,10 @@ export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
         }
       };
       update();
-      return () => clearTimeout(timeout);
+      return () => {
+        active = false;
+        clearTimeout(timeout);
+      };
     }, [progress, speedFactor]);
 
     const StateArt = isOnColoredArc ? definition.Calm : definition.Shocked;

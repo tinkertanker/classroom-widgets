@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { isCreatureOnColoredArc, msUntilArcCrossing } from './CreatureAnimation';
+import { act, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CreatureAnimation, isCreatureOnColoredArc, msUntilArcCrossing } from './CreatureAnimation';
 
 // The runner turns at 120°/s × speedFactor, toward smaller angles.
 const angleAfter = (angle: number, ms: number, speedFactor = 1) => angle - (ms / 1000) * 120 * speedFactor;
@@ -37,4 +38,56 @@ describe('CreatureAnimation', () => {
     expect(msUntilArcCrossing(-45, 0.99995, 1)).toBeNull();
     expect(msUntilArcCrossing(-45, 0, 1)).toBeNull();
   });
+
+  describe('art wake-ups', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+      delete (SVGElement.prototype as Partial<SVGElement>).animate;
+    });
+
+    const countTimeoutsOver = (ms: number) => {
+      const spy = vi.spyOn(globalThis, 'setTimeout');
+      act(() => { vi.advanceTimersByTime(ms); });
+      return spy.mock.calls.length;
+    };
+
+    // Without Element.animate (jsdom, very old browsers) the runner never
+    // moves, so a timeout planned from angle 0 would refire every few ms.
+    it('does not keep waking when the runner cannot animate', () => {
+      vi.useFakeTimers();
+      expect(typeof SVGElement.prototype.animate).not.toBe('function');
+      render(<CreatureAnimation progress={0.5} creature="hamster" />);
+      expect(countTimeoutsOver(1000)).toBe(0);
+    });
+
+    // Right after mount the animation is pending with its time held at 0;
+    // it must wait for it to start rather than poll every few ms.
+    it('waits for a pending animation to start instead of polling', async () => {
+      vi.useFakeTimers();
+      let start!: () => void;
+      const ready = new Promise<void>((resolve) => { start = resolve; });
+      const animation = { currentTime: 0, pending: true, ready, cancel: vi.fn(), updatePlaybackRate: vi.fn() };
+      (SVGElement.prototype as unknown as { animate: () => unknown }).animate = () => animation;
+
+      render(<CreatureAnimation progress={0.5} creature="hamster" />);
+      expect(countTimeoutsOver(1000)).toBe(0);
+
+      animation.pending = false;
+      animation.currentTime = 100; // 12° past the top: off the arc, 1.5 s from its far end
+      await act(async () => { start(); await ready; });
+      expect(vi.getTimerCount()).toBe(1);
+      const spy = vi.spyOn(globalThis, 'setTimeout');
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(spy.mock.calls.length).toBe(0);
+    });
+
+    it('still runs where Animation.updatePlaybackRate is missing', () => {
+      const animation = { currentTime: 0, pending: false, ready: Promise.resolve(), cancel: vi.fn(), playbackRate: 1 };
+      (SVGElement.prototype as unknown as { animate: () => unknown }).animate = () => animation;
+      render(<CreatureAnimation progress={0.5} creature="fox" />);
+      expect(animation.playbackRate).toBe(1.15);
+    });
+  });
 });
+
