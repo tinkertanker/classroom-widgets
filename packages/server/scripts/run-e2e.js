@@ -36,11 +36,12 @@ function run(file, args, env) {
   try {
     await waitForHealth(url, server);
     const identity = await run('e2e/sessionIdentity.cjs', [url], env);
+    const questionsBatch = await run('e2e/questionsBatch.cjs', [url], env);
     // stateAccess starts its own in-process server so it can read room state.
     const stateAccess = await run('e2e/stateAccess.cjs', [], env);
     const voiceLogging = await run('e2e/voiceLogging.cjs', [], env);
     const pollVoteUpdates = await run('e2e/pollVoteUpdates.cjs', [], env);
-    process.exitCode = identity || stateAccess || voiceLogging || pollVoteUpdates;
+    process.exitCode = identity || questionsBatch || stateAccess || voiceLogging || pollVoteUpdates;
   } catch (error) {
     console.error(`E2E run failed: ${error.message}`);
     process.exitCode = 1;

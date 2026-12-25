@@ -62,6 +62,8 @@ export interface SessionJoinData {
   code: string;
   name: string;
   studentId: string;
+  /** Optional features this client handles: 'questionsBatch' = questions:questionsAdded */
+  caps?: string[];
 }
 
 export interface SessionJoinedResponse {
@@ -306,6 +308,16 @@ export interface QuestionsNewQuestionData extends Question {
   rev?: number;
 }
 
+/**
+ * questions:questionsAdded, sent instead of questions:questionAdded to students
+ * that joined with caps: ['questionsBatch']. Questions are in revision order and
+ * their revs are consecutive.
+ */
+export interface QuestionsQuestionsAddedData {
+  widgetId: string;
+  questions: Array<Question & { rev: number }>;
+}
+
 export interface SessionQuestionsMarkAnsweredData {
   sessionCode: string;
   widgetId: string;
@@ -519,6 +531,7 @@ export interface ServerToClientEvents {
   // Questions events
   'questions:stateUpdate': (data: QuestionsStateUpdateData) => void;
   'questions:questionAdded': (data: QuestionsNewQuestionData) => void;
+  'questions:questionsAdded': (data: QuestionsQuestionsAddedData) => void;
   'questions:questionAnswered': (data: QuestionsQuestionAnsweredData) => void;
   'questions:questionDeleted': (data: QuestionsQuestionDeletedData) => void;
   'questions:allCleared': (data: QuestionsAllClearedData) => void;

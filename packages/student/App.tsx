@@ -125,7 +125,10 @@ const App: React.FC = () => {
     newSocket.on('connect', () => {
       setIsConnected(true);
       if (hasJoined) setIsRecovering(true);
-      newSocket.emit('session:join', { code, name: name || studentName, studentId: newSocket.id });
+      // caps: this client handles questions:questionsAdded batches
+      newSocket.emit('session:join', {
+        code, name: name || studentName, studentId: newSocket.id, caps: ['questionsBatch']
+      });
     });
 
     newSocket.on('session:joined', (joinData: SessionJoinedEvent) => {

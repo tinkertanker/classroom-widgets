@@ -79,6 +79,21 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
       }
     };
 
+    // A batch of new questions, in revision order (servers that batch send
+    // this instead of questions:questionAdded to clients that asked for it)
+    const handleQuestionsAdded = (data: { widgetId?: string; questions: Array<{ id: string; text: string; timestamp: Date; answered: boolean; rev?: number }> }) => {
+      if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
+        data.questions.forEach(q => trackRev(q.rev));
+        setQuestions(prev => {
+          const known = new Set(prev.map(q => q.id));
+          const added = data.questions
+            .filter(q => !known.has(q.id))
+            .map(q => ({ id: q.id, text: q.text, timestamp: q.timestamp, answered: q.answered }));
+          return added.length ? [...prev, ...added] : prev;
+        });
+      }
+    };
+
     const handleQuestionAnswered = (data: { questionId: string; widgetId?: string; rev?: number }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
         trackRev(data.rev);
@@ -104,6 +119,7 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
 
     socket.on('questions:stateUpdate', handleStateUpdate);
     socket.on('questions:questionAdded', handleQuestionAdded);
+    socket.on('questions:questionsAdded', handleQuestionsAdded);
     socket.on('questions:questionAnswered', handleQuestionAnswered);
     socket.on('questions:questionDeleted', handleQuestionDeleted);
     socket.on('questions:allCleared', handleAllCleared);
@@ -111,6 +127,7 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
     return () => {
       socket.off('questions:stateUpdate', handleStateUpdate);
       socket.off('questions:questionAdded', handleQuestionAdded);
+      socket.off('questions:questionsAdded', handleQuestionsAdded);
       socket.off('questions:questionAnswered', handleQuestionAnswered);
       socket.off('questions:questionDeleted', handleQuestionDeleted);
       socket.off('questions:allCleared', handleAllCleared);

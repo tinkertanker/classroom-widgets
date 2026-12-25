@@ -1,3 +1,5 @@
+const { batchRoomName } = require('./questionsBatch');
+
 /**
  * Close a widget room and tell everyone in the session: the teacher's widget
  * and the students' cards both listen for session:roomClosed. Then take every
@@ -18,7 +20,10 @@ function closeRoomAndNotify(io, session, roomType, widgetId) {
   if (socketsInRoom) {
     socketsInRoom.forEach(socketId => {
       const s = io.sockets.sockets.get(socketId);
-      if (s) s.leave(roomNamespace);
+      if (s) {
+        s.leave(roomNamespace);
+        s.leave(batchRoomName(roomNamespace));
+      }
     });
   }
   return closed;

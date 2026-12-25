@@ -29,7 +29,7 @@ The server issues a per-session `hostToken` in the response; the teacher must pr
 
 **Student Joins Session**
 
-*   `Student → Server`: `session:join` with `{ code, name, studentId }`
+*   `Student → Server`: `session:join` with `{ code, name, studentId, caps? }`. `caps` lists optional features the client handles; the student app sends `['questionsBatch']` (see the Questions widget). Servers ignore unknown entries, and older servers ignore the field.
 *   `Server → Student`: `session:joined` with `{ success: true, activeRooms, participantId }` or `{ success: false, error, message?, retryAfter? }`
 *   `Server → Teacher`: `session:participantUpdate` with `{ count, participants }`
 
@@ -257,6 +257,7 @@ For Poll widgets specifically:
 *   `Server → Student`: the per-request acknowledgement callback receives `{ success, questionId?, error? }`. Without a callback, older clients still receive `session:questions:submitted`.
 *   `Server → Teacher`: `questions:questionAdded` with `{ id, studentId, studentName, text, timestamp, answered, widgetId, rev }`
 *   `Server → Students`: `questions:questionAdded` with `{ id, text, timestamp, answered, widgetId, rev }`. Students see every question in the room but never who asked it; `questions:requestState` likewise returns questions without `studentId` or `studentName` to students.
+*   `Server → Students` that joined with `caps: ['questionsBatch']`: `questions:questionsAdded` with `{ widgetId, questions: [{ id, text, timestamp, answered, rev }] }` instead of `questions:questionAdded`. The questions are in revision order with consecutive `rev`s. In a room of fewer than 50 sockets each question goes out at once in its own batch. In a larger room a question goes out at once unless a batch went out in the last 250 ms; then it waits for that window to end and leaves with every question asked meanwhile. This turns N students asking at once from N² packets into a few per student. Before sending `questions:questionAnswered`, `questions:questionDeleted`, `questions:allCleared` or a `questions:stateUpdate`, the server sends the pending batch, so each student still sees every revision in order. The teacher and students that did not declare the capability keep receiving one `questions:questionAdded` per question.
 *   `Client → Server`: `questions:requestState` with `{ sessionCode, widgetId, sinceRev? }` (the host or a joined student only)
 *   `Server → Client`: `questions:stateUpdate` with `{ isActive, questions, rev, widgetId }`. The host's `questions` carry `studentId` and `studentName`; a student's do not. When `sinceRev` equals the room's current `rev`, the reply is `{ isActive, unchanged: true, rev, widgetId }` with no `questions`.
 
