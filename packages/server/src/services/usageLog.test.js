@@ -171,6 +171,94 @@ test('past days are read once while today keeps updating', async (t) => {
   assert.equal((await log.summarise({ days: 2 })).totals.appOpens, 3);
 });
 
+// Today's file is read incrementally, so it can fail by:
+// - counting the same bytes twice when summaries overlap
+// - dropping or garbling a line whose write was split across reads,
+//   including inside a multi-byte character
+// - keeping old counts after today's file shrinks, is replaced or is deleted
+// - carrying today's counts into tomorrow, or losing yesterday's last events
+test('overlapping summaries count today once', async (t) => {
+  const dir = tempDir(t);
+  const clock = { now: Date.parse('2026-10-06T02:00:00Z') };
+  const log = createLog(dir, clock);
+  for (let i = 0; i < 50; i++) log.record({ e: 'student_join' });
+
+  const summaries = await Promise.all([1, 2, 3].map(() => log.summarise({ days: 2 })));
+  for (const summary of summaries) {
+    assert.equal(summary.totals.studentJoins, 50);
+    assert.equal(summary.days[1].studentJoins, 50);
+  }
+  log.record({ e: 'student_join' });
+  assert.equal((await log.summarise({ days: 1 })).totals.studentJoins, 51);
+});
+
+test('a line written in pieces counts once it is complete, even split inside a character', async (t) => {
+  const dir = tempDir(t);
+  const clock = { now: Date.parse('2026-10-06T02:00:00Z') };
+  const log = createLog(dir, clock);
+  const file = path.join(dir, 'usage', '2026-10-06.jsonl');
+  const line = Buffer.from('{"t":1,"e":"app_open","c":"appareil-é-0001","v":"visit-0000001"}\n');
+  const cut = line.indexOf('é') + 1; // between the two bytes of é
+
+  log.record({ e: 'student_join' });
+  await log.flush();
+  fs.appendFileSync(file, line.subarray(0, cut));
+  assert.equal((await log.summarise({ days: 1 })).totals.appOpens, 0);
+  fs.appendFileSync(file, line.subarray(cut));
+  fs.appendFileSync(file, line);
+  const summary = await log.summarise({ days: 1 });
+  assert.equal(summary.totals.appOpens, 2);
+  assert.equal(summary.totals.uniqueClients, 1);
+  assert.equal(summary.totals.studentJoins, 1);
+});
+
+test('today is recounted when its file shrinks, is replaced or is deleted', async (t) => {
+  const dir = tempDir(t);
+  const clock = { now: Date.parse('2026-10-06T02:00:00Z') };
+  const log = createLog(dir, clock);
+  const file = path.join(dir, 'usage', '2026-10-06.jsonl');
+  const join = `${JSON.stringify({ t: 1, e: 'student_join' })}\n`;
+  const open = `${JSON.stringify({ t: 1, e: 'app_open', c: CLIENT, v: VISIT })}\n`;
+
+  for (let i = 0; i < 3; i++) log.record({ e: 'student_join' });
+  assert.equal((await log.summarise({ days: 1 })).totals.studentJoins, 3);
+
+  fs.writeFileSync(file, join); // truncated
+  assert.equal((await log.summarise({ days: 1 })).totals.studentJoins, 1);
+
+  fs.writeFileSync(file, open + join + join); // rewritten in place, longer than before
+  let summary = await log.summarise({ days: 1 });
+  assert.deepEqual([summary.totals.appOpens, summary.totals.studentJoins], [1, 2]);
+
+  fs.writeFileSync(`${file}.new`, join + join + join + join); // replaced by a new file
+  fs.renameSync(`${file}.new`, file);
+  summary = await log.summarise({ days: 1 });
+  assert.deepEqual([summary.totals.appOpens, summary.totals.studentJoins], [0, 4]);
+
+  fs.unlinkSync(file);
+  assert.equal((await log.summarise({ days: 1 })).totals.studentJoins, 0);
+  log.record({ e: 'student_join' });
+  assert.equal((await log.summarise({ days: 1 })).totals.studentJoins, 1);
+});
+
+test('at midnight yesterday keeps all its events and today starts from zero', async (t) => {
+  const dir = tempDir(t);
+  const clock = { now: Date.parse('2026-10-05T15:00:00Z') }; // 23:00 in Singapore
+  const log = createLog(dir, clock);
+  log.record({ e: 'student_join' });
+  assert.equal((await log.summarise({ days: 1 })).totals.studentJoins, 1);
+  clock.now = Date.parse('2026-10-05T15:59:59Z');
+  log.record({ e: 'student_join' });
+  clock.now = Date.parse('2026-10-05T16:00:01Z');
+  log.record({ e: 'session_start' });
+
+  const summary = await log.summarise({ days: 2 });
+  assert.deepEqual(summary.days.map(d => [d.date, d.studentJoins, d.sessions]), [
+    ['2026-10-05', 2, 0],
+    ['2026-10-06', 0, 1]
+  ]);
+});
+
 test('the requested range is clamped to the retention window', async (t) => {
   const dir = tempDir(t);
   const clock = { now: Date.parse('2026-10-06T02:00:00Z') };

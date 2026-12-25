@@ -76,7 +76,9 @@ The server appends one JSON line per event to a file per day
 - No names, IP addresses, session codes or classroom content are written.
   Clearing site data in the browser gives that browser a new device ID.
 
-Past days are read once and cached; only today's file is re-read per request.
+Past days are read once and cached. Today's totals are kept in memory and each
+request reads only the lines appended since the last one; shortening or replacing
+today's file makes the next request count it again from the start.
 Files older than `USAGE_RETENTION_DAYS` are deleted daily. The files are plain
 JSON lines, so `jq` works on them directly:
 
