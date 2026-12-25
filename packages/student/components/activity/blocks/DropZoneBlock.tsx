@@ -9,16 +9,13 @@ interface DropZoneBlockProps {
 
 export function DropZoneBlock({ block }: DropZoneBlockProps) {
   const { targetId, label, placeholder = 'Drop here', showFeedback = true, inline = false } = block.props;
-  const { filled, item, feedback, correctAnswer } = useActivityTarget(targetId);
-  const { isActive, results, activity, removeItem } = useActivity();
+  const { filled, item, feedback, correctAnswer, correctItem } = useActivityTarget(targetId);
+  const { isActive, results, removeItem } = useActivity();
 
   const { setNodeRef, isOver } = useDroppable({
     id: targetId,
     disabled: !isActive || !!results
   });
-
-  // Find the correct item to show when revealed
-  const correctItem = correctAnswer ? activity?.items.find(i => i.id === correctAnswer) : null;
 
   const getFeedbackStyles = () => {
     if (!showFeedback || !feedback) return '';

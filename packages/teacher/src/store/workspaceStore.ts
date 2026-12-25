@@ -22,7 +22,7 @@ import { createWidgetActions } from './workspace/widgetActions';
 import { createWorkspaceActions, getWorkspaceListFromStorage } from './workspace/workspaceActions';
 import { createSavedCollectionActions } from './workspace/savedCollectionActions';
 
-export { widgetStateEqual } from './workspace/widgetStateEqual';
+export { widgetStateEqual } from '@shared/utils/widgetStateEqual';
 
 export const useWorkspaceStore = create<WorkspaceStore>()(
   persist(

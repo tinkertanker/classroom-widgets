@@ -20,13 +20,7 @@
   --bg-main: #f7f5f2;
 }
 
-/* Reset and base styles */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
+/* Base styles (Tailwind preflight already resets margins, padding and box-sizing) */
 html {
   font-size: 16px;
   line-height: 1.5;
@@ -39,8 +33,6 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
-  margin: 0;
-  padding: 0;
 }
 
 #root {
@@ -52,11 +44,9 @@ body {
 h1, h2, h3, h4, h5, h6 {
   font-weight: 600;
   line-height: 1.2;
-  margin: 0;
 }
 
 p {
-  margin: 0;
   line-height: 1.5;
 }
 
@@ -102,19 +92,6 @@ code {
   background: var(--warm-gray-100);
   padding: 0.125rem 0.25rem;
   border-radius: 0.25rem;
-}
-
-/* Utility classes for common patterns */
-.text-center {
-  text-align: center;
-}
-
-.font-mono {
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-}
-
-.uppercase {
-  text-transform: uppercase;
 }
 
 /* Print styles */

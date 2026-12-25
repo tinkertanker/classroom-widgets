@@ -90,6 +90,12 @@ const JoinForm: React.FC<JoinFormProps> = ({ onJoin, onLeaveSession, currentSess
     if (error) setError('');
   };
 
+  const statusDotClass = `inline-block w-2 h-2 rounded-full mr-2 ${
+    isRecovering ? 'bg-amber-500 animate-pulse' : isConnected ? 'bg-sage-500' : 'bg-warm-gray-400'
+  }`;
+  const statusText = isRecovering ? 'Reconnecting' : isConnected ? 'Connected' : 'Connecting...';
+  const statusWarning = !isConnected && !isRecovering && <FaTriangleExclamation className="text-dusty-rose-500 mr-2" />;
+
   return (
     <div className={`max-w-full relative ${isCompact ? 'join-form-compact' : ''}`}>
       {/* Dark mode toggle - only visible when not in compact mode */}
@@ -112,13 +118,9 @@ const JoinForm: React.FC<JoinFormProps> = ({ onJoin, onLeaveSession, currentSess
               <h1 className="text-xl sm:text-2xl font-semibold text-warm-gray-700 dark:text-warm-gray-300 m-0 text-center pr-12">
                 {currentSessionCode ? (
                   <div className="flex items-center justify-center">
-                    <span className={`inline-block w-2 h-2 rounded-full mr-2 ${
-                      isRecovering ? 'bg-amber-500 animate-pulse' : 
-                      isConnected ? 'bg-sage-500' : 
-                      'bg-warm-gray-400'
-                    }`}></span>
-                    {!isConnected && !isRecovering && <FaTriangleExclamation className="text-dusty-rose-500 mr-2" />}
-                    {isRecovering ? 'Reconnecting' : isConnected ? 'Connected' : 'Connecting...'} to session {currentSessionCode}
+                    <span className={statusDotClass}></span>
+                    {statusWarning}
+                    {statusText} to session {currentSessionCode}
                   </div>
                 ) : 'Join Classroom Session'}
               </h1>
@@ -129,15 +131,11 @@ const JoinForm: React.FC<JoinFormProps> = ({ onJoin, onLeaveSession, currentSess
         // Compact mode header
         currentSessionCode && (
           <div className="flex items-center justify-center mb-2 pr-12">
-            <span className={`inline-block w-2 h-2 rounded-full mr-2 ${
-              isRecovering ? 'bg-amber-500 animate-pulse' : 
-              isConnected ? 'bg-sage-500' : 
-              'bg-warm-gray-400'
-            }`} 
-                  title={isRecovering ? 'Reconnecting...' : isConnected ? 'Connected' : 'Connecting...'}></span>
+            <span className={statusDotClass}
+                  title={isRecovering ? 'Reconnecting...' : statusText}></span>
             <h2 className="text-base font-semibold text-warm-gray-700 dark:text-warm-gray-300 flex items-center">
-              {!isConnected && !isRecovering && <FaTriangleExclamation className="text-dusty-rose-500 mr-2" />}
-              {isRecovering ? 'Reconnecting' : isConnected ? 'Connected' : 'Connecting...'} to session {currentSessionCode}
+              {statusWarning}
+              {statusText} to session {currentSessionCode}
             </h2>
           </div>
         )

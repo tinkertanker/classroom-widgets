@@ -8,23 +8,15 @@
  * colours from a production build.
  */
 
+import type { RoomType as SharedRoomType } from '@shared/types/socket.types';
+
 /**
- * Every room type the server can create, and therefore every type that can reach this app.
- *
- * The compiler cannot check this list against the server, so it is verified by hand against
- * the two places that enumerate room types:
- *   - `packages/server/src/models/Session.js` -> `createRoom`'s switch (throws on anything else)
- *   - `packages/shared/types/socket.types.ts` -> `RoomType`
- * Both list exactly these six. `Session.createRoom` throwing on an unknown type is what
- * makes this list complete rather than merely current: a seventh type cannot be created
- * server-side without editing that switch.
- *
- * `RoomType` is derived from this array, and `ROOM_TYPE_META` below is a
- * `Record<RoomType, ...>`, so the compiler rejects the table if an entry is missing or if a
- * key is not a real room type — even with `strictNullChecks: false`. Adding a room type here
- * therefore forces a table entry.
+ * Every room type the server can create. `satisfies` rejects an entry that is not a shared
+ * `RoomType`; the array stays a runtime value so `isKnownRoomType` can screen out room types
+ * from a newer server. `ROOM_TYPE_META` below is a `Record<RoomType, ...>`, so adding a type
+ * here forces a table entry.
  */
-export const ROOM_TYPES = ['poll', 'linkShare', 'rtfeedback', 'questions', 'handout', 'activity'] as const;
+export const ROOM_TYPES = ['poll', 'linkShare', 'rtfeedback', 'questions', 'handout', 'activity'] as const satisfies readonly SharedRoomType[];
 
 export type RoomType = (typeof ROOM_TYPES)[number];
 

@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback, useRef, createContext, useContext, ReactNode } from 'react';
 
-interface ProximityState {
-  topLeft: boolean;
-  topRight: boolean;
-  bottom: boolean;
-}
+type HudRegion = 'topLeft' | 'topRight' | 'bottom';
+type ProximityState = Record<HudRegion, boolean>;
+
+const ALL_NEAR: ProximityState = { topLeft: true, topRight: true, bottom: true };
 
 // Distance threshold in pixels - mouse closer than this gets full opacity
 const PROXIMITY_THRESHOLD = 150;
@@ -24,43 +23,21 @@ function distanceToRect(
 }
 
 export function useHudProximity(active = true) {
-  const [isNear, setIsNear] = useState<ProximityState>({
-    topLeft: true,
-    topRight: true,
-    bottom: true,
-  });
+  const [isNear, setIsNear] = useState<ProximityState>(ALL_NEAR);
 
-  const topLeftRef = useRef<HTMLElement | null>(null);
-  const topRightRef = useRef<HTMLElement | null>(null);
-  const bottomRef = useRef<HTMLElement | null>(null);
+  const elementsRef = useRef<Record<HudRegion, HTMLElement | null>>({ topLeft: null, topRight: null, bottom: null });
 
   // Throttle mouse move updates for performance
   const lastUpdateRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
 
   const updateProximity = useCallback((mouseX: number, mouseY: number) => {
-    const newState: ProximityState = {
-      topLeft: true,
-      topRight: true,
-      bottom: true,
-    };
-
-    if (topLeftRef.current) {
-      const rect = topLeftRef.current.getBoundingClientRect();
-      const distance = distanceToRect(mouseX, mouseY, rect);
-      newState.topLeft = distance < PROXIMITY_THRESHOLD;
-    }
-
-    if (topRightRef.current) {
-      const rect = topRightRef.current.getBoundingClientRect();
-      const distance = distanceToRect(mouseX, mouseY, rect);
-      newState.topRight = distance < PROXIMITY_THRESHOLD;
-    }
-
-    if (bottomRef.current) {
-      const rect = bottomRef.current.getBoundingClientRect();
-      const distance = distanceToRect(mouseX, mouseY, rect);
-      newState.bottom = distance < PROXIMITY_THRESHOLD;
+    const newState: ProximityState = { ...ALL_NEAR };
+    for (const region of Object.keys(newState) as HudRegion[]) {
+      const element = elementsRef.current[region];
+      if (element) {
+        newState[region] = distanceToRect(mouseX, mouseY, element.getBoundingClientRect()) < PROXIMITY_THRESHOLD;
+      }
     }
 
     setIsNear(prev => {
@@ -99,11 +76,7 @@ export function useHudProximity(active = true) {
 
     // Also handle when mouse leaves the window - show all HUDs
     const handleMouseLeave = () => {
-      setIsNear({
-        topLeft: true,
-        topRight: true,
-        bottom: true,
-      });
+      setIsNear(ALL_NEAR);
     };
 
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
@@ -118,21 +91,8 @@ export function useHudProximity(active = true) {
     };
   }, [active, updateProximity]);
 
-  const registerHudElement = useCallback((
-    region: 'topLeft' | 'topRight' | 'bottom',
-    element: HTMLElement | null
-  ) => {
-    switch (region) {
-      case 'topLeft':
-        topLeftRef.current = element;
-        break;
-      case 'topRight':
-        topRightRef.current = element;
-        break;
-      case 'bottom':
-        bottomRef.current = element;
-        break;
-    }
+  const registerHudElement = useCallback((region: HudRegion, element: HTMLElement | null) => {
+    elementsRef.current[region] = element;
   }, []);
 
   return {
@@ -144,7 +104,7 @@ export function useHudProximity(active = true) {
 // Context to share the proximity state across components
 interface HudProximityContextType {
   isNear: ProximityState;
-  registerHudElement: (region: 'topLeft' | 'topRight' | 'bottom', element: HTMLElement | null) => void;
+  registerHudElement: (region: HudRegion, element: HTMLElement | null) => void;
 }
 
 const HudProximityContext = createContext<HudProximityContextType | null>(null);
