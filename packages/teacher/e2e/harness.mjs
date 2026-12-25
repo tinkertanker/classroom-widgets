@@ -5,12 +5,14 @@
 // Needs a Chromium build that matches playwright-core. Install one with
 // `pnpm --filter @classroom-widgets/teacher exec playwright-core install chromium`,
 // or point PLAYWRIGHT_BROWSERS_PATH at an existing install.
+import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const teacherDir = resolve(here, '..');
@@ -31,10 +33,18 @@ export function prepareEvidence(defaultSubdir, files) {
 
 export function createStepLog(file) {
   const lines = [];
+  const failures = [];
+  const step = message => {
+    lines.push(message);
+    console.log(message);
+  };
   return {
-    step(message) {
-      lines.push(message);
-      console.log(message);
+    step,
+    failures,
+    // Logs PASS or FAIL for one named check; failing labels end up in `failures`.
+    async check(label, run) {
+      try { await run(); step(`PASS ${label}`); }
+      catch (error) { failures.push(label); step(`FAIL ${label}: ${error.message}`); }
     },
     write() {
       writeFileSync(file, lines.join('\n') + '\n');
@@ -42,7 +52,17 @@ export function createStepLog(file) {
   };
 }
 
-function freePort() {
+// Polls `predicate` (awaited each time) up to `tries` times, `interval` ms apart,
+// and fails with `label` if it never returns a truthy value.
+export async function waitUntil(predicate, label, { tries = 150, interval = 50 } = {}) {
+  for (let i = 0; i < tries; i++) {
+    if (await predicate()) return;
+    await delay(interval);
+  }
+  assert.fail(label);
+}
+
+export function freePort() {
   return new Promise((done, fail) => {
     const probe = createNetServer();
     probe.once('error', fail);
@@ -146,4 +166,18 @@ export async function joinAsStudent(browser, studentUrl, code, name) {
   await page.locator('#code').fill(code);
   await page.getByRole('button', { name: 'Join Session' }).click();
   return page;
+}
+
+// Adds a `name` activity from the teacher's widget search, saves `template` as
+// its activity, and returns the session code once it is running.
+export async function startActivity(teacher, name, template) {
+  await teacher.getByTitle('More widgets (⌘K)').click();
+  await teacher.getByRole('textbox', { name: 'Search widgets' }).fill(name);
+  await teacher.getByRole('dialog').getByText(name, { exact: true }).click();
+  await teacher.getByRole('button', { name: 'Create Activity' }).click();
+  await teacher.getByTitle('Settings', { exact: true }).click();
+  await teacher.getByRole('dialog').locator('textarea').fill(template);
+  await teacher.getByRole('button', { name: 'Save Activity' }).click();
+  await teacher.getByTitle('Pause activity').waitFor();
+  return (await teacher.locator('code').filter({ hasText: /^[A-Z0-9]{6}$/ }).first().textContent()).trim();
 }

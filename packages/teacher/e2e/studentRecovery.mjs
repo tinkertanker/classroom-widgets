@@ -9,24 +9,12 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { io } from 'socket.io-client';
 import { chromium } from 'playwright-core';
-import { createStepLog, prepareEvidence, startStack } from './harness.mjs';
+import { createStepLog, prepareEvidence, startStack, waitUntil } from './harness.mjs';
 
 const evidence = prepareEvidence('student-recovery', ['student-recovery.txt']);
-const { step, write } = createStepLog(join(evidence, 'student-recovery.txt'));
+const { step, write, check, failures } = createStepLog(join(evidence, 'student-recovery.txt'));
 let stack, browser, host;
-const failures = [];
 const latest = new Map();
-async function until(predicate, label) {
-  for (let i = 0; i < 150; i++) {
-    if (await predicate()) return;
-    await delay(100);
-  }
-  assert.fail(label);
-}
-async function check(label, run) {
-  try { await run(); step(`PASS ${label}`); }
-  catch (error) { failures.push(label); step(`FAIL ${label}: ${error.message}`); }
-}
 
 try {
   stack = await startStack();
@@ -73,7 +61,7 @@ try {
   await student.locator('#name').fill('Ada');
   await student.locator('#code').fill(sessionCode);
   await student.getByRole('button', { name: 'Join Session' }).click();
-  await until(async () => await student.getByRole('slider').count() === 2, 'two feedback cards appear');
+  await waitUntil(async () => await student.getByRole('slider').count() === 2, 'two feedback cards appear', { interval: 100 });
   await student.getByPlaceholder('Recovery answer').waitFor();
   step('Student joined with two feedback cards and an editable activity');
   // Cards are newest first: B then A.
@@ -87,16 +75,16 @@ try {
   };
   await submit(1, 1);
   await submit(0, 5);
-  await until(() => latest.get('feedback-a')?.totalResponses === 1 && latest.get('feedback-b')?.totalResponses === 1,
-    'both feedback submissions accepted');
+  await waitUntil(() => latest.get('feedback-a')?.totalResponses === 1 && latest.get('feedback-b')?.totalResponses === 1,
+    'both feedback submissions accepted', { interval: 100 });
   await context.setOffline(true);
   await student.evaluate(() => window.dropTransports());
-  await until(() => latest.get('feedback-a')?.totalResponses === 0 && latest.get('feedback-b')?.totalResponses === 0,
-    'disconnect removes both feedback values and notifies teacher');
+  await waitUntil(() => latest.get('feedback-a')?.totalResponses === 0 && latest.get('feedback-b')?.totalResponses === 0,
+    'disconnect removes both feedback values and notifies teacher', { interval: 100 });
   await context.setOffline(false);
   await check('two feedback cards replay their own confirmed values after reconnect', async () => {
-    await until(() => latest.get('feedback-a')?.totalResponses === 1 && latest.get('feedback-b')?.totalResponses === 1,
-      'both feedback values should be replayed');
+    await waitUntil(() => latest.get('feedback-a')?.totalResponses === 1 && latest.get('feedback-b')?.totalResponses === 1,
+      'both feedback values should be replayed', { interval: 100 });
     assert.deepEqual(latest.get('feedback-a').understanding, [1, 0, 0, 0, 0, 0, 0, 0, 0]);
     assert.deepEqual(latest.get('feedback-b').understanding, [0, 0, 0, 0, 0, 0, 0, 0, 1]);
   });
@@ -113,8 +101,8 @@ try {
   send('session:rtfeedback:reset', 'feedback-b');
   await context.setOffline(false);
   await check('reconnect clears activity results and reveal after a missed teacher reset', async () => {
-    await until(async () => await student.getByText('Score: 0 / 1', { exact: true }).count() === 0,
-      'stale score should disappear');
+    await waitUntil(async () => await student.getByText('Score: 0 / 1', { exact: true }).count() === 0,
+      'stale score should disappear', { interval: 100 });
     assert.equal(await student.getByText('Correct answer: moon', { exact: true }).count(), 0);
     assert.equal(await student.getByPlaceholder('Recovery answer').isEnabled(), true);
     await student.getByPlaceholder('Recovery answer').fill('moon');
@@ -151,7 +139,7 @@ try {
       const accepted = new Promise(resolve => late.once('session:rtfeedback:submitted', resolve));
       late.emit('session:rtfeedback:submit', { sessionCode, widgetId: 'feedback-a', value: 4 });
       assert.equal((await accepted).success, true);
-      await until(() => latest.get('feedback-a').totalResponses === before + 1, 'fresh value counted');
+      await waitUntil(() => latest.get('feedback-a').totalResponses === before + 1, 'fresh value counted', { interval: 100 });
     } finally { late.disconnect(); }
   });
   await room('poll', 'poll-a');

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { createStepLog, newTeacherContext, prepareEvidence, startStack } from './harness.mjs';
+import { createStepLog, newTeacherContext, prepareEvidence, startActivity, startStack } from './harness.mjs';
 
 const evidence = prepareEvidence('activity-state', ['activity-state.txt', 'code-reveal.png']);
 const { step, write } = createStepLog(join(evidence, 'activity-state.txt'));
@@ -80,15 +80,7 @@ try {
     const teacherContext = await newTeacherContext(browser);
     const teacher = await teacherContext.newPage();
     await teacher.goto(stack.teacherUrl);
-    await teacher.getByTitle('More widgets (⌘K)').click();
-    await teacher.getByRole('textbox', { name: 'Search widgets' }).fill(name);
-    await teacher.getByRole('dialog').getByText(name, { exact: true }).click();
-    await teacher.getByRole('button', { name: 'Create Activity' }).click();
-    await teacher.getByTitle('Settings', { exact: true }).click();
-    await teacher.getByRole('dialog').locator('textarea').fill(template);
-    await teacher.getByRole('button', { name: 'Save Activity' }).click();
-    await teacher.getByTitle('Pause activity').waitFor();
-    const code = (await teacher.locator('code').filter({ hasText: /^[A-Z0-9]{6}$/ }).first().textContent()).trim();
+    const code = await startActivity(teacher, name, template);
 
     const studentContext = await browser.newContext();
     const student = await studentContext.newPage();

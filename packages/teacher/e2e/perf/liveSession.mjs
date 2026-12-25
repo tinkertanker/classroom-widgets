@@ -3,23 +3,11 @@
 // reloading mid-lesson (board-history in scenarios.mjs).
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { createServer as createNetServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { io } from 'socket.io-client';
 
 const defaultServerDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../../server');
-
-export function freePort() {
-  return new Promise((done, fail) => {
-    const probe = createNetServer();
-    probe.once('error', fail);
-    probe.listen(0, '127.0.0.1', () => {
-      const { port } = probe.address();
-      probe.close(() => done(port));
-    });
-  });
-}
 
 export const once = (socket, event, ms = 10000) => new Promise((done, fail) => {
   const timer = setTimeout(() => fail(new Error(`timed out waiting for ${event}`)), ms);

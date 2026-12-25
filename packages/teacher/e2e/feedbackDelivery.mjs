@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
-import { createStepLog, newTeacherContext, prepareEvidence, startStack } from './harness.mjs';
+import { createStepLog, newTeacherContext, prepareEvidence, startStack, waitUntil } from './harness.mjs';
 
 const evidence = prepareEvidence('feedback-delivery', ['feedback-delivery.txt']);
 const { step, write } = createStepLog(join(evidence, 'feedback-delivery.txt'));
@@ -28,14 +28,6 @@ function observe(page) {
     }
   });
   return events;
-}
-
-async function waitUntil(predicate, label) {
-  for (let i = 0; i < 100; i++) {
-    if (predicate()) return;
-    await delay(50);
-  }
-  assert.fail(`Timed out: ${label}`);
 }
 
 try {
@@ -67,7 +59,7 @@ try {
   const studentDeliveries = () => students.reduce((count, student) =>
     count + student.events.filter(([event]) => event === 'rtfeedback:dataUpdate').length, 0);
   const expectAggregate = async (index, histogram, count) => {
-    await waitUntil(() => aggregates().length >= index, `teacher aggregate ${index}`);
+    await waitUntil(() => aggregates().length >= index, `Timed out: teacher aggregate ${index}`, { tries: 100 });
     const data = aggregates()[index - 1][1];
     assert.equal(data.totalResponses, count);
     assert.deepEqual(data.understanding, histogram);
@@ -80,7 +72,7 @@ try {
     // Click the track's endpoints, driving the real input/change/mouseup path.
     await student.page.mouse.click(box.x + (value === 1 ? 2 : box.width - 2), box.y + box.height / 2);
     assert.equal(await slider.inputValue(), String(value));
-    await waitUntil(() => acknowledgments(student).length === before + 1, 'submission acknowledgment');
+    await waitUntil(() => acknowledgments(student).length === before + 1, 'Timed out: submission acknowledgment', { tries: 100 });
     assert.equal(acknowledgments(student).at(-1)[1].success, true);
   };
 
