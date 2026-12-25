@@ -36,6 +36,14 @@ export function useWorkspace() {
   };
 }
 
+// The board scale for widget wrappers and other board-wide consumers: held
+// at its starting value while a zoom gesture runs (see useZoomWithScroll), so
+// they re-render once per gesture rather than once per frame
+export function useWidgetScale() {
+  const frozen = useWorkspaceUiStore((state) => state.frozenWidgetScale);
+  return useWorkspaceStore((state) => frozen ?? state.scale);
+}
+
 export function useBottomBar() {
   return useWorkspaceStore((state) => state.bottomBar);
 }

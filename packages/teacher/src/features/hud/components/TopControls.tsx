@@ -3,13 +3,13 @@ import { FaWifi, FaExpand, FaCompress, FaPlus, FaMinus } from 'react-icons/fa6';
 import { clsx } from 'clsx';
 import { useWorkspace, useServerConnection, useBottomBar } from '@shared/hooks/useWorkspace';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
-import { useWorkspaceUiStore } from '../../../store/workspaceUiStore';
 import { useSession } from '../../../contexts/SessionContext';
 import SessionBanner from '../../session/components/SessionBanner';
 import { WorkspaceSwitcher } from '../../workspace';
 import { useHudProximityContext } from '@shared/hooks/useHudProximity';
 import { hudContainer, hudProximity, zIndex } from '@shared/utils/styles';
 import { HudButton, HudButtonGroup, HudGroupButton } from '../../../components/ui';
+import { endZoomGesture } from '../../board/hooks/useZoomWithScroll';
 import Clock from './Clock';
 import VolumeControl from './VolumeControl';
 
@@ -18,9 +18,7 @@ interface TopControlsProps {
 }
 
 const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
-  const { scale: settledScale, setScale } = useWorkspace();
-  const gestureScale = useWorkspaceUiStore((state) => state.gestureScale);
-  const scale = gestureScale ?? settledScale;
+  const { scale, setScale } = useWorkspace();
   const { connected } = useServerConnection();
   const { sessionCode, connectionPhase } = useSession();
   const { showClock } = useBottomBar();
@@ -48,6 +46,9 @@ const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
   };
 
   const handleZoom = (newScale: number) => {
+    // Buttons and keyboard activation end any pinch or wheel zoom first, so
+    // its pending frame can't overwrite the requested scale
+    endZoomGesture();
     const container = document.querySelector('.board-scroll-container') as HTMLElement;
     if (!container) {
       setScale(newScale);

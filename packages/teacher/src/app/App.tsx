@@ -3,7 +3,7 @@ import './App.css';
 import { ModalProvider } from '../contexts/ModalContext';
 import { SocketProvider } from '../contexts/SocketProvider';
 import { SessionProvider } from '../contexts/SessionContext';
-import { useWorkspace } from '@shared/hooks/useWorkspace';
+import { useWidgetScale } from '@shared/hooks/useWorkspace';
 import { MIN_SCREEN_WIDTH, NARROW_SCREEN_WIDTH } from '@shared/constants/screenConstants';
 import { STICKER_MODE_CHANGE_EVENT } from '@shared/constants/events';
 import { useWorkspaceStore } from '../store/workspaceStore';
@@ -36,7 +36,8 @@ const VoiceInterface = React.lazy(() => import('../features/voiceControl/compone
 
 
 function App() {
-  const { theme, scale } = useWorkspace();
+  const theme = useWorkspaceStore((state) => state.theme);
+  const scale = useWidgetScale();
   const addWidget = useWorkspaceStore((state) => state.addWidget);
   const updateWidgetState = useWorkspaceStore((state) => state.updateWidgetState);
   const resizeWidget = useWorkspaceStore((state) => state.resizeWidget);

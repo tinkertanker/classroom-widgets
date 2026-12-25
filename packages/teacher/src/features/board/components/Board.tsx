@@ -19,10 +19,7 @@ export const clearFocusOutsideWidget = (e: React.MouseEvent) => {
 };
 
 const Board: React.FC<BoardProps> = ({ children, onBoardClick, stickerMode }) => {
-  const { scale: settledScale, background } = useWorkspace();
-  // Follow a zoom gesture frame by frame; widgets keep the settled scale
-  const gestureScale = useWorkspaceUiStore((state) => state.gestureScale);
-  const scale = gestureScale ?? settledScale;
+  const { scale, background } = useWorkspace();
   const isScene = scenes.some(scene => scene.type === background);
 
   const boardContainerRef = useRef<HTMLDivElement>(null);

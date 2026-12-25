@@ -7,16 +7,16 @@ export interface WorkspaceUiStore {
   focusedWidgetId: string | null;
   dragState: DragState;
   serverStatus: ServerStatus;
-  // Board scale while a zoom gesture is in flight, null otherwise. Only the
-  // board and the zoom readout follow it frame by frame; the gesture commits
-  // the final value to the persisted workspace `scale` when it ends.
-  gestureScale: number | null;
+  // While a zoom gesture runs, the scale widgets keep using (react-rnd's drag
+  // and resize maths), so they don't re-render every zoom frame; null otherwise.
+  // The workspace `scale` itself always follows the board.
+  frozenWidgetScale: number | null;
   setFocusedWidget: (widgetId: string | null) => void;
   startDragging: (widgetId: string) => void;
   stopDragging: () => void;
   setDropTarget: (target: string | null) => void;
   setServerStatus: (status: Partial<ServerStatus>) => void;
-  setGestureScale: (scale: number | null) => void;
+  setFrozenWidgetScale: (scale: number | null) => void;
 }
 
 export const useWorkspaceUiStore = create<WorkspaceUiStore>()((set) => ({
@@ -30,7 +30,7 @@ export const useWorkspaceUiStore = create<WorkspaceUiStore>()((set) => ({
     connected: false,
     url: import.meta.env.VITE_SERVER_URL || 'http://localhost:3001'
   },
-  gestureScale: null,
+  frozenWidgetScale: null,
   setFocusedWidget: (widgetId) => {
     set({ focusedWidgetId: widgetId });
   },
@@ -52,5 +52,5 @@ export const useWorkspaceUiStore = create<WorkspaceUiStore>()((set) => ({
   setServerStatus: (status) => set((state) => ({
     serverStatus: { ...state.serverStatus, ...status }
   })),
-  setGestureScale: (gestureScale) => set({ gestureScale })
+  setFrozenWidgetScale: (frozenWidgetScale) => set({ frozenWidgetScale })
 }));
