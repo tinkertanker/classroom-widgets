@@ -141,6 +141,11 @@ jobs:
         run: |
           CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/student-recovery" \
             pnpm --filter @classroom-widgets/teacher e2e:student-recovery
+      - name: Run student transport E2E
+        if: ${{ !cancelled() && !matrix.shard.rooms }}
+        run: |
+          CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR="${{ runner.temp }}/teacher-e2e-evidence/student-transport" \
+            pnpm --filter @classroom-widgets/teacher e2e:student-transport
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

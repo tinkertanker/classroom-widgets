@@ -1,17 +1,22 @@
-import { io, Manager, Socket } from 'socket.io-client';
+import { io, Socket } from 'socket.io-client';
 
-// Start on polling and upgrade, as socket.io-client does by default, until
-// a WebSocket has worked on this device. From then on, start on WebSocket:
-// one upgrade request per connect instead of about five polling requests
-// through the backend Worker and the container. A network that refuses or
-// hangs the WebSocket costs at most one short attempt. After that the device
-// forgets the WebSocket and starts on polling again, and the WebSocket is only
-// tried as an upgrade, which never holds up a connect. socket.io-client
-// otherwise reconnects forever (1-5 s backoff).
+// Start on polling and upgrade, as socket.io-client does by default, until a
+// WebSocket has worked on this device. From then on, start on WebSocket: one
+// upgrade request per connect instead of about five polling requests through
+// the backend Worker and the container.
+//
+// A WebSocket-first attempt must reach the Socket.IO namespace connect within
+// 4 s. If the WebSocket is refused, hangs, closes early or stalls after the
+// Engine.IO handshake, the device forgets it and this socket reconnects on
+// polling with the default 20 s timeout, never falling back to the WebSocket
+// mid-connect. A WebSocket is only learned again from an upgrade that finishes
+// within 3 s of the connection opening, so a slow one is not retried on every
+// connect. socket.io-client otherwise reconnects forever (1-5 s backoff).
 const WEBSOCKET_OK_KEY = 'classroom-widgets:student-websocket-ok';
 // Leaves the join form's 15 s deadline at least 9.5 s for polling after a
-// hung WebSocket (4 s plus up to 1.5 s of reconnect backoff).
-const WEBSOCKET_FIRST_TIMEOUT_MS = 4000;
+// failed WebSocket attempt (4 s plus up to 1.5 s of reconnect backoff).
+const WEBSOCKET_FIRST_DEADLINE_MS = 4000;
+const QUICK_UPGRADE_MS = 3000;
 const DEFAULT_TIMEOUT_MS = 20000;
 
 const readWebsocketOk = (): boolean => {
@@ -24,20 +29,7 @@ const readWebsocketOk = (): boolean => {
 
 let websocketOk = readWebsocketOk();
 
-const websocketFirstOptions = {
-  transports: ['websocket', 'polling'],
-  tryAllTransports: true,
-  timeout: WEBSOCKET_FIRST_TIMEOUT_MS,
-};
-const pollingFirstOptions = {
-  transports: ['polling', 'websocket'],
-  tryAllTransports: false,
-  timeout: DEFAULT_TIMEOUT_MS,
-};
-
-// Remembers the outcome for this device and applies it to this socket's
-// later reconnects.
-const rememberWebsocket = (manager: Manager, ok: boolean) => {
+const storeWebsocketOk = (ok: boolean) => {
   websocketOk = ok;
   try {
     if (ok) localStorage.setItem(WEBSOCKET_OK_KEY, '1');
@@ -45,28 +37,73 @@ const rememberWebsocket = (manager: Manager, ok: boolean) => {
   } catch {
     // Storage blocked: remember for this page only.
   }
-  const options = ok ? websocketFirstOptions : pollingFirstOptions;
-  manager.opts.transports = options.transports;
-  manager.opts.tryAllTransports = options.tryAllTransports;
-  manager.timeout(options.timeout);
 };
 
+// A new object every call: socket.io-client keeps the options object it is
+// given and the code below changes it.
+const connectOptions = (websocketFirst: boolean) => websocketFirst
+  ? { transports: ['websocket', 'polling'], tryAllTransports: true, timeout: WEBSOCKET_FIRST_DEADLINE_MS }
+  : { transports: ['polling', 'websocket'], tryAllTransports: false, timeout: DEFAULT_TIMEOUT_MS };
+
 export const getSocket = (): Socket => {
-  const socket = io(websocketOk ? websocketFirstOptions : {});
+  let websocketFirst = websocketOk;
+  const socket = io(websocketFirst ? connectOptions(true) : {});
   const manager = socket.io;
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  // Per connection attempt
+  let namespaceConnected = false;
+  let quickUpgrade = false;
+
+  // Applies to this socket's later reconnects.
+  const useWebsocketFirst = (ok: boolean) => {
+    websocketFirst = ok;
+    Object.assign(manager.opts, connectOptions(ok));
+    manager.timeout(manager.opts.timeout as number);
+  };
+  const forgetWebsocket = () => {
+    clearTimeout(deadline);
+    storeWebsocketOk(false);
+    useWebsocketFirst(false);
+  };
+  const learnWebsocket = () => {
+    if (websocketFirst || !quickUpgrade || !namespaceConnected) return;
+    storeWebsocketOk(true);
+    useWebsocketFirst(true);
+  };
+  const startAttempt = () => {
+    namespaceConnected = false;
+    quickUpgrade = false;
+    clearTimeout(deadline);
+    if (!websocketFirst) return;
+    deadline = setTimeout(() => {
+      forgetWebsocket();
+      // Stalled after the Engine.IO handshake: close it so the reconnect starts
+      // on polling. Before the handshake, the manager's own timeout does this.
+      if (manager.engine?.readyState === 'open') manager.engine.close();
+    }, WEBSOCKET_FIRST_DEADLINE_MS);
+  };
+
+  startAttempt();
+  manager.on('reconnect_attempt', startAttempt);
   manager.on('open', () => {
     const engine = manager.engine;
-    if (engine.transport.name === 'websocket') {
-      rememberWebsocket(manager, true);
-      return;
-    }
-    // Started on WebSocket but connected over polling: it was refused.
-    if (manager.opts.tryAllTransports) rememberWebsocket(manager, false);
-    engine.once('upgrade', () => rememberWebsocket(manager, true));
+    // Started on WebSocket but opened over polling: the WebSocket was refused.
+    if (websocketFirst && engine.transport.name !== 'websocket') forgetWebsocket();
+    const openedAt = Date.now();
+    engine.once('upgrade', () => {
+      quickUpgrade = Date.now() - openedAt <= QUICK_UPGRADE_MS;
+      learnWebsocket();
+    });
   });
-  socket.on('connect_error', (error) => {
-    // A WebSocket-first attempt that timed out: the WebSocket hangs here.
-    if (error.message === 'timeout' && manager.opts.tryAllTransports) rememberWebsocket(manager, false);
+  // Closed before the namespace connect: the WebSocket does not work here.
+  manager.on('close', () => {
+    if (websocketFirst && !namespaceConnected) forgetWebsocket();
+  });
+  socket.on('connect', () => {
+    namespaceConnected = true;
+    clearTimeout(deadline);
+    if (websocketFirst) storeWebsocketOk(true);
+    else learnWebsocket();
   });
   return socket;
 };

@@ -8,8 +8,11 @@
 // - after a hang, the client keeps (or falls back to) the hung WebSocket for
 //   the next Join click or reconnect;
 // - a reconnect leaves a duplicate participant or a vote that never lands;
-// - a WebSocket that is accepted and then closed is not given up on within one
-//   short attempt.
+// - a WebSocket that is accepted and then closed, or that sends the Engine.IO
+//   handshake and then closes or stalls before the Socket.IO namespace
+//   connect, is not given up on within one short attempt;
+// - once the network works again, the same page does not go back to starting
+//   on the WebSocket (forget, relearn, then join again).
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -20,7 +23,7 @@ import { createStepLog, prepareEvidence, startStack, waitUntil } from './harness
 const JOIN_DEADLINE_MS = 15000; // packages/student/App.tsx
 const SLOW_POLL_MS = 1500;
 const KEY = 'classroom-widgets:student-websocket-ok';
-const shots = ['cold', 'warm', 'hang-join', 'retry', 'after-reconnect', 'closed'];
+const shots = ['cold', 'warm', 'hang-join', 'retry', 'after-reconnect', 'relearned', 'closed', 'greet-close', 'greet-stall'];
 const evidence = prepareEvidence('student-transport', ['student-transport.txt', ...shots.map(name => `${name}.png`)]);
 const { step, write, check, failures } = createStepLog(join(evidence, 'student-transport.txt'));
 let stack, browser, host;
@@ -41,7 +44,8 @@ try {
   host.on('session:participantUpdate', update => { participants = update.count; });
 
   // network.websocket: 'pass' | 'hang' (accepted, never answered) | 'close'
-// (accepted, then closed);
+  // (accepted, then closed) | 'greet-close' / 'greet-stall' (a valid Engine.IO
+  // open packet, then closed / silent, as a proxy that drops the connection);
   // network.slowPolling delays every polling request by SLOW_POLL_MS.
   const network = { websocket: 'pass', slowPolling: false };
   const counts = { polling: 0, websockets: 0 };
@@ -79,6 +83,10 @@ try {
       counts.websockets++;
       if (network.websocket === 'pass') route.connectToServer();
       else if (network.websocket === 'close') route.close({ code: 1006 }).catch(() => {});
+      else if (network.websocket.startsWith('greet-')) {
+        route.send(`0${JSON.stringify({ sid: `fake${counts.websockets}`, upgrades: [], pingInterval: 25000, pingTimeout: 20000, maxPayload: 1000000 })}`);
+        if (network.websocket === 'greet-close') setTimeout(() => route.close({ code: 1006 }).catch(() => {}), 50);
+      }
     });
     await context.route(/\/socket\.io\/.*transport=polling/, async route => {
       counts.polling++;
@@ -157,15 +165,52 @@ try {
     assert.equal(await remembered(page), null);
     await page.screenshot({ path: join(evidence, 'after-reconnect.png') });
   });
+  await check('when the WebSocket works again, the same page relearns it and the next join starts on it', async () => {
+    Object.assign(network, { websocket: 'pass', slowPolling: false });
+    await leave(page);
+    const relearn = await joinSession(page, 'Transport student');
+    step(`join on the recovered network: ${JSON.stringify(relearn)}`);
+    await waitUntil(async () => await remembered(page) === '1', 'the quick upgrade is remembered', { tries: 100, interval: 100 });
+    await leave(page);
+    const cost = await joinSession(page, 'Transport student');
+    step(`join after relearning: ${JSON.stringify(cost)}`);
+    assert.equal(cost.polling, 0);
+    assert.equal(cost.websockets, 1);
+    await page.screenshot({ path: join(evidence, 'relearned.png') });
+  });
   await leave(page);
   await context.close();
 
+  // A device whose WebSocket worked on another network meets this one.
+  const warmStudent = async () => {
+    const student = await newStudent();
+    await student.page.evaluate(key => localStorage.setItem(key, '1'), KEY);
+    await student.page.reload();
+    await student.page.locator('#name').waitFor();
+    return student;
+  };
+  for (const [mode, slowPolling] of [['greet-close', false], ['greet-stall', true]]) {
+    await check(`a WebSocket that sends the Engine.IO handshake then ${mode === 'greet-close' ? 'closes' : `stalls (with ${SLOW_POLL_MS} ms polling)`} joins in time and is forgotten`, async () => {
+      Object.assign(network, { websocket: mode, slowPolling });
+      const student = await warmStudent();
+      const cost = await joinSession(student.page, 'Proxy student');
+      step(`${mode} join: ${JSON.stringify(cost)}`);
+      assert.ok(cost.ms < JOIN_DEADLINE_MS, `join took ${cost.ms} ms`);
+      assert.ok(cost.polling > 0);
+      assert.equal(await remembered(student.page), null);
+      await leave(student.page);
+      const retry = await joinSession(student.page, 'Proxy student');
+      step(`${mode} retry: ${JSON.stringify(retry)}`);
+      assert.ok(retry.ms < JOIN_DEADLINE_MS / 2, `retry took ${retry.ms} ms`);
+      await student.page.screenshot({ path: join(evidence, `${mode}.png`) });
+      await leave(student.page);
+      await student.context.close();
+    });
+  }
+
   await check('a WebSocket that is accepted then closed costs one short attempt and is then forgotten', async () => {
     Object.assign(network, { websocket: 'close', slowPolling: false });
-    const closed = await newStudent();
-    // A device whose WebSocket worked on another network
-    await closed.page.evaluate(key => localStorage.setItem(key, '1'), KEY);
-    await closed.page.reload();
+    const closed = await warmStudent();
     const cost = await joinSession(closed.page, 'Closed student');
     step(`accepted-then-closed WebSocket join: ${JSON.stringify(cost)}`);
     // The WebSocket start plus, after falling back, at most the polling upgrade probe

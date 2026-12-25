@@ -57,13 +57,18 @@ pnpm --filter @classroom-widgets/teacher e2e:student-transport
 ```
 
 The student app starts on polling until a WebSocket has worked on that device,
-then starts on WebSocket, and forgets it after one failed attempt
+then starts on WebSocket. If a WebSocket-first attempt does not reach the
+Socket.IO namespace connect within 4 s, the device forgets the WebSocket. It only
+learns it again from an upgrade that finishes within 3 s
 (`packages/student/services/socket.ts`). The check joins a poll on a fresh device
 and again once the WebSocket is remembered. It then makes the WebSocket hang with
 every polling request 1.5 s slow, and checks that the join still lands inside the
 join form's 15 s deadline. A second Join click and a dropped connection must then
-stay on polling, and a vote must land. Last, it checks that a WebSocket that is
-accepted and then closed costs one short attempt. Results (`student-transport.txt`
+stay on polling, and a vote must land. When the network recovers, the same page
+must learn the WebSocket again and start on it. Last, a remembered device meets a
+WebSocket that sends the Engine.IO handshake and then closes, one that sends it
+and then stalls (with slow polling), and one that is accepted and then closed. Each
+must still join in time and forget the WebSocket. Results (`student-transport.txt`
 and a screenshot per step) go to `CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR` (default:
 `classroom-widgets-test-evidence/student-transport` under the system temp directory).
 
