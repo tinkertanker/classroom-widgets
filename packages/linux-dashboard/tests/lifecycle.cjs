@@ -6,31 +6,13 @@
 // different panel's checkpoint unavailable; the healthy editor remains real.
 const { app, BrowserWindow, Menu, Tray, session } = require('electron');
 const assert = require('node:assert/strict');
-const { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
-const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { existsSync, readFileSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { record, delay, setupProfile, until, endRun } = require('./harness.cjs');
 
 const scenario = process.argv.find(arg => arg.startsWith('--case='))?.slice(7);
 assert.ok(['reload-failure', 'termination-failure', 'frames', 'quit', 'quit-late-inventory', 'autostart'].includes(scenario));
-const root = resolve(__dirname, '..');
-const evidence = resolve(process.env.CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR || join(tmpdir(), 'classroom-widgets-test-evidence/linux-lifecycle'));
-mkdirSync(evidence, { recursive: true });
-const temporary = mkdtempSync(join(tmpdir(), 'classroom-lifecycle-'));
-app.setAppPath(root);
-app.setPath('userData', temporary);
-app.setPath('sessionData', temporary);
-process.env.XDG_CONFIG_HOME = temporary;
-const lines = [];
-const record = message => { lines.push(message); console.log(message); };
-const delay = ms => new Promise(done => setTimeout(done, ms));
-async function until(label, check) {
-  for (let i = 0; i < 200; i++) {
-    const result = await check();
-    if (result) return result;
-    await delay(50);
-  }
-  throw new Error(`Timed out: ${label}`);
-}
+const { evidence, temporary } = setupProfile('linux-lifecycle', 'classroom-lifecycle-');
 let host;
 let menu;
 const { WidgetHostController } = require('../out/main/hostController');
@@ -197,8 +179,5 @@ app.whenReady().then(async () => {
 
 function finish(error) {
   clearTimeout(watchdog);
-  if (error) record(`FAIL: ${error.stack || error}`);
-  writeFileSync(join(evidence, `${scenario}.txt`), lines.join('\n') + '\n');
-  rmSync(temporary, { recursive: true, force: true });
-  app.exit(error ? 1 : 0);
+  endRun(error, `${scenario}.txt`);
 }

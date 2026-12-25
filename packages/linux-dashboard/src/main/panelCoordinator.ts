@@ -247,12 +247,8 @@ export class WidgetPanelCoordinator extends EventEmitter {
       direction,
     );
     if (!frame) return;
-    if (this.layout !== 'freeform') {
-      this.layout = 'freeform';
-      this.freeformFrames.clear();
-      // The tray's layout radio no longer follows every inventory.
-      this.emit('changed');
-    }
+    // The tray's layout radio no longer follows every inventory.
+    if (this.leaveArrangedLayout()) this.emit('changed');
     panel.setFrame(frame);
     this.persist(panel.currentFrame, panel.widgetId);
   }
@@ -270,14 +266,18 @@ export class WidgetPanelCoordinator extends EventEmitter {
       margin: GAP,
     });
     if (!frame) return;
-    const layoutChanged = this.layout !== 'freeform';
-    if (layoutChanged) {
-      this.layout = 'freeform';
-      this.freeformFrames.clear();
-    }
+    const layoutChanged = this.leaveArrangedLayout();
     panel.setFrame(frame);
     this.persist(panel.currentFrame, panel.widgetId);
     if (layoutChanged) this.emit('changed');
+  }
+
+  /** Switches to freeform after a manual move; returns whether the layout changed. */
+  private leaveArrangedLayout(): boolean {
+    if (this.layout === 'freeform') return false;
+    this.layout = 'freeform';
+    this.freeformFrames.clear();
+    return true;
   }
 
   private selectedPanel(): WidgetPanelWindow | null {
@@ -408,12 +408,8 @@ export class WidgetPanelCoordinator extends EventEmitter {
     panel.on('snapRequested', (preset: WindowSnapPreset) => this.snapPanel(panel, preset));
     panel.on('focused', (widgetId: string) => { this.lastFocusedId = widgetId; });
     panel.on('frameChanged', (widgetId: string, frame: Rect) => {
-      if (this.layout !== 'freeform') {
-        this.layout = 'freeform';
-        this.freeformFrames.clear();
-        // The tray's layout radio no longer follows every inventory.
-        this.emit('changed');
-      }
+      // The tray's layout radio no longer follows every inventory.
+      if (this.leaveArrangedLayout()) this.emit('changed');
       this.persist(frame, widgetId);
     });
 
