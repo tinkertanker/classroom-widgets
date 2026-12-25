@@ -6,14 +6,16 @@ import { io, Socket } from 'socket.io-client';
 // the backend Worker and the container.
 //
 // A WebSocket-first attempt must reach the Socket.IO namespace connect within
-// 4 s. If the WebSocket is refused, hangs, closes early or stalls after the
-// Engine.IO handshake, the device forgets it and this socket reconnects on
+// 4 s. If the WebSocket is refused, hangs, or closes, errors or stalls after
+// the Engine.IO handshake, the device forgets it and this socket reconnects on
 // polling with the default 20 s timeout, never falling back to the WebSocket
-// mid-connect. An opening that fails fast on both transports (refused, or the
-// device is offline) only switches this socket to polling: the device keeps
-// the WebSocket, so an outage does not cost a healthy device its preference. A WebSocket is only learned again from an upgrade that finishes
-// within 3 s of the connection opening, so a slow one is not retried on every
-// connect. socket.io-client otherwise reconnects forever (1-5 s backoff).
+// mid-connect. An opening that fails fast on both transports before the
+// handshake (refused, or the device is offline) only switches this socket to
+// polling: the device keeps the WebSocket, so an outage does not cost a
+// healthy device its preference. A WebSocket is only learned again from an
+// upgrade that finishes within 3 s of the connection opening, so a slow one is
+// not retried on every connect. socket.io-client otherwise reconnects forever
+// (1-5 s backoff).
 const WEBSOCKET_OK_KEY = 'classroom-widgets:student-websocket-ok';
 // Leaves the join form's 15 s deadline at least 9.5 s for polling after a
 // failed WebSocket attempt (4 s plus up to 1.5 s of reconnect backoff).
@@ -53,6 +55,7 @@ export const getSocket = (): Socket => {
   const manager = socket.io;
   let deadline: ReturnType<typeof setTimeout> | undefined;
   // Per connection attempt
+  let handshaken = false;
   let namespaceConnected = false;
   let quickUpgrade = false;
 
@@ -73,6 +76,7 @@ export const getSocket = (): Socket => {
     useWebsocketFirst(true);
   };
   const startAttempt = () => {
+    handshaken = false;
     namespaceConnected = false;
     quickUpgrade = false;
     clearTimeout(deadline);
@@ -88,6 +92,7 @@ export const getSocket = (): Socket => {
   startAttempt();
   manager.on('reconnect_attempt', startAttempt);
   manager.on('open', () => {
+    handshaken = true;
     const engine = manager.engine;
     // Started on WebSocket but opened over polling: the WebSocket was refused.
     if (websocketFirst && engine.transport.name !== 'websocket') forgetWebsocket();
@@ -98,10 +103,12 @@ export const getSocket = (): Socket => {
     });
   });
   // An opening that failed before the Engine.IO handshake ends in `error`, not
-  // `close`. A timeout means the WebSocket hangs here.
+  // `close`. A timeout means the WebSocket hangs here. An error after the
+  // handshake but before the namespace connect means the WebSocket was reached
+  // and then broke (an invalid frame or an error from a proxy).
   manager.on('error', (error) => {
     if (!websocketFirst || namespaceConnected) return;
-    if (error.message === 'timeout') {
+    if (error.message === 'timeout' || handshaken) {
       forgetWebsocket();
     } else {
       clearTimeout(deadline);

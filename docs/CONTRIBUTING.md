@@ -71,7 +71,9 @@ WebSocket that sends the Engine.IO handshake and then closes, one that sends it
 and then stalls (with slow polling), and one that is accepted and then closed. Each
 must still join in time and forget the WebSocket. A refused WebSocket whose polling
 fallback also fails must start the next attempt on polling, and a 15 s offline
-outage must not make the device forget its WebSocket. Results (`student-transport.txt`
+outage must not make the device forget its WebSocket. A WebSocket that sends the
+Engine.IO open packet and then an invalid frame (an `error`, not just a close)
+must be forgotten, so the next Join starts on polling. Results (`student-transport.txt`
 and a screenshot per step) go to `CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR` (default:
 `classroom-widgets-test-evidence/student-transport` under the system temp directory).
 

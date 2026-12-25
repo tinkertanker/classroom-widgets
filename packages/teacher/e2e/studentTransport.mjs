@@ -15,8 +15,13 @@
 //   on the WebSocket (forget, relearn, then join again);
 // - a refused WebSocket whose polling fallback also fails before the handshake
 //   keeps the WebSocket, so the next attempt spends another WebSocket deadline;
-// - an offline outage makes a healthy device forget its WebSocket.
+// - an offline outage makes a healthy device forget its WebSocket;
+// - a WebSocket that sends the Engine.IO handshake and then fails with an
+//   `error` (an invalid frame) keeps the WebSocket, so every new Join spends
+//   another WebSocket attempt.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createServer as createTcpServer } from 'node:net';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { io } from 'socket.io-client';
@@ -29,13 +34,35 @@ const KEY = 'classroom-widgets:student-websocket-ok';
 // Joins and retries that must not include a 4 s WebSocket wait. Each measurement
 // also covers filling the form and the /exists check, slow on a busy CI runner.
 const NO_WEBSOCKET_WAIT_MS = 8500;
-const shots = ['cold', 'warm', 'hang-join', 'retry', 'after-reconnect', 'relearned', 'closed', 'greet-close', 'greet-stall', 'failed-opening', 'offline'];
+const BREAK_AFTER_MS = 300;
+const shots = ['cold', 'warm', 'hang-join', 'retry', 'after-reconnect', 'relearned', 'closed', 'greet-close', 'greet-stall', 'failed-opening', 'offline', 'greet-invalid-frame'];
 const evidence = prepareEvidence('student-transport', ['student-transport.txt', ...shots.map(name => `${name}.png`)]);
 const { step, write, check, failures } = createStepLog(join(evidence, 'student-transport.txt'));
-let stack, browser, host;
+let stack, browser, host, brokenServer;
 
 try {
   stack = await startStack();
+  // A WebSocket endpoint that completes the WebSocket handshake, sends a valid
+  // Engine.IO open packet and then an invalid frame (reserved bit set), so the
+  // browser fires `error` and then `close`, as with a proxy that greets and then
+  // breaks the stream. (A plain TCP reset only fires `close` in Chromium.)
+  brokenServer = createTcpServer(connection => {
+    let request = '';
+    connection.on('error', () => {});
+    connection.on('data', chunk => {
+      if (request.includes('\r\n\r\n')) return;
+      request += chunk;
+      if (!request.includes('\r\n\r\n')) return;
+      const key = /sec-websocket-key: *(\S+)/i.exec(request)[1];
+      const accept = createHash('sha1').update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64');
+      const open = Buffer.from(`0${JSON.stringify({ sid: 'reset', upgrades: [], pingInterval: 25000, pingTimeout: 20000, maxPayload: 1000000 })}`);
+      connection.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+      connection.write(Buffer.concat([Buffer.from([0x81, open.length]), open]));
+      setTimeout(() => connection.write(Buffer.from([0xc1, 0x00])), BREAK_AFTER_MS);
+    });
+  });
+  await new Promise(resolve => brokenServer.listen(0, '127.0.0.1', resolve));
+  const brokenUrl = `ws://127.0.0.1:${brokenServer.address().port}/`;
   browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
   host = io(stack.serverUrl, { transports: ['websocket'] });
   await new Promise(resolve => host.once('connect', resolve));
@@ -57,7 +84,7 @@ try {
   const network = { websocket: 'pass', slowPolling: false, failPolling: 0 };
   const counts = { polling: 0, websockets: 0 };
   // Every transport request in order: 'websocket', 'websocket-refused',
-  // 'polling' or 'polling-failed'
+  // 'websocket-broken', 'websocket-error', 'polling' or 'polling-failed'
   const transports = [];
   // routeWebSockets false: WebSockets reach the server directly (Playwright's
   // WebSocket routing would open them before the page could see a refusal), and
@@ -66,17 +93,22 @@ try {
     const context = await browser.newContext({ viewport: { width: 900, height: 800 } });
     // Chromium's offline emulation neither closes an open WebSocket nor fails a
     // long-poll already in flight; break both, as a dropped connection would.
-    await context.addInitScript(logWebSockets => {
+    await context.addInitScript(({ logWebSockets, brokenUrl }) => {
       const NativeWebSocket = window.WebSocket;
       const sockets = [];
       window.WebSocket = class extends NativeWebSocket {
         constructor(url, ...rest) {
           // window.refuseWebSockets > 0: the connection is refused (a closed port)
           const refuse = String(url).includes('/socket.io/') && window.refuseWebSockets > 0;
-          super(refuse ? 'ws://127.0.0.1:9/' : url, ...rest);
+          // window.breakWebSockets: every WebSocket greets, then sends an invalid frame
+          const reset = String(url).includes('/socket.io/') && window.breakWebSockets;
+          super(refuse ? 'ws://127.0.0.1:9/' : reset ? brokenUrl : url, ...rest);
           if (refuse) {
             window.refuseWebSockets--;
             window.logTransport('websocket-refused');
+          } else if (reset) {
+            window.logTransport('websocket-broken');
+            this.addEventListener('error', () => window.logTransport('websocket-error'));
           } else if (String(url).includes('/socket.io/')) {
             sockets.push(this);
             if (logWebSockets) window.logTransport('websocket');
@@ -99,7 +131,7 @@ try {
         sockets.forEach(socket => socket.close());
         requests.forEach(request => request.abort());
       };
-    }, !routeWebSockets);
+    }, { logWebSockets: !routeWebSockets, brokenUrl });
     await context.exposeFunction('logTransport', name => { transports.push(name); });
     if (routeWebSockets) await context.routeWebSocket(/\/socket\.io\//, route => {
       counts.websockets++;
@@ -297,6 +329,29 @@ try {
       await waitUntil(() => participants === 0, 'the student is gone', { tries: 200, interval: 100 });
     }
   });
+  await check('a WebSocket that sends the open packet, then an invalid frame, is forgotten, so the next Join starts on polling', async () => {
+    Object.assign(network, { slowPolling: false, failPolling: 0 });
+    const student = await warmStudent({ routeWebSockets: false });
+    try {
+      await student.page.evaluate(() => { window.breakWebSockets = true; });
+      let from = transports.length;
+      const first = await joinSession(student.page, 'Reset student');
+      step(`open-then-invalid-frame join: ${JSON.stringify({ ...first, order: transports.slice(from, from + 4) })}`);
+      assert.deepEqual(transports.slice(from, from + 2), ['websocket-broken', 'websocket-error']);
+      assert.ok(first.ms < JOIN_DEADLINE_MS, `join took ${first.ms} ms`);
+      assert.equal(await remembered(student.page), null);
+      await leave(student.page);
+      from = transports.length;
+      const next = await joinSession(student.page, 'Reset student');
+      step(`next join after the invalid frame: ${JSON.stringify({ ...next, order: transports.slice(from, from + 4) })}`);
+      assert.equal(transports[from], 'polling', `the next Join started on ${transports[from]}`);
+      assert.ok(next.ms < NO_WEBSOCKET_WAIT_MS, `next join took ${next.ms} ms`);
+      await student.page.screenshot({ path: join(evidence, 'greet-invalid-frame.png') });
+    } finally {
+      await student.context.close();
+      await waitUntil(() => participants === 0, 'the student is gone', { tries: 200, interval: 100 });
+    }
+  });
   assert.deepEqual(failures, []);
   step('PASS student transport choice never costs the join');
 } catch (error) {
@@ -306,6 +361,7 @@ try {
   host?.disconnect();
   await browser?.close();
   await stack?.stop();
+  brokenServer?.close();
   write();
   process.exit();
 }
