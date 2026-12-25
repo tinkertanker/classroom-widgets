@@ -274,8 +274,7 @@ struct TimerSetupSheet: View {
 
     private var isApplyDisabled: Bool {
         if tab == .duration {
-            guard let selectedDuration else { return true }
-            return selectedDuration == 0
+            return durationInputError != nil
         }
         return selectedEndTime == nil
     }

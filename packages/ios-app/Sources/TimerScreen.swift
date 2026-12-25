@@ -233,70 +233,49 @@ struct TimerScreen: View {
         switch timer.state {
         case .ready:
             HStack(spacing: 10) {
-                primaryButton(title: "Start", symbol: "play.fill", identifier: "start-button", action: startTimer)
-                secondaryButton(title: "Set time", symbol: "clock", identifier: "set-time-button") {
+                actionButton(title: "Start", symbol: "play.fill", identifier: "start-button", prominent: true, action: startTimer)
+                actionButton(title: "Set time", symbol: "clock", identifier: "set-time-button", prominent: false) {
                     registerInteraction()
                     activeSheet = .setup
                 }
             }
         case .running:
             HStack(spacing: 10) {
-                primaryButton(title: "Pause", symbol: "pause.fill", identifier: "pause-button") {
+                actionButton(title: "Pause", symbol: "pause.fill", identifier: "pause-button", prominent: true) {
                     registerInteraction()
                     timer.pause()
                 }
-                secondaryButton(title: "Restart", symbol: "arrow.counterclockwise", identifier: "restart-button", action: restartTimer)
+                actionButton(title: "Restart", symbol: "arrow.counterclockwise", identifier: "restart-button", prominent: false, action: restartTimer)
             }
         case .paused:
             VStack(spacing: 10) {
                 HStack(spacing: 10) {
-                    primaryButton(title: "Resume", symbol: "play.fill", identifier: "resume-button", action: resumeTimer)
-                    secondaryButton(title: "Restart", symbol: "arrow.counterclockwise", identifier: "restart-button", action: restartTimer)
+                    actionButton(title: "Resume", symbol: "play.fill", identifier: "resume-button", prominent: true, action: resumeTimer)
+                    actionButton(title: "Restart", symbol: "arrow.counterclockwise", identifier: "restart-button", prominent: false, action: restartTimer)
                 }
-                secondaryButton(title: "Edit remaining", symbol: "clock", identifier: "edit-remaining-button") {
+                actionButton(title: "Edit remaining", symbol: "clock", identifier: "edit-remaining-button", prominent: false) {
                     registerInteraction()
                     activeSheet = .setup
                 }
             }
         case .finished:
-            primaryButton(title: "Restart", symbol: "arrow.counterclockwise", identifier: "restart-button", action: restartTimer)
+            actionButton(title: "Restart", symbol: "arrow.counterclockwise", identifier: "restart-button", prominent: true, action: restartTimer)
         }
     }
 
-    private func primaryButton(
+    private func actionButton(
         title: String,
         symbol: String,
         identifier: String,
+        prominent: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        Button {
-            action()
-        } label: {
+        Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(.system(size: 17, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: 56)
-                .background(sage, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(identifier)
-        .accessibilityHidden(!controlsVisible)
-    }
-
-    private func secondaryButton(
-        title: String,
-        symbol: String,
-        identifier: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button {
-            action()
-        } label: {
-            Label(title, systemImage: symbol)
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                .foregroundStyle(primaryText)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background(card, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .font(.system(size: prominent ? 17 : 15, weight: .semibold, design: .rounded))
+                .foregroundStyle(prominent ? Color.white : primaryText)
+                .frame(maxWidth: .infinity, minHeight: prominent ? 56 : 50)
+                .background(prominent ? sage : card, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
