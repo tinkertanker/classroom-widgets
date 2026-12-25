@@ -33,7 +33,8 @@ const RTFeedbackActivity: React.FC<RTFeedbackActivityProps> = ({ socket, roomCod
   useEffect(() => cancelPendingSend, []);
 
   // Only a replay is checked against the clear count: the student did not just
-  // choose it, so a clear since then wins. A freshly chosen value is always sent.
+  // choose it, so a clear since then wins. A fresh choice is sent unchecked;
+  // one still pending when a clear arrives is dropped (see onStateChange).
   const submitValue = (value: number, isReplay: boolean) => {
     pendingValueRef.current = value;
     // A fresh choice supersedes any replay still waiting for a state reply
