@@ -107,7 +107,10 @@ These rules come from failures that recur in this repo's agent threads.
     that too.
   - Unrelated: the same test failed in the same way (same assertion or
     error) on a commit without this change, such as `master` or a commit now
-    in `master` (`git merge-base --is-ancestor`). Cite those runs.
+    in `master` (`git merge-base --is-ancestor`). Cite those runs. This
+    shows the failure predates the change, not that the change leaves it
+    alone: if it fails on every run with the change but only sometimes
+    without it, say so.
 
   A green rerun shows only that the failure is intermittent, not that the
   change didn't cause it. Correct anything you said earlier that the log
