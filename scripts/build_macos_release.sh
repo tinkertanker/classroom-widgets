@@ -28,7 +28,6 @@ INSTALL_APP_BUNDLE="/Applications/${APP_BUNDLE_NAME}.app"
 APP_CONTENTS="${APP_BUNDLE}/Contents"
 APP_MACOS="${APP_CONTENTS}/MacOS"
 APP_RESOURCES="${APP_CONTENTS}/Resources"
-WEB_RESOURCES="${APP_RESOURCES}/Web"
 STAGING_DIR="${ROOT_DIR}/dist/macos-dmg-staging"
 ENTITLEMENTS_PATH="${ROOT_DIR}/scripts/macos-distribution-entitlements.plist"
 APP_ICON_PATH="${MACOS_DIR}/Sources/ClassroomWidgetsDashboard/Resources/AppIcon.icns"
@@ -72,21 +71,8 @@ Environment:
 EOF
 }
 
-trash_path() {
-  local path="$1"
-  if [ ! -e "${path}" ]; then
-    return
-  fi
-
-  if command -v trash >/dev/null 2>&1; then
-    trash "${path}"
-    return
-  fi
-
-  local fallback_dir="${TMPDIR:-/tmp}/classroom-widgets-trash"
-  mkdir -p "${fallback_dir}"
-  mv "${path}" "${fallback_dir}/$(basename "${path}").$(date +%s)"
-}
+# shellcheck source=scripts/macos_bundle.sh
+. "${ROOT_DIR}/scripts/macos_bundle.sh"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -209,62 +195,7 @@ EXECUTABLE="$(swift build "${SWIFT_BUILD_ARGS[@]}" --show-bin-path)/${PRODUCT_NA
 for architecture in arm64 x86_64; do
   xcrun lipo "${EXECUTABLE}" -verify_arch "${architecture}"
 done
-mkdir -p "${APP_MACOS}" "${WEB_RESOURCES}"
-cp "${EXECUTABLE}" "${APP_MACOS}/${PRODUCT_NAME}"
-chmod +x "${APP_MACOS}/${PRODUCT_NAME}"
-cp -R "${ROOT_DIR}/packages/teacher/build/." "${WEB_RESOURCES}/"
-find "${WEB_RESOURCES}" -name '*.map' -delete
-# The /about promo videos are web-only (about 7.7 MB). Keep the poster so the
-# still frame renders if /about is opened in the app; the player falls back to it.
-if [ -d "${WEB_RESOURCES}/promo" ]; then
-  find "${WEB_RESOURCES}/promo" -maxdepth 1 -type f \( -name '*.webm' -o -name '*.mp4' \) -delete
-fi
-if [ -f "${APP_ICON_PATH}" ]; then
-  cp "${APP_ICON_PATH}" "${APP_RESOURCES}/AppIcon.icns"
-fi
-
-cat > "${APP_CONTENTS}/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>CFBundleDisplayName</key>
-  <string>${APP_BUNDLE_NAME}</string>
-  <key>CFBundleExecutable</key>
-  <string>${PRODUCT_NAME}</string>
-  <key>CFBundleIdentifier</key>
-  <string>${BUNDLE_ID}</string>
-  <key>CFBundleIconFile</key>
-  <string>AppIcon</string>
-  <key>CFBundleName</key>
-  <string>${APP_BUNDLE_NAME}</string>
-  <key>CFBundlePackageType</key>
-  <string>APPL</string>
-  <key>CFBundleShortVersionString</key>
-  <string>${VERSION}</string>
-  <key>CFBundleVersion</key>
-  <string>${BUILD_NUMBER}</string>
-  <key>LSApplicationCategoryType</key>
-  <string>public.app-category.education</string>
-  <key>LSHasLocalizedDisplayName</key>
-  <true/>
-  <key>LSMinimumSystemVersion</key>
-  <string>13.0</string>
-  <key>NSCameraUsageDescription</key>
-  <string>Classroom Widgets uses the camera for the Visualiser widget.</string>
-  <key>NSHighResolutionCapable</key>
-  <true/>
-  <key>NSPrincipalClass</key>
-  <string>NSApplication</string>
-</dict>
-</plist>
-PLIST
-
-mkdir -p "${APP_RESOURCES}/en.lproj"
-cat > "${APP_RESOURCES}/en.lproj/InfoPlist.strings" <<STRINGS
-"CFBundleDisplayName" = "${APP_NAME}";
-"CFBundleName" = "${APP_NAME}";
-STRINGS
+assemble_app_bundle "${EXECUTABLE}" "${BUILD_NUMBER}"
 
 if [ "${BUILD_ONLY}" = "true" ]; then
   echo "Built unsigned universal app (not installed): ${APP_BUNDLE}"
@@ -294,33 +225,23 @@ mkdir -p "${STAGING_DIR}"
 cp -R "${APP_BUNDLE}" "${STAGING_DIR}/"
 
 echo "Creating DMG at ${DMG_PATH}"
-if ! create-dmg \
-  --volname "${APP_NAME}" \
-  --window-pos 200 120 \
-  --window-size 560 360 \
-  --icon-size 120 \
-  --text-size 12 \
-  --icon "${APP_BUNDLE_NAME}.app" 160 190 \
-  --app-drop-link 390 190 \
-  --hide-extension "${APP_BUNDLE_NAME}.app" \
-  --no-internet-enable \
-  "${DMG_PATH}" \
-  "${STAGING_DIR}/"; then
+DMG_ARGS=(
+  --volname "${APP_NAME}"
+  --window-pos 200 120
+  --window-size 560 360
+  --icon-size 120
+  --text-size 12
+  --icon "${APP_BUNDLE_NAME}.app" 160 190
+  --app-drop-link 390 190
+  --hide-extension "${APP_BUNDLE_NAME}.app"
+  --no-internet-enable
+  "${DMG_PATH}"
+  "${STAGING_DIR}/"
+)
+if ! create-dmg "${DMG_ARGS[@]}"; then
   echo "create-dmg failed; retrying without Finder AppleScript prettifying." >&2
   trash_path "${DMG_PATH}"
-  create-dmg \
-    --skip-jenkins \
-    --volname "${APP_NAME}" \
-    --window-pos 200 120 \
-    --window-size 560 360 \
-    --icon-size 120 \
-    --text-size 12 \
-    --icon "${APP_BUNDLE_NAME}.app" 160 190 \
-    --app-drop-link 390 190 \
-    --hide-extension "${APP_BUNDLE_NAME}.app" \
-    --no-internet-enable \
-    "${DMG_PATH}" \
-    "${STAGING_DIR}/"
+  create-dmg --skip-jenkins "${DMG_ARGS[@]}"
 fi
 
 if [ "${USE_DISTRIBUTION_SIGNING}" = "true" ]; then

@@ -40,21 +40,8 @@ esac
 pkill -x "$PRODUCT_NAME" 2>/dev/null || true
 pkill -x "$LEGACY_PRODUCT_NAME" 2>/dev/null || true
 
-trash_path() {
-  local path="$1"
-  if [ ! -e "$path" ]; then
-    return
-  fi
-
-  if command -v trash >/dev/null 2>&1; then
-    trash "$path"
-    return
-  fi
-
-  local fallback_dir="${TMPDIR:-/tmp}/classroom-widgets-trash"
-  mkdir -p "$fallback_dir"
-  mv "$path" "$fallback_dir/$(basename "$path").$(date +%s)"
-}
+# shellcheck source=scripts/macos_bundle.sh
+. "$ROOT_DIR/scripts/macos_bundle.sh"
 
 detect_signing_identity() {
   if [ -n "$SIGNING_IDENTITY" ]; then
@@ -70,60 +57,7 @@ swift build --package-path "$MACOS_DIR" -c debug
 
 EXECUTABLE="$MACOS_DIR/.build/debug/$PRODUCT_NAME"
 trash_path "$APP_BUNDLE"
-mkdir -p "$APP_MACOS" "$APP_RESOURCES/Web"
-cp "$EXECUTABLE" "$APP_MACOS/$PRODUCT_NAME"
-chmod +x "$APP_MACOS/$PRODUCT_NAME"
-cp -R "$ROOT_DIR/packages/teacher/build/." "$APP_RESOURCES/Web/"
-find "$APP_RESOURCES/Web" -name '*.map' -delete
-# The /about promo videos are web-only (about 7.7 MB). Keep the poster so the
-# still frame renders if /about is opened in the app; the player falls back to it.
-if [ -d "$APP_RESOURCES/Web/promo" ]; then
-  find "$APP_RESOURCES/Web/promo" -maxdepth 1 -type f \( -name '*.webm' -o -name '*.mp4' \) -delete
-fi
-if [ -f "$APP_ICON_PATH" ]; then
-  cp "$APP_ICON_PATH" "$APP_RESOURCES/AppIcon.icns"
-fi
-
-cat > "$APP_CONTENTS/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>CFBundleExecutable</key>
-  <string>$PRODUCT_NAME</string>
-  <key>CFBundleIdentifier</key>
-  <string>$BUNDLE_ID</string>
-  <key>CFBundleIconFile</key>
-  <string>AppIcon</string>
-  <key>CFBundleName</key>
-  <string>$APP_BUNDLE_NAME</string>
-  <key>CFBundleDisplayName</key>
-  <string>$APP_BUNDLE_NAME</string>
-  <key>CFBundlePackageType</key>
-  <string>APPL</string>
-  <key>CFBundleShortVersionString</key>
-  <string>$VERSION</string>
-  <key>CFBundleVersion</key>
-  <string>1</string>
-  <key>LSApplicationCategoryType</key>
-  <string>public.app-category.education</string>
-  <key>LSHasLocalizedDisplayName</key>
-  <true/>
-  <key>LSMinimumSystemVersion</key>
-  <string>13.0</string>
-  <key>NSCameraUsageDescription</key>
-  <string>Classroom Widgets uses the camera for the Visualiser widget.</string>
-  <key>NSPrincipalClass</key>
-  <string>NSApplication</string>
-</dict>
-</plist>
-PLIST
-
-mkdir -p "$APP_RESOURCES/en.lproj"
-cat > "$APP_RESOURCES/en.lproj/InfoPlist.strings" <<STRINGS
-"CFBundleDisplayName" = "$APP_NAME";
-"CFBundleName" = "$APP_NAME";
-STRINGS
+assemble_app_bundle "$EXECUTABLE" 1
 
 detect_signing_identity
 if [ -n "$SIGNING_IDENTITY" ]; then

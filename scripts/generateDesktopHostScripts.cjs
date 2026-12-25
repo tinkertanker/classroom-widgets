@@ -11,6 +11,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { writeGeneratedFiles } = require('./writeGeneratedFiles.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const SOURCE = 'packages/shared/desktopHostScripts.json';
@@ -278,22 +279,4 @@ const contents = {
   [OUTPUTS.tsLinux]: typeScript
 };
 
-const check = process.argv.includes('--check');
-const stale = [];
-for (const [relative, content] of Object.entries(contents)) {
-  const file = path.join(ROOT, relative);
-  // A Windows checkout with core.autocrlf turns LF into CRLF; that is not a change.
-  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null;
-  if (current === content) continue;
-  if (check) {
-    stale.push(relative);
-  } else {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, content);
-    console.log(`Wrote ${relative}`);
-  }
-}
-if (stale.length > 0) {
-  console.error(`Desktop host scripts are out of date; run 'pnpm generate:desktop-scripts':\n  ${stale.join('\n  ')}`);
-  process.exit(1);
-}
+writeGeneratedFiles(ROOT, contents, "Desktop host scripts are out of date; run 'pnpm generate:desktop-scripts'");
