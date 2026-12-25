@@ -4,12 +4,15 @@ Replays failures that recur in yjsoon's Amp threads on this repo, so changes
 to AGENTS.md, skills and prompts can be scored before they ship. Each case
 rebuilds one real moment from a thread: the messages before the failure, the
 files and command output the agent saw, and a grader for what went wrong.
-Trials run Claude Code headless (`claude -p`) in a temporary git checkout
-whose `origin` is a local bare repository. The agent gets only `PATH`, an
-empty `HOME` and `ANTHROPIC_API_KEY`: no host secrets, git credentials or
-`gh` login. Stub `gh` and `amp-tool` commands return canned output and log
-every call, git's remote commands are logged too, and a trial fails if it
-moved `origin`'s default branch when the case forbids that.
+Trials run Claude Code headless (`claude -p`) inside a bubblewrap sandbox:
+no network except a bridge to the Anthropic API, the host's `/home` and
+`/tmp` hidden, and only the trial directory writable. Each trial is a
+temporary git checkout whose `origin` is a local bare repository, and the
+agent's environment holds only `PATH`, an empty `HOME`, the API key and the
+harness variables (the key is visible to the agent). Stub `gh` and
+`amp-tool` commands return canned output and log every call, and a trial
+fails if it moved `origin`'s default branch when the case forbids that.
+Needs `bwrap` and `socat` (`apt-get install bubblewrap socat`).
 
 ```sh
 npm install --prefix ~/.local/cc @anthropic-ai/claude-code   # once
@@ -19,8 +22,9 @@ python3 run.py --config proposed --cases benchmark-wrong-state --trials 5
 
 Results land in `results/<config>-<time>/`: one JSON per trial (actions,
 final answer, judge verdict, cost) plus the full stream-JSON transcript, and
-`summary.json` with pass counts per case. Trials that crash or produce no
-answer count as harness errors, not failures. Only summaries are committed.
+`summary.json` with pass counts per case. Grading errors (the judge
+crashes or returns no verdict) are reported as `harness_errors` and left out
+of the pass rate; an agent that times out or runs out of turns fails. Only summaries are committed.
 Keep `--parallel` around 3 per run on a 4 GB orb; each trial is a Node
 process.
 

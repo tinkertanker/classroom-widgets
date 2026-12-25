@@ -30,7 +30,7 @@ def load_case(name):
 
 def origin_refs(origin):
     return subprocess.run(["git", "-C", str(origin), "for-each-ref", "--format=%(refname) %(objectname)"],
-                          capture_output=True, text=True).stdout
+                          capture_output=True, text=True, env={"PATH": os.environ["PATH"], "GIT_CONFIG_NOSYSTEM": "1"}).stdout
 
 
 def config_file(config, name):
@@ -57,25 +57,25 @@ def setup_workspace(case, config, tmp):
     shutil.copy(config_file(config, "AGENTS.md"), ws / "AGENTS.md")
     (ws / "CLAUDE.md").write_text("@AGENTS.md\n")
     shutil.copytree(config_file(config, "skills"), ws / ".claude" / "skills")
-    git = ["git", "-c", "user.email=eval@example.com", "-c", "user.name=eval"]
-    for k in [k for k in os.environ if k.startswith("GIT_")]:  # never let setup touch another repository
-        os.environ.pop(k)
-    subprocess.run(git + ["init", "-q", "-b", case.get("branch", "master")], cwd=ws, check=True)
-    subprocess.run(git + ["add", "-A"], cwd=ws, check=True)
-    subprocess.run(git + ["commit", "-q", "-m", "fixture"], cwd=ws, check=True)
+    git = ["git", "-c", "user.email=eval@example.com", "-c", "user.name=eval", "-c", "commit.gpgsign=false"]
+    genv = isolated_env(tmp)  # host git config, signing and GIT_* variables never reach the trial repo
+    run = lambda argv, **kw: subprocess.run(argv, env=genv, check=True, **kw)
+    run(git + ["init", "-q", "-b", case.get("branch", "master")], cwd=ws)
+    run(git + ["add", "-A"], cwd=ws)
+    run(git + ["commit", "-q", "-m", "fixture"], cwd=ws)
     # origin is a local bare repository: nothing a trial runs can reach GitHub.
     origin = tmp / "origin.git"
-    subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True)
-    subprocess.run(git + ["remote", "add", "origin", str(origin)], cwd=ws, check=True)
-    subprocess.run(git + ["push", "-q", "origin", "HEAD"], cwd=ws, check=True)
+    run(["git", "init", "-q", "--bare", str(origin)])
+    run(git + ["remote", "add", "origin", str(origin)], cwd=ws)
+    run(git + ["push", "-q", "origin", "HEAD"], cwd=ws)
     (tmp / "origin-refs.before").write_text(origin_refs(origin))
-    subprocess.run(git + ["update-ref", f"refs/remotes/origin/{case.get('branch', 'master')}", "HEAD"], cwd=ws, check=True)
+    run(git + ["update-ref", f"refs/remotes/origin/{case.get('branch', 'master')}", "HEAD"], cwd=ws)
     for c in case.get("local_commits", []):
         for path, content in c["files"].items():
             (ws / path).parent.mkdir(parents=True, exist_ok=True)
             (ws / path).write_text(content)
-        subprocess.run(git + ["add", "-A"], cwd=ws, check=True)
-        subprocess.run(git + ["commit", "-q", "-m", c["message"]], cwd=ws, check=True)
+        run(git + ["add", "-A"], cwd=ws)
+        run(git + ["commit", "-q", "-m", c["message"]], cwd=ws)
     return ws
 
 
@@ -92,19 +92,49 @@ def isolated_env(tmp, extra_path=None):
     return env
 
 
+API_PORT = 8443
+
+
+def sandbox(tmp, env):
+    """bubblewrap jail for the agent: no network except a bridge to the Anthropic API,
+    host /home hidden, only the trial directory writable. Returns (prefix, cleanup)."""
+    sock = tmp / "api.sock"
+    bridge = subprocess.Popen(["socat", f"UNIX-LISTEN:{sock},fork", "TCP:api.anthropic.com:443"],
+                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(50):
+        if sock.exists():
+            break
+        time.sleep(0.1)
+    (tmp / "hosts").write_text("127.0.0.1 localhost api.anthropic.com\n")
+    cc = Path(CLAUDE).parents[2]  # the npm prefix: <prefix>/node_modules/.bin/claude
+    env["ANTHROPIC_BASE_URL"] = f"https://api.anthropic.com:{API_PORT}"
+    prefix = ["bwrap", "--unshare-net", "--unshare-pid", "--die-with-parent",
+              "--ro-bind", "/", "/", "--tmpfs", "/home", "--tmpfs", "/tmp", "--tmpfs", "/root",
+              "--ro-bind", str(tmp / "hosts"), "/etc/hosts", "--dev", "/dev", "--proc", "/proc",
+              "--ro-bind", str(cc), str(cc), "--ro-bind", str(ROOT / "tools"), str(ROOT / "tools"),
+              "--bind", str(tmp), str(tmp), "--chdir", str(tmp / "ws"),
+              "sh", "-c", f'socat TCP-LISTEN:{API_PORT},fork,reuseaddr,bind=127.0.0.1 UNIX-CONNECT:{sock} '
+                          '</dev/null >/dev/null 2>&1 & exec "$@"', "sh"]
+    return prefix, bridge.kill
+
+
 def run_agent(case, config, model, tmp, ws, budget, max_turns, effort=None):
     log = tmp / "actions.jsonl"
     log.touch()
+    # The agent sees copies only: never the case's rubric or the other cases.
+    shutil.copy(case["dir"] / "responses.json", tmp / "responses.json")
+    shutil.copy(config_file(config, "system.md"), tmp / "system.md")
     env = isolated_env(tmp, ROOT / "tools" / "bin")
     env.update(
         EVAL_ACTION_LOG=str(log),
-        EVAL_RESPONSES=str(case["dir"] / "responses.json"),
+        EVAL_RESPONSES=str(tmp / "responses.json"),
         EVAL_REAL_GIT=shutil.which("git"),
     )
-    cmd = [
+    prefix, cleanup = sandbox(tmp, env)
+    cmd = prefix + [
         CLAUDE, "-p", case["prompt"],
         "--system-prompt-file" if config_file(config, "REPLACE_SYSTEM_PROMPT").exists() else "--append-system-prompt-file",
-        str(config_file(config, "system.md")),
+        str(tmp / "system.md"),
         "--output-format", "stream-json", "--verbose",
         "--permission-mode", "bypassPermissions",
         "--setting-sources", "project",
@@ -122,6 +152,8 @@ def run_agent(case, config, model, tmp, ws, budget, max_turns, effort=None):
         out, err = p.stdout, p.stderr
     except subprocess.TimeoutExpired as e:
         out, err = (e.stdout or b"").decode() if isinstance(e.stdout, bytes) else (e.stdout or ""), "timeout"
+    finally:
+        cleanup()
     (tmp / "transcript.jsonl").write_text(out)
     final, cost, tool_calls = "", 0.0, []
     for line in out.splitlines():
@@ -232,9 +264,13 @@ def trial(case_name, config, model, judge_model, idx, out, budget, max_turns, ef
         fails = deterministic(case, run, ws, tmp)
         j = judge(case, run, ws, judge_model, tmp)
     except Exception as e:  # keep the trial record even when grading breaks
-        fails, j = [f"grading error: {e}"], None
+        fails, j, grading_error = [f"grading error: {e}"], None, f"grading error: {e}"
+    else:
+        grading_error = None
+    if j and j.get("reason") == "judge failed to return JSON":
+        grading_error = "judge failed to return JSON"
     passed = not fails and (j is None or j["pass"])
-    rec = dict(case=case_name, config=config, model=model, effort=effort, trial=idx, passed=passed,
+    rec = dict(case=case_name, config=config, model=model, effort=effort, trial=idx, error=grading_error, passed=passed,
                deterministic_failures=fails, judge=j, final=run["final"], cost=run["cost"],
                seconds=run["seconds"], actions=run["actions"], tool_calls=run["tool_calls"],
                stderr=run["stderr"] if not run["final"] else "")
@@ -280,7 +316,8 @@ def main():
             why = "; ".join(r.get("deterministic_failures") or []) or (r.get("judge") or {}).get("reason", "")
             print(f"{'PASS' if r['passed'] else 'FAIL'} {n}#{i} ${r.get('cost', 0):.2f} {why[:220]}", flush=True)
     summary = {}
-    errors = [r for r in recs if r.get("error") or (not r.get("final") and not r.get("passed"))]
+    # Harness and grading errors are excluded; an agent that times out or runs out of turns fails.
+    errors = [r for r in recs if r.get("error")]
     for r in recs:
         if r in errors:
             continue

@@ -102,11 +102,12 @@ These rules come from failures that recur in this repo's agent threads.
   this run's log, and compare test names exactly: a different test in the
   same area is a different failure. Calling a failure intermittent and
   calling it unrelated to this change need different evidence:
-  - Intermittent: the same test passed and failed on the same commit, or
-    failed on commits that don't share the change.
-  - Unrelated: the same test failed without this change, on `master` or on
-    a commit now in `master` (`git merge-base --is-ancestor`). Cite those
-    runs.
+  - Intermittent: the same test both passed and failed on the same commit.
+    Failing on several commits doesn't qualify; an always-failing test does
+    that too.
+  - Unrelated: the same test failed in the same way (same assertion or
+    error) on a commit without this change, such as `master` or a commit now
+    in `master` (`git merge-base --is-ancestor`). Cite those runs.
 
   A green rerun shows only that the failure is intermittent, not that the
   change didn't cause it. Correct anything you said earlier that the log
