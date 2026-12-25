@@ -1,7 +1,7 @@
 // The teacher workspace store: board widgets, workspace settings and saved
 // collections, persisted to the V2 multi-workspace localStorage format.
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 import { BackgroundType } from '@shared/types';
 import {
   LayoutFormat,
@@ -84,7 +84,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
     }),
     {
       name: 'workspace-storage', // Storage key name (used by custom adapter)
-      storage: createJSONStorage(() => workspaceStorage),
+      storage: workspaceStorage, // V2-aware adapter; serialises on its debounced flush
       partialize: (state): PersistedWorkspaceState => ({
         widgets: state.widgets,
         background: state.background,

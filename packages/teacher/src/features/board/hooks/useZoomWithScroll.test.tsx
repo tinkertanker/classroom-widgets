@@ -15,6 +15,9 @@ vi.mock('@shared/hooks/useWorkspace', () => ({
 }));
 
 import { useZoomWithScroll } from './useZoomWithScroll';
+import { useWorkspaceUiStore } from '../../../store/workspaceUiStore';
+
+const gestureScale = () => useWorkspaceUiStore.getState().gestureScale;
 
 interface ZoomInstallerProps {
   containerRef: React.RefObject<HTMLDivElement>;
@@ -39,6 +42,7 @@ describe('useZoomWithScroll', () => {
   beforeEach(() => {
     workspaceMock.value = 1;
     workspaceMock.setScale.mockReset();
+    useWorkspaceUiStore.setState({ gestureScale: null });
   });
 
   afterEach(() => {
@@ -95,19 +99,23 @@ describe('useZoomWithScroll', () => {
       clientY: 60
     });
     board.dispatchEvent(secondPinchEvent);
-    // Scale commits are coalesced into the animation frame: two wheel events
-    // produce a single setScale call with the final value
-    expect(workspaceMock.setScale).not.toHaveBeenCalled();
+    // Frames are coalesced into the animation frame and only move the
+    // transient gesture scale; the persisted scale commits once, when the
+    // gesture ends (here, the wheel-end timeout)
+    expect(gestureScale()).toBeNull();
     const wheelAnimationFrame = animationFrames.get(1);
     if (!wheelAnimationFrame) {
       throw new Error('Expected ctrl-wheel magnification to schedule a scroll update');
     }
     wheelAnimationFrame(0);
-    expect(workspaceMock.setScale).toHaveBeenCalledTimes(1);
-    expect(workspaceMock.setScale).toHaveBeenLastCalledWith(expect.closeTo(Math.exp(0.2)));
+    expect(gestureScale()).toBeCloseTo(Math.exp(0.2));
+    expect(workspaceMock.setScale).not.toHaveBeenCalled();
     expect(board.scrollLeft).toBeCloseTo(60 * Math.exp(0.2) - 40);
     expect(board.scrollTop).toBeCloseTo(90 * Math.exp(0.2) - 60);
     vi.advanceTimersByTime(100);
+    expect(workspaceMock.setScale).toHaveBeenCalledTimes(1);
+    expect(workspaceMock.setScale).toHaveBeenLastCalledWith(expect.closeTo(Math.exp(0.2)));
+    expect(gestureScale()).toBeNull();
 
     const getGestureHandler = (eventName: string): EventListener => {
       const listener = addEventListener.mock.calls.find(([type]) => type === eventName)?.[1];
@@ -137,19 +145,46 @@ describe('useZoomWithScroll', () => {
       throw new Error('Expected magnification to schedule a scroll update');
     }
     scheduledAnimationFrame(0);
-    expect(workspaceMock.setScale).toHaveBeenLastCalledWith(expect.closeTo(Math.exp(0.2) * 1.5));
+    expect(gestureScale()).toBeCloseTo(Math.exp(0.2) * 1.5);
     expect(board.scrollLeft).toBeCloseTo(60 * Math.exp(0.2) * 1.5 - 40);
     expect(board.scrollTop).toBeCloseTo(90 * Math.exp(0.2) * 1.5 - 60);
 
     const gestureEnd = new Event('gestureend', { cancelable: true });
     getGestureHandler('gestureend')(gestureEnd);
     expect(gestureEnd.defaultPrevented).toBe(true);
+    expect(workspaceMock.setScale).toHaveBeenCalledTimes(2);
+    expect(workspaceMock.setScale).toHaveBeenLastCalledWith(expect.closeTo(Math.exp(0.2) * 1.5));
+    expect(gestureScale()).toBeNull();
 
     rerender(<ZoomHarness isEnabled={false} />);
     expect(removeEventListener).toHaveBeenCalledWith('gesturestart', expect.anything());
     expect(removeEventListener).toHaveBeenCalledWith('gesturechange', expect.anything());
     expect(removeEventListener).toHaveBeenCalledWith('gestureend', expect.anything());
     expect(removeEventListener).toHaveBeenCalledWith('wheel', expect.anything());
+  });
+
+  // Widgets read the committed scale for react-rnd's drag maths. A press that
+  // lands before the wheel-end timeout must commit the gesture first, or the
+  // drag it starts runs at the pre-zoom scale.
+  it('commits an unsettled wheel zoom on pointerdown, before a widget drag can start', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<ZoomHarness isEnabled={false} />);
+    const board = screen.getByTestId('board');
+    const animationFrames = new Map<number, FrameRequestCallback>();
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      animationFrames.set(1, callback);
+      return 1;
+    });
+    vi.stubGlobal('cancelAnimationFrame', () => animationFrames.clear());
+    rerender(<ZoomHarness isEnabled />);
+
+    board.dispatchEvent(new WheelEvent('wheel', { cancelable: true, ctrlKey: true, deltaY: -10 }));
+    // Even with the frame still pending, the press commits the latest scale
+    board.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(workspaceMock.setScale).toHaveBeenCalledTimes(1);
+    expect(workspaceMock.setScale).toHaveBeenLastCalledWith(expect.closeTo(Math.exp(0.1)));
+    expect(gestureScale()).toBeNull();
+    expect(animationFrames.size).toBe(0);
   });
 
   // A ctrl-wheel event that arrives during a touch gesture must continue that
@@ -277,7 +312,7 @@ describe('useZoomWithScroll', () => {
     // the origin (and the derived active signal) must not move mid-gesture.
     gestureStart(createGestureEvent('gesturestart', 1, 999, 999));
     gestureChange(createGestureEvent('gesturechange', 2, 10, 10));
-    expect(workspaceMock.setScale).toHaveBeenLastCalledWith(2);
+    expect(gestureScale()).toBe(2);
     expect(board.scrollLeft).toBeCloseTo(10 * 2 - 10);
     expect(board.scrollTop).toBeCloseTo(10 * 2 - 10);
 
@@ -291,7 +326,7 @@ describe('useZoomWithScroll', () => {
     // A change event on the fresh gesture must apply against the new origin,
     // not any stale state left over from the first gesture.
     gestureChange(createGestureEvent('gesturechange', 0.5, 50, 50));
-    expect(workspaceMock.setScale).toHaveBeenLastCalledWith(1);
+    expect(gestureScale()).toBe(1);
     expect(board.scrollLeft).toBeCloseTo(30 * 1 - 50);
     expect(board.scrollTop).toBeCloseTo(30 * 1 - 50);
   });

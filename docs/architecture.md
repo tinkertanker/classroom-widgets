@@ -594,7 +594,11 @@ To prevent drag on interactive elements:
 
 ### Zoom Implementation
 
-Board supports pinch-to-zoom (0.5x - 2x):
+Board supports pinch-to-zoom (0.5x - 2x). During a gesture
+`useZoomWithScroll` only updates the transient `gestureScale` in
+`workspaceUiStore`, which the board and the zoom readout follow; the persisted
+workspace `scale` (read by widgets for drag and resize maths) is committed once
+when the gesture ends or a pointer goes down. A simplified sketch:
 
 ```typescript
 const useZoom = () => {

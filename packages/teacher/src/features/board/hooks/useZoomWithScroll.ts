@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { useWorkspace } from '@shared/hooks/useWorkspace';
+import { useWorkspaceUiStore } from '../../../store/workspaceUiStore';
 
 interface ZoomOptions {
   scaleSensitivity?: number;
@@ -28,7 +29,11 @@ export const useZoomWithScroll = (
   containerRef: React.RefObject<HTMLDivElement>,
   options: ZoomOptions = {}
 ) => {
+  // `scale` is the settled, persisted scale. Mid-gesture frames only update
+  // the transient gestureScale (read by the board and the zoom readout), so
+  // widgets don't re-render and the workspace isn't persisted every frame.
   const { scale, setScale } = useWorkspace();
+  const setGestureScale = useWorkspaceUiStore((state) => state.setGestureScale);
   const currentScaleRef = useRef(scale);
   const initialDistance = useRef<number | null>(null);
   const initialScale = useRef(1);
@@ -36,6 +41,7 @@ export const useZoomWithScroll = (
   const zoomOriginBoard = useRef<{ x: number; y: number } | null>(null);
   const wheelEndTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollRaf = useRef<number | null>(null);
+  const pendingScroll = useRef<{ x: number; y: number } | null>(null);
 
   const { scaleSensitivity = 0.01 } = options;
   const wheelSensitivity = 0.01;
@@ -61,18 +67,45 @@ export const useZoomWithScroll = (
       y: (touches[0].clientY + touches[1].clientY) / 2
     });
 
-    const scheduleScroll = (scrollX: number, scrollY: number) => {
+    // Render the latest zoom frame now. With `settle`, also commit the scale
+    // to the workspace store and leave gesture mode, so widgets (react-rnd's
+    // drag/resize maths) pick up the final scale.
+    const renderZoomFrame = (settle: boolean) => {
       if (scrollRaf.current !== null) {
         cancelAnimationFrame(scrollRaf.current);
-      }
-
-      scrollRaf.current = requestAnimationFrame(() => {
-        // Scroll clamps against the wrapper size, so the new scale must be laid out first
-        flushSync(() => setScale(currentScaleRef.current));
-        container.scrollLeft = scrollX;
-        container.scrollTop = scrollY;
         scrollRaf.current = null;
+      }
+      const scroll = pendingScroll.current;
+      pendingScroll.current = null;
+
+      // Scroll clamps against the wrapper size, so the new scale must be laid out first
+      flushSync(() => {
+        if (settle) {
+          setScale(currentScaleRef.current);
+          setGestureScale(null);
+        } else {
+          setGestureScale(currentScaleRef.current);
+        }
       });
+      if (scroll) {
+        container.scrollLeft = scroll.x;
+        container.scrollTop = scroll.y;
+      }
+    };
+
+    const settleZoom = () => {
+      if (scrollRaf.current === null && useWorkspaceUiStore.getState().gestureScale === null) return;
+      renderZoomFrame(true);
+    };
+
+    const scheduleScroll = (scrollX: number, scrollY: number) => {
+      pendingScroll.current = { x: scrollX, y: scrollY };
+      if (scrollRaf.current === null) {
+        scrollRaf.current = requestAnimationFrame(() => {
+          scrollRaf.current = null;
+          renderZoomFrame(false);
+        });
+      }
     };
 
     const applyZoom = (newScale: number) => {
@@ -127,6 +160,7 @@ export const useZoomWithScroll = (
     const handleTouchEnd = (event: TouchEvent) => {
       if (event.touches.length < 2) {
         resetZoomGesture();
+        settleZoom();
       }
     };
 
@@ -154,6 +188,7 @@ export const useZoomWithScroll = (
       if (zoomOriginBoard.current === null) return;
 
       resetZoomGesture();
+      settleZoom();
       event.preventDefault();
     };
 
@@ -170,9 +205,18 @@ export const useZoomWithScroll = (
       }
       wheelEndTimeout.current = setTimeout(() => {
         resetZoomGesture();
+        settleZoom();
         wheelEndTimeout.current = null;
       }, 100);
       event.preventDefault();
+    };
+
+    // A press can start a widget drag or resize before the wheel-end timeout
+    // fires (or during a touch gesture). Pointerdown precedes the mouse/touch
+    // events react-rnd starts on, so commit the scale first and the widget
+    // computes with the scale on screen.
+    const handlePointerDown = () => {
+      settleZoom();
     };
 
     container.addEventListener('touchstart', handleTouchStart, { passive: false });
@@ -183,6 +227,7 @@ export const useZoomWithScroll = (
     container.addEventListener('gesturechange', handleGestureChange, { passive: false });
     container.addEventListener('gestureend', handleGestureEnd, { passive: false });
     container.addEventListener('wheel', handleWheel, { passive: false });
+    container.addEventListener('pointerdown', handlePointerDown, { capture: true });
 
     return () => {
       container.removeEventListener('touchstart', handleTouchStart);
@@ -193,15 +238,21 @@ export const useZoomWithScroll = (
       container.removeEventListener('gesturechange', handleGestureChange);
       container.removeEventListener('gestureend', handleGestureEnd);
       container.removeEventListener('wheel', handleWheel);
+      container.removeEventListener('pointerdown', handlePointerDown, { capture: true });
 
       if (wheelEndTimeout.current) {
         clearTimeout(wheelEndTimeout.current);
       }
       if (scrollRaf.current !== null) {
         cancelAnimationFrame(scrollRaf.current);
-        // The cancelled frame owned the pending scale commit — don't lose it
+        scrollRaf.current = null;
+      }
+      // Don't lose a gesture that hasn't committed its scale yet
+      if (useWorkspaceUiStore.getState().gestureScale !== null || pendingScroll.current !== null) {
+        pendingScroll.current = null;
         setScale(currentScaleRef.current);
+        setGestureScale(null);
       }
     };
-  }, [containerRef, scaleSensitivity, setScale]);
+  }, [containerRef, scaleSensitivity, setScale, setGestureScale]);
 };

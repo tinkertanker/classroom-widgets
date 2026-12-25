@@ -3,6 +3,7 @@ import { FaWifi, FaExpand, FaCompress, FaPlus, FaMinus } from 'react-icons/fa6';
 import { clsx } from 'clsx';
 import { useWorkspace, useServerConnection, useBottomBar } from '@shared/hooks/useWorkspace';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
+import { useWorkspaceUiStore } from '../../../store/workspaceUiStore';
 import { useSession } from '../../../contexts/SessionContext';
 import SessionBanner from '../../session/components/SessionBanner';
 import { WorkspaceSwitcher } from '../../workspace';
@@ -17,7 +18,9 @@ interface TopControlsProps {
 }
 
 const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
-  const { scale, setScale } = useWorkspace();
+  const { scale: settledScale, setScale } = useWorkspace();
+  const gestureScale = useWorkspaceUiStore((state) => state.gestureScale);
+  const scale = gestureScale ?? settledScale;
   const { connected } = useServerConnection();
   const { sessionCode, connectionPhase } = useSession();
   const { showClock } = useBottomBar();

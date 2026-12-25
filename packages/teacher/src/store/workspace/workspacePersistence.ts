@@ -1,4 +1,4 @@
-import type { StateStorage } from 'zustand/middleware';
+import type { PersistStorage, StorageValue } from 'zustand/middleware';
 import { BackgroundType } from '@shared/types';
 import { createDefaultShortenerSettings } from '@shared/utils/urlShortener';
 import {
@@ -48,14 +48,19 @@ export function bindPersistWorkspaceId(source: () => string | null): void {
   currentWorkspaceIdSource = source;
 }
 
+type PersistedValue = StorageValue<PersistedWorkspaceState>;
+
+// JSON of the last value read or written, to skip writes that change nothing
 let lastPersistedZustandValue: string | null = null;
 
-// Persisting is expensive (two JSON.parse calls plus a full re-stringify of the
-// V2 storage object, written to two localStorage keys), and Zustand's persist
-// middleware calls setItem on every store change — including focus changes and
-// drag stops. Batch rapid updates and write at most once per window.
+// Persisting is expensive (stringifying the whole persisted state, then the
+// whole V2 storage object), and Zustand's persist middleware calls setItem on
+// every store change — including focus changes and drag stops. Hold the
+// latest value as the object Zustand hands over (store state is immutable, so
+// the reference stays valid) and serialise it once per window, when the
+// debounced write flushes.
 const PERSIST_DEBOUNCE_MS = 300;
-let pendingPersistValue: string | null = null;
+let pendingPersistValue: PersistedValue | null = null;
 // Workspace the pending value belongs to, captured when the write is queued:
 // another window can change currentWorkspaceId in localStorage before the
 // flush fires, and the value must not be written under the new id
@@ -102,8 +107,8 @@ if (typeof window !== 'undefined') {
  * format; that format's support was removed 2026-08 once no v1
  * population remained.)
  */
-export const workspaceStorage: StateStorage = {
-  getItem: (_name: string): string | null => {
+export const workspaceStorage: PersistStorage<PersistedWorkspaceState> = {
+  getItem: (_name: string): PersistedValue | null => {
     try {
       // First, try to load V2 format
       const v2Raw = localStorage.getItem(STORAGE_KEY);
@@ -114,7 +119,7 @@ export const workspaceStorage: StateStorage = {
           const currentWorkspace = v2Data.workspaces[v2Data.currentWorkspaceId];
           if (currentWorkspace) {
             const legacySettings = v2Data.globalSettings as LegacyGlobalSettings;
-            const zustandValue = JSON.stringify({
+            const zustandValue: PersistedValue = {
               state: {
                 widgets: currentWorkspace.widgets,
                 background: currentWorkspace.background,
@@ -123,15 +128,16 @@ export const workspaceStorage: StateStorage = {
                 widgetStates: currentWorkspace.widgetStates,
                 layoutFormat: currentWorkspace.layoutFormat || 'canvas',
                 theme: v2Data.globalSettings.theme,
-                bottomBar: legacySettings.bottomBar || legacySettings.toolbar,
+                // May be missing in old storage; onRehydrateStorage fills in defaults
+                bottomBar: (legacySettings.bottomBar || legacySettings.toolbar) as PersistedWorkspaceState['bottomBar'],
                 classEndTime: v2Data.globalSettings.classEndTime ?? null,
                 linkShortener: v2Data.globalSettings.linkShortener ?? createDefaultShortenerSettings(),
                 sessionCode: v2Data.session.code,
                 sessionCreatedAt: v2Data.session.createdAt
               },
               version: 0  // Zustand's internal version
-            });
-            lastPersistedZustandValue = zustandValue;
+            };
+            lastPersistedZustandValue = JSON.stringify(zustandValue);
             return zustandValue;
           }
         }
@@ -144,11 +150,7 @@ export const workspaceStorage: StateStorage = {
     }
   },
 
-  setItem: (_name: string, value: string): void => {
-    if (value === lastPersistedZustandValue && pendingPersistValue === null) {
-      return;
-    }
-
+  setItem: (_name: string, value: PersistedValue): void => {
     pendingPersistValue = value;
     try {
       pendingPersistWorkspaceId = currentWorkspaceIdSource();
@@ -179,16 +181,16 @@ export const workspaceStorage: StateStorage = {
 // skip re-parsing localStorage when nothing else touched it since.
 let lastWrittenV2: { raw: string; data: StorageFormatV2 } | null = null;
 
-function writeStorageValue(value: string, capturedWorkspaceId?: string | null): void {
-    if (value === lastPersistedZustandValue) {
-      return;
-    }
-
+function writeStorageValue(value: PersistedValue, capturedWorkspaceId?: string | null): void {
     try {
-      // Zustand serialised this from partialize; fields may still be missing
-      // when it rehydrated from older storage
-      const zustandData = JSON.parse(value) as { state: Partial<PersistedWorkspaceState> };
-      const state = zustandData.state;
+      const serialised = JSON.stringify(value);
+      if (serialised === lastPersistedZustandValue) {
+        return;
+      }
+
+      // Zustand built this from partialize; fields may still be missing when
+      // it rehydrated from older storage
+      const state: Partial<PersistedWorkspaceState> = value.state;
 
       // Load existing V2 data or create new
       let v2Data: StorageFormatV2;
@@ -215,7 +217,7 @@ function writeStorageValue(value: string, capturedWorkspaceId?: string | null): 
         if (capturedWorkspaceId) {
           // The captured workspace was deleted (e.g. by another window)
           // before the flush — drop the write rather than resurrect it
-          lastPersistedZustandValue = value;
+          lastPersistedZustandValue = serialised;
           return;
         }
         currentWorkspace = createDefaultWorkspace(currentWorkspaceId);
@@ -250,7 +252,7 @@ function writeStorageValue(value: string, capturedWorkspaceId?: string | null): 
       const raw = JSON.stringify(v2Data);
       localStorage.setItem(STORAGE_KEY, raw);
       lastWrittenV2 = { raw, data: v2Data };
-      lastPersistedZustandValue = value;
+      lastPersistedZustandValue = serialised;
 
     } catch (error) {
       console.error('[Storage] Error writing storage:', error);
