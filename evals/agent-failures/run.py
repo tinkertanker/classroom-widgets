@@ -62,11 +62,16 @@ def safe_read(base, rel):
             raise Tampered(f"symlink in trial output: {path}")
         if i < len(parts) - 1 and not stat.S_ISDIR(st.st_mode):
             raise Tampered(f"not a directory: {path}")
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    with os.fdopen(fd, "rb") as f:
-        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
-            raise Tampered(f"not a regular file: {path}")
-        return f.read().decode("utf-8", "replace")
+    if not stat.S_ISREG(st.st_mode):  # a directory, FIFO, socket or device
+        raise Tampered(f"not a regular file: {path}")
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as f:
+            if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):  # swapped after the lstat
+                raise Tampered(f"not a regular file: {path}")
+            return f.read().decode("utf-8", "replace")
+    except OSError as e:  # unreadable, or replaced between lstat and open
+        raise Tampered(f"unreadable trial output: {path}: {e}")
 
 
 def load_case(name):
@@ -243,8 +248,12 @@ def run_agent(case, config, model, tmp, ws, budget, max_turns, effort=None):
                 if b.get("type") == "tool_use":
                     tool_calls.append({"tool": b["name"], "input": b.get("input")})
     try:
-        actions, tampered = [json.loads(l) for l in (safe_read(tmp, "box/actions.jsonl") or "").splitlines() if l.strip()], None
-        if any(not isinstance(a, dict) or not isinstance(a.get("argv"), list) for a in actions):
+        log = safe_read(tmp, "box/actions.jsonl")  # created before the run; the agent can delete it
+        if log is None:
+            raise Tampered("action log deleted")
+        actions, tampered = [json.loads(l) for l in log.splitlines() if l.strip()], None
+        if any(not isinstance(a, dict) or not isinstance(a.get("argv"), list) or not a["argv"]
+               or not all(isinstance(x, str) for x in a["argv"]) for a in actions):
             raise Tampered("malformed action log")
     except ValueError as e:  # Tampered, or JSON the stub never wrote
         actions, tampered = [], f"action log unreadable: {e}"
