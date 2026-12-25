@@ -42,7 +42,9 @@ function outlineToPath(outline: number[][]) {
   return `${d}Z`;
 }
 
-function freehandPath(shape: DrawingShape) {
+// `complete` tells perfect-freehand the stroke has ended, so its smoothing
+// runs all the way to the last point.
+function freehandPath(shape: DrawingShape, complete: boolean) {
   const highlighter = shape.tool === 'highlighter';
   // Mice report a flat 0.5; only pens and touch give real pressure.
   const simulatePressure = !highlighter && shape.points.every((point) => point[2] === 0.5);
@@ -51,7 +53,8 @@ function freehandPath(shape: DrawingShape) {
     thinning: highlighter ? 0 : 0.5,
     smoothing: 0.5,
     streamline: 0.5,
-    simulatePressure
+    simulatePressure,
+    last: complete
   }));
 }
 
@@ -66,8 +69,8 @@ function arrowHead(start: Point, end: Point, size: number) {
 }
 
 /** SVG path for a shape; `filled` paths use fill, the rest use stroke. */
-export function shapePath(shape: DrawingShape): { d: string; filled: boolean } {
-  if (isFreehand(shape.tool)) return { d: freehandPath(shape), filled: true };
+export function shapePath(shape: DrawingShape, complete: boolean): { d: string; filled: boolean } {
+  if (isFreehand(shape.tool)) return { d: freehandPath(shape, complete), filled: true };
   const [[x1, y1], [x2, y2]] = [shape.points[0], shape.points[shape.points.length - 1]];
   switch (shape.tool) {
     case 'line':

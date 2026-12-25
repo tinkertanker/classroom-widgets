@@ -146,6 +146,13 @@ function App() {
 
 
 
+  // Drawing replaces sticker placement, however it was opened.
+  useEffect(() => {
+    if (drawingOpen && stickerStateRef.current.mode) {
+      updateStickerMode(false);
+    }
+  }, [drawingOpen, updateStickerMode]);
+
   // Disable sticker mode when switching to column layout
   useEffect(() => {
     if (layoutFormat === 'column' && stickerMode) {
@@ -209,14 +216,16 @@ function App() {
       }
 
       // D opens the web drawing layer; it handles its own keys once open.
+      // Dialogs and voice control sit above it, so they keep the D key.
       if (
         !isNativeDesktop() &&
         e.key.toLowerCase() === 'd' &&
         !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat &&
-        !isTypingTarget(e.target)
+        !isTypingTarget(e.target) &&
+        !isVoiceControlActive &&
+        !document.querySelector('[role="dialog"]')
       ) {
         e.preventDefault();
-        if (stickerMode) updateStickerMode(false);
         useDrawingStore.getState().setOpen(true);
         return;
       }

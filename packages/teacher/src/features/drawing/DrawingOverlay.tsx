@@ -5,6 +5,7 @@ import {
   FaRotateLeft, FaRotateRight, FaTrashCan, FaKeyboard, FaXmark
 } from 'react-icons/fa6';
 import { dropdownContainer, zIndex } from '@shared/utils/styles';
+import { isTypingTarget } from '../widgets/shared/utils/keyboard';
 import {
   DRAWING_BACKGROUNDS, DRAWING_COLORS, DRAWING_SIZES, useDrawingStore,
   type DrawingBackground, type DrawingShape, type DrawingTool
@@ -54,8 +55,8 @@ const SHORTCUTS: [string, string][] = [
   ['Esc', 'Stop drawing']
 ];
 
-const ShapePath = memo(function ShapePath({ shape }: { shape: DrawingShape }) {
-  const { d, filled } = shapePath(shape);
+const ShapePath = memo(function ShapePath({ shape, complete = true }: { shape: DrawingShape; complete?: boolean }) {
+  const { d, filled } = shapePath(shape, complete);
   return (
     <path
       d={d}
@@ -70,6 +71,21 @@ const ShapePath = memo(function ShapePath({ shape }: { shape: DrawingShape }) {
 });
 
 let nextShapeId = 1;
+
+// Mice and touch screens report a flat or meaningless pressure; only pens taper.
+function pressureOf(event: PointerEvent) {
+  return event.pointerType === 'pen' ? event.pressure || 0.5 : 0.5;
+}
+
+// Points every half eraser radius from `from` to `to`, so a fast sweep that
+// jumps over a thin line still touches it.
+function sweep(from: [number, number], to: [number, number]): [number, number][] {
+  const steps = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / (ERASER_RADIUS / 2)));
+  return Array.from({ length: steps }, (_, i) => {
+    const t = (i + 1) / steps;
+    return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+  });
+}
 
 function stepSize(size: number, direction: 1 | -1) {
   const index = DRAWING_SIZES.findIndex((option) => option.value === size);
@@ -95,6 +111,12 @@ const DrawingOverlay: React.FC = () => {
   // progress lives in refs and state only mirrors it for drawing.
   const draftRef = useRef<DrawingShape | null>(null);
   const erasingRef = useRef<DrawingShape[] | null>(null);
+  const lastEraseRef = useRef<[number, number]>([0, 0]);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  // Undo, redo and clear wait until the stroke or erase in progress ends;
+  // otherwise releasing it would commit the shapes from before the edit.
+  const gestureActive = () => pointerRef.current !== null;
   const updateDraft = (shape: DrawingShape | null) => {
     draftRef.current = shape;
     setDraft(shape);
@@ -104,10 +126,26 @@ const DrawingOverlay: React.FC = () => {
     setErasing(remaining);
   };
 
+  // The rest of the app is covered, so it leaves the tab order and focus moves
+  // to the panel; focus returns to where it was when drawing closes.
+  useEffect(() => {
+    const layer = layerRef.current;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const covered = Array.from(layer?.parentElement?.children ?? [])
+      .filter((element) => element !== layer && !element.hasAttribute('inert'));
+    covered.forEach((element) => element.setAttribute('inert', ''));
+    toolbarRef.current?.focus();
+    return () => {
+      covered.forEach((element) => element.removeAttribute('inert'));
+      previous?.focus();
+    };
+  }, []);
+
   // Every key goes to the drawing layer first, so widget shortcuts underneath
   // (sound effect numbers, Snake arrows, Cmd+K) stay quiet while it is open.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || isTypingTarget(e.target)) return;
       e.stopImmediatePropagation();
       shiftRef.current = e.shiftKey;
       const store = useDrawingStore.getState();
@@ -116,10 +154,11 @@ const DrawingOverlay: React.FC = () => {
       let handled = true;
 
       if (mod && key === 'z') {
-        if (e.shiftKey) store.redo();
+        if (gestureActive()) { /* wait for the gesture to end */ }
+        else if (e.shiftKey) store.redo();
         else store.undo();
       } else if (mod && key === 'y') {
-        store.redo();
+        if (!gestureActive()) store.redo();
       } else if (mod || e.altKey) {
         handled = false;
       } else if (e.key === 'Escape') {
@@ -135,7 +174,7 @@ const DrawingOverlay: React.FC = () => {
       } else if (e.key === '?') {
         setShowHelp((open) => !open);
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (store.shapes.length > 0) store.commit([]);
+        if (!gestureActive() && store.shapes.length > 0) store.commit([]);
       } else if (e.key === '[' || e.key === '-') {
         store.setSize(stepSize(store.size, -1));
       } else if (e.key === ']' || e.key === '=' || e.key === '+') {
@@ -164,9 +203,37 @@ const DrawingOverlay: React.FC = () => {
     };
   }, [showHelp]);
 
-  const eraseAt = (remaining: DrawingShape[], x: number, y: number) => {
-    const kept = remaining.filter((shape) => !shapeHitsPoint(shape, [x, y], ERASER_RADIUS));
+  const eraseAlong = (remaining: DrawingShape[], points: [number, number][]) => {
+    const kept = remaining.filter((shape) => !points.some((point) => shapeHitsPoint(shape, point, ERASER_RADIUS)));
     return kept.length === remaining.length ? remaining : kept;
+  };
+
+  // Folds the pointer events since the last update into the shape in progress.
+  const extendDraft = (draft: DrawingShape, e: React.PointerEvent) => {
+    if (isFreehand(draft.tool)) {
+      const events = e.nativeEvent.getCoalescedEvents?.() ?? [];
+      const added = (events.length > 0 ? events : [e.nativeEvent])
+        .map((event) => toPoint(event.clientX, event.clientY, pressureOf(event)));
+      return { ...draft, points: [...draft.points, ...added] };
+    }
+    const start = draft.points[0];
+    const end: [number, number] = shiftRef.current || e.shiftKey
+      ? constrainEnd(draft.tool, [start[0], start[1]], [e.clientX, e.clientY])
+      : [e.clientX, e.clientY];
+    return { ...draft, points: [start, toPoint(end[0], end[1], 0.5)] };
+  };
+
+  const eraseTo = (e: React.PointerEvent) => {
+    const erasing = erasingRef.current;
+    if (!erasing) return null;
+    const events = e.nativeEvent.getCoalescedEvents?.() ?? [];
+    let remaining = erasing;
+    for (const event of events.length > 0 ? events : [e.nativeEvent]) {
+      const point: [number, number] = [event.clientX, event.clientY];
+      remaining = eraseAlong(remaining, sweep(lastEraseRef.current, point));
+      lastEraseRef.current = point;
+    }
+    return remaining;
   };
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -177,10 +244,11 @@ const DrawingOverlay: React.FC = () => {
     setShowHelp(false);
 
     if (tool === 'eraser') {
-      updateErasing(eraseAt(shapes, e.clientX, e.clientY));
+      lastEraseRef.current = [e.clientX, e.clientY];
+      updateErasing(eraseAlong(shapes, [[e.clientX, e.clientY]]));
       return;
     }
-    const point = toPoint(e.clientX, e.clientY, e.pressure || 0.5);
+    const point = toPoint(e.clientX, e.clientY, pressureOf(e.nativeEvent));
     updateDraft({ id: nextShapeId++, tool, color, size, points: [point, point] });
   };
 
@@ -188,48 +256,38 @@ const DrawingOverlay: React.FC = () => {
     if (tool === 'eraser') setEraserAt([e.clientX, e.clientY]);
     if (e.pointerId !== pointerRef.current) return;
 
-    const erasing = erasingRef.current;
-    if (erasing) {
-      const events = e.nativeEvent.getCoalescedEvents?.() ?? [e.nativeEvent];
-      let remaining = erasing;
-      for (const event of events) remaining = eraseAt(remaining, event.clientX, event.clientY);
-      if (remaining !== erasing) updateErasing(remaining);
+    const remaining = eraseTo(e);
+    if (remaining) {
+      if (remaining !== erasingRef.current) updateErasing(remaining);
       return;
     }
-    const draft = draftRef.current;
-    if (!draft) return;
-
-    if (isFreehand(draft.tool)) {
-      const events = e.nativeEvent.getCoalescedEvents?.() ?? [e.nativeEvent];
-      const added = events.map((event) => toPoint(event.clientX, event.clientY, event.pressure || 0.5));
-      updateDraft({ ...draft, points: [...draft.points, ...added] });
-    } else {
-      const start = draft.points[0];
-      const end: [number, number] = shiftRef.current || e.shiftKey
-        ? constrainEnd(draft.tool, [start[0], start[1]], [e.clientX, e.clientY])
-        : [e.clientX, e.clientY];
-      updateDraft({ ...draft, points: [start, toPoint(end[0], end[1], 0.5)] });
-    }
+    if (draftRef.current) updateDraft(extendDraft(draftRef.current, e));
   };
 
   const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.pointerId !== pointerRef.current) return;
     pointerRef.current = null;
 
-    const erasing = erasingRef.current;
+    // The release position counts too, so fast strokes end under the pointer.
+    const erasing = eraseTo(e);
     if (erasing) {
       if (erasing !== shapes) commit(erasing);
       updateErasing(null);
       return;
     }
-    const draft = draftRef.current;
-    if (!draft) return;
+    if (!draftRef.current) return;
+    const draft = extendDraft(draftRef.current, e);
     updateDraft(null);
     const [start, end] = [draft.points[0], draft.points[draft.points.length - 1]];
-    // A click with a shape tool draws nothing; a click with the pen leaves a dot.
-    if (isFreehand(draft.tool) || Math.hypot(end[0] - start[0], end[1] - start[1]) > 3) {
-      commit([...shapes, draft]);
-    }
+    const width = Math.abs(end[0] - start[0]);
+    const height = Math.abs(end[1] - start[1]);
+    // A click with a shape tool draws nothing, and a box or oval needs both
+    // sides; a click with the pen leaves a dot.
+    const visible = isFreehand(draft.tool)
+      || (draft.tool === 'rectangle' || draft.tool === 'ellipse'
+        ? width > 3 && height > 3
+        : Math.hypot(width, height) > 3);
+    if (visible) commit([...shapes, draft]);
   };
 
   const handlePointerCancel = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -251,6 +309,7 @@ const DrawingOverlay: React.FC = () => {
 
   return (
     <div
+      ref={layerRef}
       className={clsx('fixed inset-0', zIndex.drawing, BACKGROUND_CLASSES[background])}
       data-testid="drawing-layer"
       data-background={background}
@@ -264,10 +323,12 @@ const DrawingOverlay: React.FC = () => {
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
+        onLostPointerCapture={handlePointerCancel}
+        onContextMenu={(e) => e.preventDefault()}
         onPointerLeave={() => setEraserAt(null)}
       >
         {visibleShapes.map((shape) => <ShapePath key={shape.id} shape={shape} />)}
-        {draft && <ShapePath shape={draft} />}
+        {draft && <ShapePath shape={draft} complete={false} />}
         {tool === 'eraser' && eraserAt && (
           <circle
             cx={eraserAt[0]}
@@ -281,11 +342,14 @@ const DrawingOverlay: React.FC = () => {
         )}
       </svg>
 
-      <div className="absolute left-1/2 top-3 -translate-x-1/2 select-none">
+      {/* The panel wraps on narrow screens so Stop drawing stays reachable by touch. */}
+      <div className="pointer-events-none absolute inset-x-2 top-3 flex justify-center select-none">
         <div
+          ref={toolbarRef}
+          tabIndex={-1}
           role="toolbar"
           aria-label="Drawing tools"
-          className={clsx('flex items-center gap-0.5 p-1 shadow-lg', dropdownContainer)}
+          className={clsx('pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 p-1 shadow-lg outline-none', dropdownContainer)}
         >
           {TOOLS.map(({ tool: option, label, keys, icon: Icon }) => (
             <button
@@ -351,13 +415,13 @@ const DrawingOverlay: React.FC = () => {
             {BACKGROUND_LABELS[background]}
           </button>
           {divider}
-          <button type="button" className={panelButton(false)} title="Undo (⌘/Ctrl+Z)" aria-label="Undo" disabled={past.length === 0} onClick={undo}>
+          <button type="button" className={panelButton(false)} title="Undo (⌘/Ctrl+Z)" aria-label="Undo" disabled={past.length === 0} onClick={() => { if (!gestureActive()) undo(); }}>
             <FaRotateLeft className={clsx('h-4 w-4', past.length === 0 && 'opacity-30')} />
           </button>
-          <button type="button" className={panelButton(false)} title="Redo (⌘/Ctrl+Shift+Z)" aria-label="Redo" disabled={future.length === 0} onClick={redo}>
+          <button type="button" className={panelButton(false)} title="Redo (⌘/Ctrl+Shift+Z)" aria-label="Redo" disabled={future.length === 0} onClick={() => { if (!gestureActive()) redo(); }}>
             <FaRotateRight className={clsx('h-4 w-4', future.length === 0 && 'opacity-30')} />
           </button>
-          <button type="button" className={panelButton(false)} title="Clear everything (Delete)" aria-label="Clear drawing" disabled={shapes.length === 0} onClick={() => commit([])}>
+          <button type="button" className={panelButton(false)} title="Clear everything (Delete)" aria-label="Clear drawing" disabled={shapes.length === 0} onClick={() => { if (!gestureActive()) commit([]); }}>
             <FaTrashCan className={clsx('h-4 w-4', shapes.length === 0 && 'opacity-30')} />
           </button>
           <button
@@ -378,7 +442,7 @@ const DrawingOverlay: React.FC = () => {
         {showHelp && (
           <section
             aria-label="Drawing shortcuts"
-            className={clsx('absolute right-0 top-full mt-2 w-80 p-3 text-sm text-warm-gray-800 dark:text-warm-gray-100', dropdownContainer)}
+            className={clsx('pointer-events-auto absolute right-0 top-full mt-2 max-h-[calc(100vh-6rem)] w-80 max-w-full overflow-y-auto p-3 text-sm text-warm-gray-800 dark:text-warm-gray-100', dropdownContainer)}
           >
             <h2 className="mb-2 font-semibold">Keyboard shortcuts</h2>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">

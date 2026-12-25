@@ -1,15 +1,18 @@
 // Run: CHROME_BIN=/path/to/chrome pnpm --filter @classroom-widgets/teacher e2e:drawing
-// Failure modes: D opening while the teacher types, keys leaking to the board
-// (Cmd+K launcher) while drawing, shapes landing away from the pointer, Shift
-// not constraining, colour and thickness keys not reaching the next stroke,
-// the eraser removing untouched shapes, undo/redo/clear losing work, panel
-// clicks drawing ink, and drawings lost when the layer is closed and reopened.
+// Failure modes: D opening while the teacher types or under a dialog, sticker
+// mode surviving the pen button, keys or focus reaching the covered board
+// (Cmd+K launcher) while drawing, shapes landing away from the pointer, fast
+// strokes ending short and fast eraser sweeps skipping lines, Shift not
+// constraining, colour and thickness keys not reaching the next stroke, the
+// eraser removing untouched shapes, undo/redo/clear losing work or being
+// reverted by a gesture in progress, panel clicks drawing ink, the panel not
+// fitting a phone, and drawings lost when the layer is closed and reopened.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createStepLog, newTeacherContext, prepareEvidence, startStack } from './harness.mjs';
 
-const evidence = prepareEvidence('drawing', ['drawing.txt', 'white.png', 'see-through.png', 'black.png', 'shortcuts.png']);
+const evidence = prepareEvidence('drawing', ['drawing.txt', 'white.png', 'see-through.png', 'black.png', 'shortcuts.png', 'phone.png']);
 const { step, write } = createStepLog(join(evidence, 'drawing.txt'));
 let stack;
 let browser;
@@ -45,22 +48,34 @@ try {
   };
   const near = (actual, expected, slack, label) => assert.ok(Math.abs(actual - expected) <= slack, `${label}: ${actual} not within ${slack} of ${expected}`);
 
-  // Typing a "d" in the widget search must not open the drawing layer.
+  // A "d" typed into the widget search, or pressed on a launcher item, belongs
+  // to the dialog, not the drawing layer.
   await page.keyboard.press('Control+k');
   const search = page.getByRole('textbox', { name: 'Search widgets' });
   await search.fill('Timer');
   await search.press('d');
-  assert.equal(await layer.count(), 0, 'D while typing leaves the drawing layer closed');
+  assert.equal(await search.inputValue(), 'Timerd', 'the search box receives the d');
+  await search.fill('Timer');
+  await search.press('ArrowDown');
+  await page.keyboard.press('d');
+  await page.waitForTimeout(500);
+  assert.equal(await layer.count(), 0, 'D under an open dialog leaves the drawing layer closed');
   await search.fill('Timer');
   await search.press('Enter');
   await page.getByRole('dialog').waitFor({ state: 'detached' });
-  step('PASS: D typed into the widget search does not open drawing');
+  step('PASS: D typed into the widget search or on a launcher item does not open drawing');
 
-  await page.keyboard.press('d');
+  // The pen button replaces sticker mode, whose banner would cover the panel.
+  await page.evaluate(() => window.setStickerMode(true, 'star'));
+  await page.getByText('Sticker Mode Active').waitFor();
+  await page.getByRole('button', { name: 'Draw on screen' }).click();
   await layer.waitFor();
+  assert.equal(await page.getByText('Sticker Mode Active').count(), 0);
   assert.equal(await layer.getAttribute('data-background'), 'white');
   assert.equal(await page.getByRole('button', { name: 'Pen', exact: true }).getAttribute('aria-pressed'), 'true');
-  step('PASS: D opens a white drawing layer with the pen selected');
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'toolbar', 'focus moves to the panel');
+  assert.ok(await page.evaluate(() => Boolean(document.querySelector('.board-scroll-container')?.closest('[inert]'))), 'covered board is inert');
+  step('PASS: the pen button ends sticker mode and opens a white layer that takes focus from the covered board');
 
   // A wavy pen stroke with the default colour and size.
   await page.mouse.move(200, 330);
@@ -99,6 +114,13 @@ try {
   assert.equal(drawn[2].width, 6);
   step('PASS: Shift+drag with O draws a circle sized by the longer side');
 
+  // A fast pen flick with one move event still ends under the pointer.
+  await page.keyboard.press('p');
+  await drag([200, 700], [600, 700], { steps: 1 });
+  near((await shapes())[3].box.right, 600, 12, 'fast stroke reaches the release point');
+  await page.keyboard.press('Control+z');
+  step('PASS: a one-move pen flick ends at the release point');
+
   await page.keyboard.press('a');
   await drag([200, 600], [500, 600]);
   await page.keyboard.press('h');
@@ -131,6 +153,13 @@ try {
   assert.ok(!drawn.some(shape => shape.stroke === '#1971c2' && shape.width === 24), 'rectangle erased');
   step('PASS: eraser removes only the shape it touches');
 
+  // One fast move from above the arrow to below it still erases it.
+  await drag([350, 570], [350, 630], { steps: 1 });
+  assert.equal((await shapes()).length, 3, 'a sweep across the arrow erases it');
+  await page.keyboard.press('Control+z');
+  assert.equal((await shapes()).length, 4);
+  step('PASS: a fast eraser sweep across a thin arrow erases it');
+
   await page.keyboard.press('Control+z');
   assert.equal((await shapes()).length, 5);
   await page.keyboard.press('Control+Shift+z');
@@ -140,6 +169,20 @@ try {
   await page.keyboard.press('Control+z');
   assert.equal((await shapes()).length, 4);
   step('PASS: undo restores the erased rectangle, redo erases it again, Delete clears and undo brings everything back');
+
+  // Delete pressed mid-erase waits for the gesture instead of being reverted by it.
+  await page.mouse.move(1100, 150);
+  await page.mouse.down();
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Control+z');
+  await page.mouse.up();
+  assert.equal((await shapes()).length, 4);
+  // The earlier Delete is still redoable: the gesture kept redo history.
+  await page.keyboard.press('Control+Shift+z');
+  assert.equal((await shapes()).length, 0, 'redo history survives the gesture');
+  await page.keyboard.press('Control+z');
+  assert.equal((await shapes()).length, 4);
+  step('PASS: Delete and undo during an erase gesture change nothing and keep redo history');
 
   await page.keyboard.press('b');
   assert.equal(await layer.getAttribute('data-background'), 'clear');
@@ -159,12 +202,24 @@ try {
   assert.equal(await layer.count(), 1, 'first Escape only closes the shortcut list');
   await page.keyboard.press('Escape');
   await layer.waitFor({ state: 'detached' });
-  step('PASS: ? shows the shortcut list; Escape closes it, then the drawing layer');
+  await page.getByTitle('More widgets (⌘K)').waitFor();
+  await page.waitForTimeout(500);
+  assert.equal(await page.getByRole('dialog').count(), 0, 'Cmd/Ctrl+K pressed while drawing does not open the launcher later');
+  step('PASS: ? shows the shortcut list; Escape closes it, then the layer, and the widget bar returns without a leaked launcher');
 
-  await page.getByRole('button', { name: 'Draw on screen' }).click();
+  await page.keyboard.press('d');
   await layer.waitFor();
   assert.equal((await shapes()).length, 4);
-  step('PASS: the top bar button reopens the layer with the drawing kept');
+  step('PASS: D reopens the layer with the drawing kept');
+
+  // On a phone the panel wraps, and Stop drawing stays on screen for touch.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const panel = await page.getByRole('toolbar', { name: 'Drawing tools' }).boundingBox();
+  assert.ok(panel.x >= 0 && panel.x + panel.width <= 390, `panel fits the phone width: ${JSON.stringify(panel)}`);
+  await page.screenshot({ path: join(evidence, 'phone.png') });
+  await page.getByRole('button', { name: 'Stop drawing' }).click({ trial: false });
+  await layer.waitFor({ state: 'detached' });
+  step('PASS: at 390 px the panel fits and Stop drawing closes the layer');
 
   assert.deepEqual(errors, []);
   step('PASS: no page errors');
