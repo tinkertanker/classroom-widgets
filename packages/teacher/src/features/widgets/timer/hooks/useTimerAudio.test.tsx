@@ -20,6 +20,7 @@ describe('useTimerAudio', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -76,45 +77,112 @@ describe('useTimerAudio', () => {
     }
   });
 
-  // Only the next tune is buffered ahead. If its download failed (for example
-  // the app went offline after the last timer ended), play() on it rejects and
-  // the timer would end in silence until a reload.
-  describe('when the next tune failed to load', () => {
-    const fail = (audio: HTMLAudioElement) =>
-      Object.defineProperty(audio, 'error', { configurable: true, value: { code: 4 } });
-    const playCalls = () => audioElements.map((audio) => (audio.play as ReturnType<typeof vi.fn>).mock.calls.length);
-    const next = () => audioElements.find((audio) => audio.preload === 'auto' && (audio.play as ReturnType<typeof vi.fn>).mock.calls.length === 0)!;
+  // Only the next tune is buffered ahead. If its download failed or stalled
+  // (for example the app went offline after the last timer ended), playing it
+  // would end the timer in silence, or ring late once the network returns.
+  describe('when the next tune is not playable', () => {
+    type Mock = ReturnType<typeof vi.fn>;
+    const set = (audio: HTMLAudioElement, state: { readyState: number; networkState: number; error: { code: number } | null }) => {
+      for (const [key, value] of Object.entries(state)) Object.defineProperty(audio, key, { configurable: true, value });
+    };
+    const buffered = (audio: HTMLAudioElement) => set(audio, { readyState: 4, networkState: 1, error: null });
+    const stalled = (audio: HTMLAudioElement) => set(audio, { readyState: 0, networkState: 2, error: null });
+    const failed = (audio: HTMLAudioElement) => set(audio, { readyState: 0, networkState: 3, error: { code: 4 } });
+    // Never preloaded (iOS Safari and Android Chrome may ignore preload).
+    const idle = (audio: HTMLAudioElement) => set(audio, { readyState: 0, networkState: 1, error: null });
+    const plays = (audio: HTMLAudioElement) => (audio.play as Mock).mock.calls.length;
+    const next = () => audioElements.find((audio) => audio.preload === 'auto' && plays(audio) === 0)!;
+    const end = async (result: { current: { playSound: () => void } }) => {
+      await act(async () => result.current.playSound());
+    };
 
-    it('replays the last tune and retries the failed one', () => {
+    it('replays the last tune and retries the failed one', async () => {
       const { result } = renderHook(() => useTimerAudio({ soundUrls: ['a.mp3', 'b.mp3', 'c.mp3'] }));
-      act(() => result.current.playSound());
-      const first = audioElements[playCalls().indexOf(1)];
-      const failed = next();
-      fail(failed);
+      await end(result);
+      const first = audioElements.find((audio) => plays(audio) === 1)!;
+      buffered(first);
+      const broken = next();
+      failed(broken);
 
-      act(() => result.current.playSound());
+      await end(result);
 
-      expect(failed.play).not.toHaveBeenCalled();
+      expect(broken.play).not.toHaveBeenCalled();
+      expect(broken.load).toHaveBeenCalledTimes(1);
       expect(first.play).toHaveBeenCalledTimes(2);
-      expect(failed.load).toHaveBeenCalledTimes(1);
 
       // Once the retry succeeds, the retried tune plays next.
-      Object.defineProperty(failed, 'error', { configurable: true, value: null });
-      act(() => result.current.playSound());
-      expect(failed.play).toHaveBeenCalledTimes(1);
+      buffered(broken);
+      await end(result);
+      expect(broken.play).toHaveBeenCalledTimes(1);
     });
 
-    it('retries and plays it when no tune has played yet', () => {
+    it('replays the last tune while the next one is still downloading, without restarting it', async () => {
+      const { result } = renderHook(() => useTimerAudio({ soundUrls: ['a.mp3', 'b.mp3', 'c.mp3'] }));
+      await end(result);
+      const first = audioElements.find((audio) => plays(audio) === 1)!;
+      buffered(first);
+      const slow = next();
+      stalled(slow);
+
+      await end(result);
+      await end(result);
+
+      expect(slow.play).not.toHaveBeenCalled();
+      expect(slow.load).not.toHaveBeenCalled();
+      expect(first.play).toHaveBeenCalledTimes(3);
+
+      buffered(slow);
+      await end(result);
+      expect(slow.play).toHaveBeenCalledTimes(1);
+    });
+
+    it('plays a tune that was never preloaded rather than replaying one forever', async () => {
+      const { result } = renderHook(() => useTimerAudio({ soundUrls: ['a.mp3', 'b.mp3', 'c.mp3'] }));
+      await end(result);
+      buffered(audioElements.find((audio) => plays(audio) === 1)!);
+      const unloaded = next();
+      idle(unloaded);
+
+      await end(result);
+
+      expect(unloaded.play).toHaveBeenCalledTimes(1);
+    });
+
+    it('falls back to a tune that played, not one whose play was rejected', async () => {
+      // Pick a, then b, then c.
+      vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0.4).mockReturnValue(0.7);
+      const { result } = renderHook(() => useTimerAudio({ soundUrls: ['a.mp3', 'b.mp3', 'c.mp3'] }));
+      const [good, rejected, broken] = audioElements;
+      await end(result);
+      buffered(good);
+      // b is attempted, but its download breaks mid-play...
+      idle(rejected);
+      (rejected.play as Mock).mockImplementation(() => Promise.reject(new Error('NotSupportedError')));
+      await end(result);
+      failed(rejected);
+      // ...and c, the tune after it, fails to preload.
+      expect(broken.preload).toBe('auto');
+      failed(broken);
+
+      await end(result);
+      await end(result);
+
+      expect(good.play).toHaveBeenCalledTimes(3);
+      expect(rejected.play).toHaveBeenCalledTimes(1);
+      expect(broken.play).not.toHaveBeenCalled();
+    });
+
+    it('retries and plays the failed tune when nothing else is buffered', async () => {
       const { result } = renderHook(() => useTimerAudio({ soundUrls: ['a.mp3', 'b.mp3'] }));
-      const failed = audioElements.find((audio) => audio.preload === 'auto')!;
-      fail(failed);
+      const broken = audioElements.find((audio) => audio.preload === 'auto')!;
+      failed(broken);
 
-      act(() => result.current.playSound());
+      await end(result);
 
-      expect(failed.load).toHaveBeenCalledTimes(1);
-      expect(failed.play).toHaveBeenCalledTimes(1);
-      expect((failed.load as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0])
-        .toBeLessThan((failed.play as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]);
+      expect(broken.load).toHaveBeenCalledTimes(1);
+      expect(broken.play).toHaveBeenCalledTimes(1);
+      expect((broken.load as Mock).mock.invocationCallOrder[0])
+        .toBeLessThan((broken.play as Mock).mock.invocationCallOrder[0]);
     });
   });
 
