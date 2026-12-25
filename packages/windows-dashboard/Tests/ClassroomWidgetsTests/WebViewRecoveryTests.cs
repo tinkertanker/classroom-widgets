@@ -394,27 +394,15 @@ public sealed class WebViewRecoveryTests
             Add(host, 2);
             var list = Panels(host).Single();
             WaitForTextArea(View(list));
-            Script(View(list), "window.classroomWidgetPanel.receiveSnapshot = () => {};");
-            // Hold the host's inventories so the one for A arrives mid-reload.
-            Script(View(host), """
-                (() => {
-                    const post = window.chrome.webview.postMessage.bind(window.chrome.webview);
-                    window.__heldInventories = [];
-                    window.chrome.webview.postMessage = message => {
-                        if (message?.type === 'widget-panels-changed') window.__heldInventories.push(message);
-                        else post(message);
-                    };
-                    window.__releaseInventories = () => {
-                        window.chrome.webview.postMessage = post;
-                        window.__heldInventories.splice(0).forEach(post);
-                    };
-                })()
-                """);
             EnterText(View(list), "A");
-            WpfTestHost.PumpUntil(() => SafeBool(View(host), "window.__heldInventories.length > 0"),
-                TimeSpan.FromSeconds(15), "host to apply A");
+            WaitForState(host, "A");
+            Script(View(list), "window.classroomWidgetPanel.receiveSnapshot = () => {};");
             EnterText(View(list), "AB");
-            // Within the 900 ms budget, but long enough for the inventory to land first.
+            WaitForState(host, "AB");
+            EnterText(View(list), "ABC");
+            WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(100));
+            Assert.Equal("AB", ListState(host));
+            // Within the panel's checkpoint budget, but long enough for a host update to land first.
             Script(View(list), """
                 (() => {
                     const post = window.chrome.webview.postMessage.bind(window.chrome.webview);
@@ -425,21 +413,24 @@ public sealed class WebViewRecoveryTests
                 })()
                 """);
             var revision = Field<WidgetPanelInventory>(host.Coordinator, "_lastInventory").Revision;
+            var elapsed = Stopwatch.StartNew();
             var reload = host.ReloadWidgetsAsync();
-            WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(200));
-            Script(View(host), "window.__releaseInventories()");
+            // The host adds a Timer by itself, publishing a fresh inventory mid-reload.
+            Script(View(host), DesktopHostScripts.PanelHostCall(PanelHostMethod.AddWidget, "1"));
             WpfTestHost.PumpUntil(() => Field<WidgetPanelInventory>(host.Coordinator, "_lastInventory").Revision > revision,
-                TimeSpan.FromSeconds(5), "the held inventory to reach native");
-            Assert.False(reload.IsCompleted, "The inventory must land while the reload is still collecting edits");
+                TimeSpan.FromSeconds(5), "the host update to reach native");
+            Log($"host update mid-reload: reached native at {elapsed.ElapsedMilliseconds} ms, " +
+                $"reload done={reload.IsCompleted}, reloadInProgress={Field<bool>(host, "_reloadInProgress")}");
+            Assert.False(reload.IsCompleted, "The host update must land while the reload is still collecting edits");
             Assert.True(Field<bool>(host, "_reloadInProgress"), "A host update must not end a reload that is still collecting edits");
             var quit = host.PrepareForTerminationAsync();
             Complete(quit);
-            Log($"host update mid-reload: second quit ready={quit.Result}, reload done={reload.IsCompleted}");
+            Log($"host update mid-reload: second quit ready={quit.Result}");
             Assert.False(quit.Result, "Quit must not proceed while a reload is still collecting edits");
             Complete(reload);
-            WaitForState(host, "AB");
-            WaitForListText(View(Panels(host).Single()), "AB");
-            Log("host update mid-reload: AB kept in host and rendered List");
+            WaitForState(host, "ABC");
+            WaitForListText(View(Panels(host).Single(panel => Descriptor(panel).SnapshotPayload.GetProperty("widgetType").GetInt32() == 2)), "ABC");
+            Log("host update mid-reload: ABC kept in host and rendered List");
         });
 
     // A failure must not dispose a panel while another operation is consuming
