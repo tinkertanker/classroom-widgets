@@ -32,10 +32,13 @@ const MOVE_WIDGET_DEFAULTS: Record<MoveDirection, string> = {
   previous: 'Ctrl+Alt+Shift+Left',
   next: 'Ctrl+Alt+Shift+Right',
 };
+const MOVE_WIDGET_KEYS = { previous: 'moveWidgetPreviousShortcut', next: 'moveWidgetNextShortcut' } as const;
 const MOVE_WIDGET_TITLES: Record<MoveDirection, string> = {
   previous: 'Move Widget to Previous Display',
   next: 'Move Widget to Next Display',
 };
+const INVALID_SHORTCUT = 'Use one or more modifiers and a supported key.';
+const DUPLICATE_SHORTCUT = 'Already assigned to another widget.';
 /** Default launch chords 1–9, handed out in the teacher app's menu order. */
 const WIDGET_DEFAULTS = Array.from({ length: 9 }, (_, index) => `Ctrl+Alt+Shift+${index + 1}`);
 /**
@@ -128,7 +131,7 @@ export class WidgetShortcutController extends EventEmitter {
       if (normalized) reserved.add(normalized);
     }
     for (const direction of MOVE_WIDGET_DIRECTIONS) {
-      const key = direction === 'previous' ? 'moveWidgetPreviousShortcut' : 'moveWidgetNextShortcut';
+      const key = MOVE_WIDGET_KEYS[direction];
       if (this.settings[key] === undefined) {
         const normalized = normalizeAccelerator(MOVE_WIDGET_DEFAULTS[direction]);
         this.settings[key] = normalized && !reserved.has(normalized) ? normalized : null;
@@ -176,7 +179,7 @@ export class WidgetShortcutController extends EventEmitter {
   setShortcut(widgetType: number, value: string | null, action: WidgetShortcutAction = 'show'): { ok: boolean; error?: string } {
     if (!this.options.some((option) => option.widgetType === widgetType)) return { ok: false, error: 'Widget is unavailable.' };
     const normalized = value === null ? null : normalizeAccelerator(value);
-    if (value !== null && !normalized) return { ok: false, error: 'Use one or more modifiers and a supported key.' };
+    if (value !== null && !normalized) return { ok: false, error: INVALID_SHORTCUT };
     if (normalized) {
       const duplicate = [this.settings.widgetShortcuts, this.settings.widgetDismissShortcuts].some((bindings) =>
         Object.entries(bindings).some(([type, shortcut]) => {
@@ -186,7 +189,7 @@ export class WidgetShortcutController extends EventEmitter {
         || [this.settings.displayPreviewShortcut, this.settings.displayPreviewDismissShortcut,
           this.settings.moveWidgetPreviousShortcut, this.settings.moveWidgetNextShortcut]
           .some((shortcut) => normalizeAccelerator(shortcut ?? '') === normalized);
-      if (duplicate) return { ok: false, error: 'Already assigned to another widget.' };
+      if (duplicate) return { ok: false, error: DUPLICATE_SHORTCUT };
     }
     const bindings = action === 'show' ? this.settings.widgetShortcuts : this.settings.widgetDismissShortcuts;
     bindings[String(widgetType)] = normalized;
@@ -198,11 +201,11 @@ export class WidgetShortcutController extends EventEmitter {
 
   setDisplayShortcut(value: string | null, action: WidgetShortcutAction = 'show'): { ok: boolean; error?: string } {
     const normalized = value === null ? null : normalizeAccelerator(value);
-    if (value !== null && !normalized) return { ok: false, error: 'Use one or more modifiers and a supported key.' };
+    if (value !== null && !normalized) return { ok: false, error: INVALID_SHORTCUT };
     if (normalized && (this.widgetReservations().has(normalized)
       || normalizeAccelerator(this.settings.moveWidgetPreviousShortcut ?? '') === normalized
       || normalizeAccelerator(this.settings.moveWidgetNextShortcut ?? '') === normalized)) {
-      return { ok: false, error: 'Already assigned to another widget.' };
+      return { ok: false, error: DUPLICATE_SHORTCUT };
     }
     this.resetPending = false;
     if (action === 'show') this.settings.displayPreviewShortcut = normalized;
@@ -214,16 +217,16 @@ export class WidgetShortcutController extends EventEmitter {
 
   setMoveWidgetShortcut(direction: MoveDirection, value: string | null): { ok: boolean; error?: string } {
     const normalized = value === null ? null : normalizeAccelerator(value);
-    if (value !== null && !normalized) return { ok: false, error: 'Use one or more modifiers and a supported key.' };
+    if (value !== null && !normalized) return { ok: false, error: INVALID_SHORTCUT };
     if (normalized) {
       const other = direction === 'next' ? this.settings.moveWidgetPreviousShortcut : this.settings.moveWidgetNextShortcut;
       const duplicate = this.widgetReservations().has(normalized)
         || [this.settings.displayPreviewShortcut, this.settings.displayPreviewDismissShortcut, other]
           .some((shortcut) => normalizeAccelerator(shortcut ?? '') === normalized);
-      if (duplicate) return { ok: false, error: 'Already assigned to another widget.' };
+      if (duplicate) return { ok: false, error: DUPLICATE_SHORTCUT };
     }
     this.resetPending = false;
-    const key = direction === 'previous' ? 'moveWidgetPreviousShortcut' : 'moveWidgetNextShortcut';
+    const key = MOVE_WIDGET_KEYS[direction];
     this.settings[key] = normalized;
     this.settings.notifyChanged();
     this.refresh();
@@ -361,7 +364,7 @@ export class WidgetShortcutController extends EventEmitter {
       ),
     };
     for (const direction of MOVE_WIDGET_DIRECTIONS) {
-      const key = direction === 'previous' ? 'moveWidgetPreviousShortcut' : 'moveWidgetNextShortcut';
+      const key = MOVE_WIDGET_KEYS[direction];
       this.moveWidgetStatuses[direction] = {
         title: MOVE_WIDGET_TITLES[direction],
         ...registerPair(

@@ -10,20 +10,13 @@ const electron = require('electron');
 const { app, BrowserWindow, Menu, Tray } = electron;
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
-const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { record, delay, setupProfile, until, endRun } = require('./harness.cjs');
 
 const scenario = process.argv.find(arg => arg.startsWith('--case='))?.slice(7);
 assert.ok(['move', 'always-on-top', 'aspect', 'aspect-limit', 'snap', 'pointer-missing', 'pointer-unavailable', 'pointer-success'].includes(scenario));
-const root = resolve(__dirname, '..');
-const evidence = resolve(process.env.CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR || join(tmpdir(), 'classroom-widgets-test-evidence/linux-display-shell'));
-mkdirSync(evidence, { recursive: true });
-const temporary = mkdtempSync(join(tmpdir(), 'classroom-display-shell-'));
-app.setAppPath(root);
-app.setPath('userData', temporary);
-app.setPath('sessionData', temporary);
-process.env.XDG_CONFIG_HOME = temporary;
+const { evidence, temporary } = setupProfile('linux-display-shell', 'classroom-display-shell-');
 writeFileSync(join(temporary, 'settings.json'), JSON.stringify({
   alwaysOnTop: scenario !== 'always-on-top',
   displayPreviewFrame: { left: 150, top: 140, width: 600, height: 460 },
@@ -47,17 +40,6 @@ const setContextMenu = Tray.prototype.setContextMenu;
 Tray.prototype.setContextMenu = function (menu) { tray = menu; return setContextMenu.call(this, menu); };
 Menu.prototype.popup = function () { context = this; }; // Use the real menu items, without leaving a popup grabbed.
 const item = label => tray.items.find(entry => entry.label === label);
-const delay = ms => new Promise(done => setTimeout(done, ms));
-const lines = [];
-const record = value => { lines.push(value); console.log(value); };
-async function until(label, check) {
-  for (let i = 0; i < 200; i++) {
-    const result = await check();
-    if (result) return result;
-    await delay(50);
-  }
-  throw new Error(`Timed out: ${label}`);
-}
 const watchdog = setTimeout(() => finish(new Error('E2E timed out')), 60000);
 require('../out/main/main');
 app.whenReady().then(async () => {
@@ -276,8 +258,5 @@ app.whenReady().then(async () => {
 
 function finish(error) {
   clearTimeout(watchdog);
-  if (error) record(`FAIL: ${error.stack || error}`);
-  writeFileSync(join(evidence, `${scenario}.txt`), lines.join('\n') + '\n');
-  rmSync(temporary, { recursive: true, force: true });
-  app.exit(error ? 1 : 0);
+  endRun(error, `${scenario}.txt`);
 }

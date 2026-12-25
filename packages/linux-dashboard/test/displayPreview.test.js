@@ -44,120 +44,52 @@ function display(id, x, width = 800) {
   };
 }
 
-test('overlapping start keeps power on and resumes after moving clear', async () => {
+test('overlapping start keeps power on and resumes after moving clear', async t => {
   const displays = [display(1, 0, 1000), display(2, 500, 1000)];
-  const listeners = new Map();
-  const fakeScreen = {
-    getAllDisplays: () => displays,
-    getDisplayMatching: () => displays[0],
-    getCursorScreenPoint: () => ({ x: 100, y: 100 }),
-    on(name, callback) { listeners.set(name, callback); },
-    removeListener() {},
-  };
-  const fakeCapture = {
-    calls: 0,
-    async getSources() {
-      this.calls += 1;
-      return [{ id: 'screen:2:0', display_id: '2' }];
-    },
-  };
-  let window;
-  const coordinator = new DisplayPreviewCoordinator(
-    { getDisplayPreviewFrame: () => undefined, getDisplayPreviewSourceId: () => null, setDisplayPreviewSourceId() {}, setDisplayPreviewFrame() {} },
-    new DisplayCatalog(fakeScreen),
-    { screen: fakeScreen, desktopCapturer: fakeCapture, createWindow: (bounds) => (window = new FakeWindow(bounds)) },
-  );
-  coordinator.open();
+  let calls = 0;
+  const { window, screen } = harness(t, async () => {
+    calls += 1;
+    return [{ id: 'screen:2:0', display_id: '2' }];
+  }, { displays, remembered: null, getDisplayMatching: () => displays[0] });
   window.emit('powerToggle');
   assert.equal(window.states.at(-1).powerState, 'on');
   assert.match(window.states.at(-1).statusMessage, /overlaps the source display/);
   window.bounds = { x: 0, y: 0, width: 400, height: 300 };
-  listeners.get('display-metrics-changed')();
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(fakeCapture.calls, 1);
+  screen.emit('display-metrics-changed');
+  await settle();
+  assert.equal(calls, 1);
   assert.equal(window.streams.length, 1);
 });
 
-test('source loss stops capture and selects the remaining display', async () => {
+test('source loss stops capture and selects the remaining display', async t => {
   const displays = [display(1, 0, 1000), display(2, 1000), display(3, 1800)];
-  const listeners = new Map();
-  const fakeScreen = {
-    getAllDisplays: () => displays,
-    getDisplayMatching: () => displays[0],
-    getCursorScreenPoint: () => ({ x: 100, y: 100 }),
-    on(name, callback) { listeners.set(name, callback); },
-    removeListener() {},
-  };
-  const fakeCapture = {
-    async getSources() {
-      return [
-        { id: 'screen:2:0', display_id: '2' },
-        { id: 'screen:3:0', display_id: '3' },
-      ];
-    },
-  };
-  const settings = {
-    sourceId: 2,
-    getDisplayPreviewFrame: () => undefined,
-    getDisplayPreviewSourceId: () => settings.sourceId,
-    setDisplayPreviewSourceId(id) { settings.sourceId = id; },
-    setDisplayPreviewFrame() {},
-  };
-  let window;
-  const coordinator = new DisplayPreviewCoordinator(
-    settings,
-    new DisplayCatalog(fakeScreen),
-    { screen: fakeScreen, desktopCapturer: fakeCapture, createWindow: (bounds) => (window = new FakeWindow(bounds)) },
-  );
-  coordinator.open();
+  const { window, screen, remembered } = harness(t, async () => [
+    { id: 'screen:2:0', display_id: '2' },
+    { id: 'screen:3:0', display_id: '3' },
+  ], { displays, getDisplayMatching: () => displays[0] });
   window.emit('powerToggle');
-  await new Promise((resolve) => setImmediate(resolve));
+  await settle();
   assert.equal(window.streams.length, 1);
 
   displays.splice(1, 1);
-  listeners.get('display-metrics-changed')();
+  screen.emit('display-metrics-changed');
 
   assert.equal(window.stopStreams, 1);
   assert.equal(window.states.at(-1).powerState, 'off');
   assert.equal(window.states.at(-1).sourceId, 3);
-  assert.equal(settings.sourceId, 2, 'the saved source survives so a reconnect can find it again');
+  assert.equal(remembered(), 2, 'the saved source survives so a reconnect can find it again');
 });
 
-test('stale starts do not stream a source selected before capture resolves', async () => {
+test('stale starts do not stream a source selected before capture resolves', async t => {
   const displays = [display(1, 0, 1000), display(2, 1000), display(3, 1800)];
-  const listeners = new Map();
   const pending = [];
-  const fakeScreen = {
-    getAllDisplays: () => displays,
-    getDisplayMatching: () => displays[0],
-    getCursorScreenPoint: () => ({ x: 100, y: 100 }),
-    on(name, callback) { listeners.set(name, callback); },
-    removeListener() {},
-  };
-  const fakeCapture = {
-    getSources() {
-      return new Promise((resolve) => pending.push(resolve));
-    },
-  };
-  const settings = {
-    sourceId: 2,
-    getDisplayPreviewFrame: () => undefined,
-    getDisplayPreviewSourceId: () => settings.sourceId,
-    setDisplayPreviewSourceId(id) { settings.sourceId = id; },
-    setDisplayPreviewFrame() {},
-  };
-  let window;
-  const coordinator = new DisplayPreviewCoordinator(
-    settings,
-    new DisplayCatalog(fakeScreen),
-    { screen: fakeScreen, desktopCapturer: fakeCapture, createWindow: (bounds) => (window = new FakeWindow(bounds)) },
-  );
-  coordinator.open();
+  const { window } = harness(t, () => new Promise((resolve) => pending.push(resolve)),
+    { displays, getDisplayMatching: () => displays[0] });
   window.emit('powerToggle');
-  await new Promise((resolve) => setImmediate(resolve));
+  await settle();
   window.emit('menuRequested');
   window.menu.find((item) => typeof item.label === 'string' && item.label.includes('Display 3')).click();
-  await new Promise((resolve) => setImmediate(resolve));
+  await settle();
   assert.equal(pending.length, 2, 'switching sources preserves the pending capture intent');
 
   const sources = [
@@ -165,7 +97,7 @@ test('stale starts do not stream a source selected before capture resolves', asy
     { id: 'screen:3:0', display_id: '3' },
   ];
   pending[0](sources);
-  await new Promise((resolve) => setImmediate(resolve));
+  await settle();
 
   assert.equal(window.streams.length, 0);
   pending[1](sources);
@@ -173,44 +105,30 @@ test('stale starts do not stream a source selected before capture resolves', asy
   assert.deepEqual(window.streams, [{ sourceId: 'screen:3:0', size: { width: 800, height: 600 } }]);
 });
 
-test('auto-selecting the sole candidate does not overwrite the saved source', () => {
+test('auto-selecting the sole candidate does not overwrite the saved source', t => {
   const displays = [display(1, 0, 1000), display(2, 1000, 1000)];
-  const fakeScreen = {
-    getAllDisplays: () => displays,
-    getDisplayMatching: () => displays[0],
-    getCursorScreenPoint: () => ({ x: 100, y: 100 }),
-    on() {},
-    removeListener() {},
-  };
-  let rememberedId = null;
-  let window;
-  const coordinator = new DisplayPreviewCoordinator(
-    {
-      getDisplayPreviewFrame: () => undefined,
-      getDisplayPreviewSourceId: () => rememberedId,
-      setDisplayPreviewSourceId(id) { rememberedId = id; },
-      setDisplayPreviewFrame() {},
-    },
-    new DisplayCatalog(fakeScreen),
-    { screen: fakeScreen, desktopCapturer: { async getSources() { return []; } }, createWindow: (bounds) => (window = new FakeWindow(bounds)) },
-  );
-  coordinator.open();
-  assert.equal(rememberedId, null, 'only a manual pick is saved');
+  const { window, remembered } = harness(t, async () => [],
+    { displays, remembered: null, getDisplayMatching: () => displays[0] });
+  assert.equal(remembered(), null, 'only a manual pick is saved');
   assert.equal(window.states.at(-1).sourceId, 2);
   assert.equal(window.states.at(-1).statusMessage, 'Click to see display');
 });
 
-function harness(t, getSources = async () => [{ id: 'screen:2:0', display_id: '2' }]) {
-  const displays = [display(1, 0, 1000), display(2, 1000)];
-  const screen = new EventEmitter();
-  screen.getAllDisplays = () => displays;
-  screen.getDisplayMatching = bounds => displays.find(item => {
+// The tests above match every window to the first display; the rest pick the
+// display under the window's centre.
+function harness(t, getSources = async () => [{ id: 'screen:2:0', display_id: '2' }], {
+  displays = [display(1, 0, 1000), display(2, 1000)],
+  remembered = 2,
+  getDisplayMatching = bounds => displays.find(item => {
     const center = bounds.x + bounds.width / 2;
     return center >= item.bounds.x && center < item.bounds.x + item.bounds.width;
-  });
+  }),
+} = {}) {
+  const screen = new EventEmitter();
+  screen.getAllDisplays = () => displays;
+  screen.getDisplayMatching = getDisplayMatching;
   screen.getCursorScreenPoint = () => ({ x: 100, y: 100 });
   const savedFrames = [];
-  let remembered = 2;
   let window;
   const coordinator = new DisplayPreviewCoordinator({
     getDisplayPreviewFrame: () => undefined,
@@ -223,7 +141,7 @@ function harness(t, getSources = async () => [{ id: 'screen:2:0', display_id: '2
   });
   coordinator.open();
   t.after(() => coordinator.close());
-  return { coordinator, window, displays, screen, savedFrames };
+  return { coordinator, window, displays, screen, savedFrames, remembered: () => remembered };
 }
 
 test('moving an idle preview onto its source requires turning it on after moving clear', async t => {

@@ -2,34 +2,15 @@
 // CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR=<dir> xvfb-run -a packages/linux-dashboard/node_modules/.bin/electron --no-sandbox --disable-gpu packages/linux-dashboard/tests/compactStateCache.cjs
 const { app, BrowserWindow } = require('electron');
 const assert = require('node:assert/strict');
-const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
-const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { record, delay, setupProfile, until, endRun } = require('./harness.cjs');
 
-const root = resolve(__dirname, '..');
-const evidence = resolve(process.env.CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR
-  || join(tmpdir(), 'classroom-widgets-test-evidence/compact-state-cache'));
-mkdirSync(evidence, { recursive: true });
-const temporary = mkdtempSync(join(tmpdir(), 'classroom-compact-cache-'));
-app.setAppPath(root);
-app.setPath('userData', temporary);
-app.setPath('sessionData', temporary);
-process.env.XDG_CONFIG_HOME = temporary;
+const { evidence } = setupProfile('compact-state-cache', 'classroom-compact-cache-');
 const { registerPrivilegedScheme, installProtocolHandler } = require('../out/main/appProtocol');
 const { DashboardSettings } = require('../out/main/settings');
 const { WidgetHostController } = require('../out/main/hostController');
 registerPrivilegedScheme();
-const lines = [];
-const record = message => { lines.push(message); console.log(message); };
-const delay = ms => new Promise(done => setTimeout(done, ms));
-async function until(label, check) {
-  for (let i = 0; i < 200; i++) {
-    const value = await check();
-    if (value) return value;
-    await delay(50);
-  }
-  throw new Error(`Timed out: ${label}`);
-}
 const inventory = host => host.panelCoordinator.lastInventory;
 const panelViews = () => BrowserWindow.getAllWindows()
   .filter(win => win.webContents.getURL().endsWith('panel-chrome.html'))
@@ -123,8 +104,5 @@ app.whenReady().then(async () => {
 
 function finish(error) {
   clearTimeout(watchdog);
-  if (error) record(`FAIL: ${error.stack || error}`);
-  writeFileSync(join(evidence, 'compact-state-cache.txt'), lines.join('\n') + '\n');
-  rmSync(temporary, { recursive: true, force: true });
-  app.exit(error ? 1 : 0);
+  endRun(error, 'compact-state-cache.txt');
 }

@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { normalizeAccelerator, WidgetShortcutController } = require('../out/main/widgetShortcuts.js');
+const { persistedSettings } = require('./persistedSettings');
 
 function harness(settingsOverrides = {}, refused = []) {
   const callbacks = new Map();
@@ -462,26 +463,9 @@ test('a fresh install gets menu-order defaults and never migrates later', () => 
 });
 
 function persistedController(t, initial) {
-  const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
-  const { tmpdir } = require('node:os');
-  const { join } = require('node:path');
-  const { runInNewContext } = require('node:vm');
-  const directory = mkdtempSync(join(tmpdir(), 'widget-shortcut-order-'));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
-  writeFileSync(join(directory, 'settings.json'), JSON.stringify(initial));
-  const exports = {};
-  runInNewContext(readFileSync(join(__dirname, '../out/main/settings.js'), 'utf8'), {
-    exports,
-    process: { ...process, env: { ...process.env, XDG_CONFIG_HOME: directory } },
-    require(name) {
-      if (name === 'electron') return { app: { getPath: () => directory } };
-      if (name === './log') return { log: { warn() {} } };
-      if (name.startsWith('./')) return require('../out/main/' + name.slice(2));
-      return require(name);
-    },
-  });
+  const { load } = persistedSettings(t, initial);
   return () => {
-    const settings = exports.DashboardSettings.load();
+    const settings = load();
     const registrar = { register: () => true, unregisterAll() {} };
     const preview = { isOpen: false, open() {}, close() {} };
     const controller = new WidgetShortcutController(settings, registrar, () => {}, () => {}, () => {}, preview);

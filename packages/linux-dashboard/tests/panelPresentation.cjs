@@ -7,20 +7,12 @@
 // Evidence: panel-presentation.txt (per-step counts) and dark-panels.png.
 const { app, BrowserWindow, globalShortcut, nativeTheme, screen, Tray } = require('electron');
 const assert = require('node:assert/strict');
-const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
-const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { join } = require('node:path');
 const { execFileSync } = require('node:child_process');
+const harness = require('./harness.cjs');
+const { record, delay, setupProfile, endRun } = harness;
 
-const root = resolve(__dirname, '..');
-const evidence = resolve(process.env.CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR
-  || join(tmpdir(), 'classroom-widgets-test-evidence/panel-presentation'));
-mkdirSync(evidence, { recursive: true });
-const temporary = mkdtempSync(join(tmpdir(), 'classroom-panel-presentation-'));
-app.setAppPath(root);
-app.setPath('userData', temporary);
-app.setPath('sessionData', temporary);
-process.env.XDG_CONFIG_HOME = temporary;
+const { evidence } = setupProfile('panel-presentation', 'classroom-panel-presentation-');
 nativeTheme.themeSource = 'light';
 const { registerPrivilegedScheme, installProtocolHandler } = require('../out/main/appProtocol');
 const { DashboardSettings } = require('../out/main/settings');
@@ -29,9 +21,6 @@ const { WidgetShortcutController } = require('../out/main/widgetShortcuts');
 const { TrayController } = require('../out/main/tray');
 registerPrivilegedScheme();
 
-const lines = [];
-const record = message => { lines.push(message); console.log(message); };
-const delay = ms => new Promise(done => setTimeout(done, ms));
 // BrowserWindow.capturePage omits its child WebContentsView. Capture the actual
 // desktop so evidence includes both the native stacking and rendered widget.
 const capture = name => {
@@ -39,14 +28,7 @@ const capture = name => {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'x11grab', '-video_size', `${width}x${height}`,
     '-i', process.env.DISPLAY, '-frames:v', '1', join(evidence, name)]);
 };
-async function until(label, check) {
-  for (let i = 0; i < 300; i++) {
-    const value = await check();
-    if (value) return value;
-    await delay(50);
-  }
-  throw new Error(`Timed out: ${label}`);
-}
+const until = (label, check) => harness.until(label, check, 300);
 
 // Count every native presentation call per window, every chrome update and
 // every tray menu the app builds.
@@ -291,9 +273,6 @@ app.whenReady().then(async () => {
 
 function finish(error) {
   clearTimeout(watchdog);
-  if (error) record(`FAIL: ${error.stack || error}`);
-  writeFileSync(join(evidence, 'panel-presentation.txt'), lines.join('\n') + '\n');
   try { tray?.destroy(); } catch {}
-  rmSync(temporary, { recursive: true, force: true });
-  app.exit(error ? 1 : 0);
+  endRun(error, 'panel-presentation.txt');
 }

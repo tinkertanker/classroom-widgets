@@ -15,6 +15,7 @@ const assert = require('node:assert/strict');
 const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
+const { reportTwoDisplays } = require('./harness.cjs');
 
 const root = resolve(__dirname, '..');
 app.setAppPath(root);
@@ -26,22 +27,7 @@ const userData = join(temporary, 'ClassroomWidgets');
 app.setPath('userData', userData);
 mkdirSync(userData, { recursive: true });
 
-const LEFT = { x: 0, y: 0, width: 1280, height: 800 };
-const RIGHT = { x: 1280, y: 0, width: 1280, height: 800 };
-const displays = [LEFT, RIGHT].map((bounds, index) => ({
-  id: index + 1, bounds, workArea: bounds, size: { width: bounds.width, height: bounds.height },
-  workAreaSize: { width: bounds.width, height: bounds.height }, scaleFactor: 1, rotation: 0, internal: false,
-}));
-const overlap = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x))
-  * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
-// The screen module is only usable once the app is ready; this handler is
-// registered before main.js's own, so it runs first.
-app.whenReady().then(() => {
-  const { screen } = electron;
-  screen.getAllDisplays = () => displays;
-  screen.getPrimaryDisplay = () => displays[0];
-  screen.getDisplayMatching = (rect) => (overlap(rect, RIGHT) > overlap(rect, LEFT) ? displays[1] : displays[0]);
-});
+const { RIGHT } = reportTwoDisplays();
 
 const menus = [];
 const setContextMenu = Tray.prototype.setContextMenu;
