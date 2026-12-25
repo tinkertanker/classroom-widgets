@@ -31,7 +31,6 @@ interface ListProps {
   onStateChange?: (state: ListWidgetState) => void;
 }
 
-// Sortable item component
 interface SortableItemProps {
   item: ListItem;
   isLarge: boolean;
@@ -85,7 +84,6 @@ const SortableItem: React.FC<SortableItemProps> = ({
 
   return (
     <div ref={setNodeRef} style={style} className="flex flex-row items-center gap-1">
-      {/* Drag handle */}
       <div
         {...attributes}
         {...listeners}
@@ -192,7 +190,6 @@ const SortableItem: React.FC<SortableItemProps> = ({
 const List: React.FC<ListProps> = ({ savedState, onStateChange }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // List item management
   const {
     items,
     addItem,
@@ -204,10 +201,8 @@ const List: React.FC<ListProps> = ({ savedState, onStateChange }) => {
     reorderItems
   } = useListItems({ savedState, onStateChange });
 
-  // Responsive size detection
   const { isLarge } = useResponsiveSize({ containerRef });
 
-  // Auto-resize textarea functionality
   const {
     handleInput,
     handleFocus,
@@ -216,25 +211,21 @@ const List: React.FC<ListProps> = ({ savedState, onStateChange }) => {
     cleanupTextarea
   } = useAutoResizeTextarea();
 
-  // Wrap stopEditing to include cleanup
   const handleStopEditing = useCallback((id: string) => {
     stopEditing(id);
     cleanupTextarea(id);
   }, [stopEditing, cleanupTextarea]);
 
-  // Add item with focus management
   const handleAddInput = useCallback(() => {
     addItem({ startEditing: true });
   }, [addItem]);
 
-  // Keyboard handlers
   const { handleKeyDown, handleMouseDown } = useListKeyboardHandlers({
     onStopEditing: handleStopEditing,
     onAddItem: handleAddInput,
     items
   });
 
-  // Configure drag sensors with activation constraint
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -243,7 +234,6 @@ const List: React.FC<ListProps> = ({ savedState, onStateChange }) => {
     })
   );
 
-  // Handle drag end
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
 

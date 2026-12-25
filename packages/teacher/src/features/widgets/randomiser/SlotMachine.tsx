@@ -217,13 +217,10 @@ const SlotMachine: React.FC<SlotMachineProps> = ({
       return;
     }
     if (items.length > 0) {
-      // Cancel any ongoing animation
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
       }
       
-      
-      // Store current position as starting point
       startIndexRef.current = displayIndex;
       
       // Calculate how many steps to take to reach selectedIndex
@@ -240,7 +237,6 @@ const SlotMachine: React.FC<SlotMachineProps> = ({
       
       targetStepsRef.current = fullRotationSteps + stepsToTarget;
       
-      // Start animation
       startTimeRef.current = performance.now();
       const animate = (currentTime: number) => {
         const elapsed = currentTime - startTimeRef.current;
@@ -259,12 +255,10 @@ const SlotMachine: React.FC<SlotMachineProps> = ({
           easedProgress = 0.85 + eased * 0.15;
         }
         
-        // Calculate current position
         const totalProgress = easedProgress * targetStepsRef.current;
         const currentStep = Math.floor(totalProgress);
         const offsetProgress = totalProgress - currentStep;
         
-        // Update display
         const newIndex = (startIndexRef.current + currentStep) % items.length;
         setDisplayIndex(newIndex);
         setDisplayOffset(offsetProgress);
@@ -326,7 +320,6 @@ const SlotMachine: React.FC<SlotMachineProps> = ({
         <div className="absolute top-0 left-0 right-0 h-1/3 bg-gradient-to-b from-white/40 dark:from-black/40 to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 h-1/3 bg-gradient-to-t from-white/40 dark:from-black/40 to-transparent" />
       </div>
-      
       
       {/* Items container */}
       <div className="absolute inset-0 flex items-center justify-center px-4">

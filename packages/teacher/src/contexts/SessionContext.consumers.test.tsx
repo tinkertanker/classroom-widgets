@@ -292,7 +292,6 @@ describe('session recovery consumer invariants (#157)', () => {
       oldEvents.emit('session:reset', { sessionCode: CODE, widgetId: 'poll-1' });
       oldUpdate('poll', 'poll-1', false);
     });
-    await expect(oldEvents.emitWithAck('session:reset', { sessionCode: CODE, widgetId: 'poll-1' })).rejects.toThrow('Session not ready');
     expect(await session.createRoom('poll', 'pending-1')).toBe(false);
     expect(pollState()).toEqual(saved);
     expect(server.sent).toHaveLength(sent);

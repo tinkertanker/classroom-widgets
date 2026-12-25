@@ -1,10 +1,3 @@
-/**
- * Error handling middleware and utilities
- */
-
-/**
- * Custom error classes
- */
 class AppError extends Error {
   constructor(message, statusCode = 500, code = 'INTERNAL_ERROR') {
     super(message);
@@ -27,7 +20,6 @@ class AuthorizationError extends AppError {
 const expressErrorHandler = (err, req, res, next) => {
   const { statusCode = 500, message, code = 'INTERNAL_ERROR' } = err;
   
-  // Log error
   if (!err.isOperational) {
     logError(err, { 
       method: req.method, 
@@ -36,7 +28,6 @@ const expressErrorHandler = (err, req, res, next) => {
     });
   }
   
-  // Send error response
   res.status(statusCode).json({
     success: false,
     error: {
@@ -54,7 +45,6 @@ const setupGlobalErrorHandlers = () => {
     console.error('Uncaught Exception:', error);
     logError(error, { type: 'uncaughtException' });
     
-    // Exit process after logging
     setTimeout(() => {
       process.exit(1);
     }, 1000);
@@ -66,9 +56,6 @@ const setupGlobalErrorHandlers = () => {
   });
 };
 
-/**
- * Error logging utility
- */
 const logError = (error, context = {}) => {
   const errorLog = {
     timestamp: new Date().toISOString(),
@@ -79,7 +66,6 @@ const logError = (error, context = {}) => {
     ...( error.isOperational ? { operational: true } : {})
   };
   
-  // In production, send to logging service
   if (process.env.NODE_ENV === 'production') {
     console.error('Error Log:', JSON.stringify(errorLog));
   } else {
@@ -87,9 +73,6 @@ const logError = (error, context = {}) => {
   }
 };
 
-/**
- * Async error wrapper for Express routes
- */
 const asyncHandler = (fn) => {
   return (req, res, next) => {
     Promise.resolve(fn(req, res, next)).catch(next);

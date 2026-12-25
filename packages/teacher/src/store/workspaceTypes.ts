@@ -87,7 +87,6 @@ export interface WorkspaceStore {
   createWorkspace: (name?: string) => string;
   deleteWorkspace: (workspaceId: string) => boolean;
   renameWorkspace: (workspaceId: string, newName: string) => void;
-  refreshWorkspaceList: () => void;
 
   // Saved collections management
   saveRandomiserList: (name: string, choices: string[]) => string;

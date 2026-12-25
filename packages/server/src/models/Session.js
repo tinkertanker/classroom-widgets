@@ -24,9 +24,6 @@ class Session {
     this.participants = new Map(); // socketId -> { name, studentId, joinedAt }
   }
 
-  /**
-   * Check if the host is currently disconnected
-   */
   isHostDisconnected() {
     return this.hostDisconnectedAt !== null;
   }
@@ -38,9 +35,6 @@ class Session {
     return Boolean(this.hostSocketId) && !this.isHostDisconnected();
   }
 
-  /**
-   * Update the last activity timestamp
-   */
   updateActivity() {
     this.lastActivity = Date.now();
   }
@@ -116,9 +110,6 @@ class Session {
     this.previousHostTokenExpiresAt = null;
   }
 
-  /**
-   * Check if a socket is the host
-   */
   isHost(socketId) {
     const isHost = this.hostSocketId === socketId;
     // A host event from the reclaiming socket shows it holds the current token
@@ -135,9 +126,6 @@ class Session {
     return widgetId ? `${roomType}:${widgetId}` : roomType;
   }
 
-  /**
-   * Add a participant to the session
-   */
   addParticipant(socketId, name, studentId) {
     this.participants.set(socketId, {
       name,
@@ -148,9 +136,6 @@ class Session {
     this.updateActivity();
   }
 
-  /**
-   * Remove a participant from the session
-   */
   removeParticipant(socketId) {
     const removed = this.participants.delete(socketId);
     
@@ -165,21 +150,13 @@ class Session {
     return removed;
   }
 
-  /**
-   * Get a participant by socket ID
-   */
   getParticipant(socketId) {
     return this.participants.get(socketId);
   }
 
-  /**
-   * Create a new room within the session
-   */
   createRoom(roomType, widgetId) {
-    // Create room identifier
     const roomId = this._roomKey(roomType, widgetId);
     
-    // Check if room already exists
     if (this.activeRooms.has(roomId)) {
       throw new Error('Room already exists');
     }
@@ -214,17 +191,11 @@ class Session {
     return room;
   }
 
-  /**
-   * Get a room by type and optional widget ID
-   */
   getRoom(roomType, widgetId) {
     const roomId = this._roomKey(roomType, widgetId);
     return this.activeRooms.get(roomId);
   }
 
-  /**
-   * Close a room
-   */
   closeRoom(roomType, widgetId) {
     const roomId = this._roomKey(roomType, widgetId);
     const deleted = this.activeRooms.delete(roomId);
@@ -234,16 +205,10 @@ class Session {
     return deleted;
   }
 
-  /**
-   * Get participant count
-   */
   getParticipantCount() {
     return this.participants.size;
   }
 
-  /**
-   * Get all participants
-   */
   getParticipants() {
     return Array.from(this.participants.values());
   }
@@ -263,9 +228,6 @@ class Session {
     return entries;
   }
 
-  /**
-   * Get all active rooms
-   */
   getActiveRooms() {
     return this.getActiveRoomEntries().map(({ roomType, widgetId, room }) => ({
       roomType,
@@ -303,9 +265,6 @@ class Session {
     return this.getActiveRoomEntries().filter(({ room }) => room.isInactive(idleTimeout));
   }
 
-  /**
-   * Convert session to JSON representation
-   */
   toJSON() {
     return {
       code: this.code,

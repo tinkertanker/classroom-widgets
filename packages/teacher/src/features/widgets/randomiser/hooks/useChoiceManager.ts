@@ -25,17 +25,14 @@ export function useChoiceManager({
   // Track first render to skip initial state update
   const isFirstRender = useRef(true);
 
-  // Process raw input into clean choices array
   const processChoices = useCallback((rawInput: string): string[] => {
     return normaliseChoiceList(rawInput);
   }, []);
 
-  // Get active choices (excluding removed ones)
   const getActiveChoices = useCallback(() => {
     return getActiveChoicesFromList(choices, removedChoices);
   }, [choices, removedChoices]);
 
-  // Remove a choice
   const removeChoice = useCallback((choice: string) => {
     if (!removedChoices.includes(choice)) {
       const newRemovedChoices = [...removedChoices, choice];
@@ -52,17 +49,14 @@ export function useChoiceManager({
     return null;
   }, [choices, removedChoices]);
 
-  // Update choices and input together
   const updateChoices = useCallback((newChoices: string[]) => {
     setInput(stringifyChoiceList(newChoices));
   }, []);
 
-  // Update removed choices
   const updateRemovedChoices = useCallback((newRemovedChoices: string[]) => {
     setRemovedChoices(newRemovedChoices);
   }, []);
 
-  // Notify parent of state changes
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;

@@ -16,7 +16,7 @@
  * The result is a plain value, so a handler may consult the host rejection at
  * one point and the room result at another. Host-only handlers do exactly
  * that: they reject non-hosts first, then validate the widget ID, then act on
- * the resolved room - the order they checked in before this helper existed.
+ * the resolved room.
  */
 
 const { LIMITS } = require('../../config/constants');
@@ -53,8 +53,7 @@ function reject(error) {
 
 /**
  * True when a rejection means "this socket is not the host of a live session",
- * i.e. the condition handlers previously spelled as
- * `!session || session.hostSocketId !== socket.id`.
+ * i.e. `!session || session.hostSocketId !== socket.id`.
  *
  * @param {string|null|undefined} error
  * @returns {boolean}
@@ -221,7 +220,6 @@ function resolveReadableRoom(sessionManager, socket, sessionCode, roomType, Room
 module.exports = {
   GUARD_ERRORS,
   isHostRejection,
-  isParticipant,
   resolveRoom,
   resolveHostRoom,
   resolveParticipantSession,

@@ -415,11 +415,9 @@ const {
   isStarting,     // Loading state during room creation
   error,          // Error messages
   handleStart,    // Create room for this widget
-  handleStop,     // Close room for this widget
   session: {
     socket,           // Socket.io instance
     sessionCode,      // Current session code
-    participantCount, // Number of participants
     isConnected,      // Socket connection state
     isRecovering      // Session recovery in progress
   }
@@ -435,7 +433,7 @@ const {
 Manages socket event listeners with automatic cleanup:
 
 ```typescript
-const { emit, emitWithAck } = useUnifiedSocketEvents({
+const { emit } = useUnifiedSocketEvents({
   events: {
     'poll:stateUpdate': (data) => { /* Handle update */ },
     'poll:voteUpdate': (data) => { /* Handle votes */ },
@@ -460,7 +458,6 @@ function Poll({ widgetId, savedState, onStateChange }: PollProps) {
     isStarting,
     error,
     handleStart,
-    handleStop,
     session,
     recoveryData
   } = useNetworkedWidgetUnified({

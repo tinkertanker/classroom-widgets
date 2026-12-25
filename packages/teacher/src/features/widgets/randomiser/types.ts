@@ -1,5 +1,3 @@
-// Type definitions for Randomiser widget
-
 interface RandomiserState {
   input: string;
   choices: string[];

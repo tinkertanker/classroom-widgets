@@ -3,10 +3,11 @@ import { flushSync } from 'react-dom';
 import { useWorkspace } from '@shared/hooks/useWorkspace';
 
 interface ZoomOptions {
-  minScale?: number;
-  maxScale?: number;
   scaleSensitivity?: number;
 }
+
+const MIN_SCALE = 0.5;
+const MAX_SCALE = 2;
 
 interface WebKitGestureEvent extends Event {
   readonly scale: number;
@@ -25,7 +26,6 @@ const isWebKitGestureEvent = (event: Event): event is WebKitGestureEvent => {
 
 export const useZoomWithScroll = (
   containerRef: React.RefObject<HTMLDivElement>,
-  scaleRef: React.RefObject<HTMLDivElement>,
   options: ZoomOptions = {}
 ) => {
   const { scale, setScale } = useWorkspace();
@@ -37,7 +37,7 @@ export const useZoomWithScroll = (
   const wheelEndTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollRaf = useRef<number | null>(null);
 
-  const { minScale = 0.5, maxScale = 2, scaleSensitivity = 0.01 } = options;
+  const { scaleSensitivity = 0.01 } = options;
   const wheelSensitivity = 0.01;
 
   useEffect(() => {
@@ -46,7 +46,7 @@ export const useZoomWithScroll = (
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || !scaleRef.current) return;
+    if (!container) return;
 
     const getDistance = (touches: TouchList): number => {
       const firstTouch = touches[0];
@@ -114,7 +114,7 @@ export const useZoomWithScroll = (
 
       const distance = getDistance(event.touches);
       const scaleDelta = (distance - initialDistance.current) * scaleSensitivity;
-      const nextScale = Math.max(minScale, Math.min(maxScale, initialScale.current + scaleDelta));
+      const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, initialScale.current + scaleDelta));
       applyZoom(nextScale);
       event.preventDefault();
     };
@@ -143,8 +143,8 @@ export const useZoomWithScroll = (
       if (!isWebKitGestureEvent(event) || zoomOriginBoard.current === null) return;
 
       const nextScale = Math.max(
-        minScale,
-        Math.min(maxScale, initialScale.current * event.scale)
+        MIN_SCALE,
+        Math.min(MAX_SCALE, initialScale.current * event.scale)
       );
       applyZoom(nextScale);
       event.preventDefault();
@@ -161,8 +161,8 @@ export const useZoomWithScroll = (
       if (!event.ctrlKey) return;
       if (zoomOriginBoard.current === null) startZoomGesture(event.clientX, event.clientY);
       const nextScale = Math.max(
-        minScale,
-        Math.min(maxScale, currentScaleRef.current * Math.exp(-event.deltaY * wheelSensitivity))
+        MIN_SCALE,
+        Math.min(MAX_SCALE, currentScaleRef.current * Math.exp(-event.deltaY * wheelSensitivity))
       );
       applyZoom(nextScale);
       if (wheelEndTimeout.current) {
@@ -203,5 +203,5 @@ export const useZoomWithScroll = (
         setScale(currentScaleRef.current);
       }
     };
-  }, [containerRef, scaleRef, maxScale, minScale, scaleSensitivity, setScale]);
+  }, [containerRef, scaleSensitivity, setScale]);
 };

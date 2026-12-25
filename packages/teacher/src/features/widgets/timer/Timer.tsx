@@ -310,10 +310,7 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
 
   const segmentEditor = useTimeSegmentEditor({
     initialValues: savedState?.segmentValues,
-    isRunning,
-    onValuesChange: () => {
-      // Edited values are read directly from the segment editor when starting or resuming.
-    }
+    isRunning
   });
 
   React.useEffect(() => {
@@ -530,7 +527,6 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
 
             {isRunning && time > 0 && (
               <CreatureAnimation
-                isRunning={isRunning}
                 progress={progress}
                 creature={creature}
                 onCreatureClick={cycleCreature}
@@ -555,7 +551,6 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
               ) : isRunning && !inEditMode ? (
                 <TimeDisplay
                   time={time}
-                  isEditing={false}
                   onPause={pauseTimer}
                 />
               ) : (

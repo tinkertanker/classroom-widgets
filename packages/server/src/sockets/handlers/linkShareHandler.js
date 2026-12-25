@@ -15,7 +15,6 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
   socket.on(EVENTS.LINK_SHARE.SUBMIT, (data, callback) => {
     const respond = response => typeof callback === 'function'
       ? callback(response) : socket.emit(EVENTS.LINK_SHARE.SUBMITTED, response);
-    // Check rate limit
     const rateLimitResult = eventRateLimiter(socket, EVENTS.LINK_SHARE.SUBMIT);
     if (!rateLimitResult.allowed) {
       respond(createRateLimitResponse(rateLimitResult.retryAfter));
@@ -29,7 +28,6 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
       return;
     }
 
-    // Validate widget ID
     const widgetValidation = validators.widgetId(data.widgetId);
     if (!widgetValidation.valid) {
       respond(createErrorResponse('INVALID_INPUT', widgetValidation.error));
@@ -45,7 +43,6 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
 
     const participant = session.getParticipant(socket.id);
 
-    // Check if submissions are active
     if (!room.isActive) {
       respond(createErrorResponse('WIDGET_PAUSED'));
       return;
@@ -61,10 +58,8 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
     // Normalize URL (add https:// if it looks like a domain without protocol)
     const content = validators.normalizeUrl(rawContent, room.acceptMode);
 
-    // Check if it's a link
     const isLink = validators.isLink(content, room.acceptMode);
 
-    // Validate based on room accept mode
     if (room.acceptMode === 'links') {
       // Links only mode - must be valid URL
       const linkValidation = validators.link(content);
@@ -100,7 +95,6 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
     // Trimmed, as the validator measured it: padding cannot oversize the name.
     const studentName = data.studentName ? data.studentName.trim() : participant.name;
 
-    // Update participant name if provided
     if (data.studentName && studentName !== participant.name) {
       participant.name = studentName;
     }
@@ -121,7 +115,6 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
       });
     }
 
-    // Send confirmation to submitter
     respond(createSuccessResponse());
 
     session.updateActivity();
@@ -137,7 +130,6 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
       return;
     }
 
-    // Validate widget ID
     const widgetValidation = validators.widgetId(data.widgetId);
     if (!widgetValidation.valid) {
       logger.warn('linkShare:delete', widgetValidation.error);
@@ -164,7 +156,6 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
   socket.on(EVENTS.LINK_SHARE.REQUEST_STATE, (data) => {
     const { sessionCode, widgetId } = data;
 
-    // Validate input
     const sessionValidation = validators.sessionCode(sessionCode);
     if (!sessionValidation.valid) {
       logger.warn('linkShare:requestState', sessionValidation.error);
@@ -197,7 +188,6 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
       return;
     }
 
-    // Validate widget ID
     const widgetValidation = validators.widgetId(data.widgetId);
     if (!widgetValidation.valid) {
       logger.warn('linkShare:setAcceptMode', widgetValidation.error);

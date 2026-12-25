@@ -3,7 +3,6 @@ import { useAnimationFrame } from '@shared/hooks/useAnimationFrame';
 import { CREATURES, CreatureId } from './creatures';
 
 interface CreatureAnimationProps {
-  isRunning: boolean;
   progress: number;
   creature: CreatureId;
   onCreatureClick?: () => void;
@@ -33,7 +32,7 @@ export const isCreatureOnColoredArc = (angle: number, progress: number): boolean
 };
 
 export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
-  ({ isRunning, progress, creature, onCreatureClick }) => {
+  ({ progress, creature, onCreatureClick }) => {
     const angleRef = useRef(0);
     const runnerRef = useRef<SVGSVGElement>(null);
     const progressRef = useRef(progress);
@@ -58,17 +57,8 @@ export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
         angleRef.current -= (deltaTime / 1000) * 120 * definition.speedFactor;
         runnerRef.current?.style.setProperty('transform', `rotate(${angleRef.current}deg)`);
         updateArtIfNeeded(angleRef.current, progressRef.current);
-      },
-      { isActive: isRunning }
-    );
-
-    useEffect(() => {
-      if (!isRunning) {
-        angleRef.current = 0;
-        runnerRef.current?.style.setProperty('transform', 'rotate(0deg)');
-        updateArtIfNeeded(0, progressRef.current);
       }
-    }, [isRunning, updateArtIfNeeded]);
+    );
 
     useEffect(() => {
       updateArtIfNeeded(angleRef.current, progress);

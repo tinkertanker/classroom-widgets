@@ -91,7 +91,7 @@ vi.mock('../hooks/useVoiceRecording', async () => {
 });
 
 vi.mock('../hooks/useVoiceFeedbackSound', () => ({
-  useVoiceFeedbackSound: () => ({ playFeedback: vi.fn(), stopFeedback: vi.fn() })
+  useVoiceFeedbackSound: () => ({ playFeedback: vi.fn() })
 }));
 
 import VoiceInterface from './VoiceInterface';

@@ -12,11 +12,9 @@ import { getEmptyStateButtonText, getEmptyStateDisabled } from '../shared/utils/
 import type { HandoutItem, HandoutItemAddedData } from '@shared/types/socket.types';
 
 function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
-  // State
   const [items, setItems] = useState<HandoutItem[]>(savedState?.items || []);
   const [inputValue, setInputValue] = useState('');
 
-  // Networked widget hook
   const {
     hasRoom,
     isStarting,
@@ -30,7 +28,6 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
     roomType: 'handout'
   });
 
-  // Active state management
   const { isActive: isWidgetActive, toggleActive } = useNetworkedWidgetState({
     widgetId,
     roomType: 'handout',
@@ -38,7 +35,6 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
     recoveryData
   });
 
-  // Socket event handlers
   const socketEvents = useMemo(() => ({
     'handout:itemAdded': (data: HandoutItemAddedData) => {
       if (data.widgetId === widgetId) {
@@ -58,13 +54,11 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
     }
   }), [widgetId]);
 
-  // Use socket events hook for automatic event management
   const { emit } = useSocketEvents({
     events: socketEvents,
     isActive: hasRoom
   });
 
-  // Actions
   const handleAddItem = useCallback(() => {
     if (!widgetId || !hasRoom || !inputValue.trim() || !canEdit()) return;
 
@@ -110,7 +104,6 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
     }
   }, [handleAddItem]);
 
-  // Save state
   useEffect(() => {
     onStateChange?.({ items });
   }, [items, onStateChange]);
@@ -124,7 +117,6 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
     }
   }, [recoveryData]);
 
-  // Empty state - show when no room exists
   if (!hasRoom) {
     return (
       <NetworkedWidgetEmpty
@@ -150,11 +142,9 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
     );
   }
 
-  // Active state
   return (
     <div className={widgetWrapper}>
       <div className={`${widgetContainer} relative`}>
-        {/* Statistics */}
         <NetworkedWidgetStats label="Handout">
           {items.length} item{items.length !== 1 ? 's' : ''}
         </NetworkedWidgetStats>
@@ -168,9 +158,7 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
           pausedMessage="Handout is paused"
         />
 
-        {/* Content area */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 pt-12 space-y-3">
-          {/* Input area */}
           <div className="flex gap-2">
             <input
               type="text"
@@ -193,7 +181,6 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
             </button>
           </div>
 
-          {/* Items list */}
           {items.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-32 text-warm-gray-400 dark:text-warm-gray-600">
               <FaFileLines className="text-4xl mb-2" />
@@ -201,7 +188,6 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
             </div>
           ) : (
             <>
-              {/* Section divider */}
               <div className="flex items-center gap-2 pt-1">
                 <div className="h-px flex-1 bg-warm-gray-200 dark:bg-warm-gray-600" />
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-warm-gray-400 dark:text-warm-gray-500">
@@ -218,7 +204,6 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
                       item.isLink ? 'border-l-2 border-l-sage-400 dark:border-l-sage-500' : ''
                     }`}
                   >
-                    {/* Type pill */}
                     <span className={`flex-shrink-0 flex items-center justify-center w-6 h-6 rounded-md text-[11px] ${
                       item.isLink
                         ? 'bg-sage-100 text-sage-600 dark:bg-sage-800/50 dark:text-sage-300'
@@ -227,7 +212,6 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
                       {item.isLink ? <FaLink /> : <FaAlignLeft />}
                     </span>
 
-                    {/* Content */}
                     <div className="flex-1 min-w-0">
                       {item.isLink && isSafeHttpUrl(item.content) ? (
                         <a
@@ -246,7 +230,6 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
                       )}
                     </div>
 
-                    {/* Delete */}
                     <button
                       type="button"
                       onClick={() => handleDeleteItem(item.id)}
@@ -264,7 +247,6 @@ function Handout({ widgetId, savedState, onStateChange }: WidgetProps) {
         </div>
       </div>
 
-      {/* Control bar */}
       <WidgetControlBar>
         <div className="flex items-center gap-2">
           <PlayPauseButton

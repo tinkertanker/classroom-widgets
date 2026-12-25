@@ -299,8 +299,6 @@ function ActivityContentInner() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Title and instructions are now shown in the header row of App.tsx */}
-
       {/* Paused overlay */}
       {!isActive && !results && (
         <div className="bg-warm-gray-100 dark:bg-warm-gray-800 rounded-lg p-4 text-center">

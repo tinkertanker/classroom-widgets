@@ -4,12 +4,8 @@ import { useWorkspaceStore } from '../../../../store/workspaceStore';
 import { useWorkspaceUiStore } from '../../../../store/workspaceUiStore';
 import { widgetRegistry } from '../../../../services/WidgetRegistry';
 
-/**
- * Helper Functions for Widget Lookup
- * These functions get fresh state each time to avoid stale references
- */
+// These functions read fresh store state on every call to avoid stale references
 
-// Get viewport center position for new widgets
 export const getViewportCenterPosition = (widgetType: WidgetType): { x: number; y: number } => {
   const scrollContainer = document.querySelector<HTMLElement>('.board-scroll-container');
   const scale = useWorkspaceStore.getState().scale || 1;
@@ -21,16 +17,13 @@ export const getViewportCenterPosition = (widgetType: WidgetType): { x: number; 
 
   const scrollRect = scrollContainer.getBoundingClientRect();
 
-  // Calculate center position relative to the board
   const centerX = (scrollContainer.scrollLeft + scrollRect.width / 2) / scale;
   const centerY = (scrollContainer.scrollTop + scrollRect.height / 2) / scale;
 
-  // Get widget size from registry
   const widgetConfig = widgetRegistry.get(widgetType);
   const widgetWidth = widgetConfig?.defaultSize.width || 350;
   const widgetHeight = widgetConfig?.defaultSize.height || 350;
 
-  // Adjust position to center the widget
   const x = centerX - widgetWidth / 2;
   const y = centerY - widgetHeight / 2;
 
@@ -39,7 +32,6 @@ export const getViewportCenterPosition = (widgetType: WidgetType): { x: number; 
   return { x, y };
 };
 
-// Generic widget finder
 const findWidgetByType = (type: WidgetType, preferFocused = true): Widget | null => {
   const store = useWorkspaceStore.getState();
   const focusedWidgetId = useWorkspaceUiStore.getState().focusedWidgetId;

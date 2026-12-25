@@ -8,55 +8,13 @@
 /* CSS Custom Properties for Teacher App Color Palette */
 :root {
   /* Warm grays */
-  --warm-gray-50: #faf9f7;
   --warm-gray-100: #f5f3f0;
-  --warm-gray-200: #e8e5e0;
-  --warm-gray-300: #d6d2cc;
-  --warm-gray-400: #b8b2a8;
-  --warm-gray-500: #948b7f;
-  --warm-gray-600: #6b635a;
-  --warm-gray-700: #514b44;
   --warm-gray-800: #3d3835;
-  --warm-gray-900: #2d2926;
   
   /* Sage green */
-  --sage-50: #f7f9f7;
-  --sage-100: #e8ede8;
-  --sage-200: #d0ddd0;
-  --sage-300: #a8c3a8;
-  --sage-400: #7fa57f;
   --sage-500: #5e8b5e;
   --sage-600: #4a724a;
   --sage-700: #3b5a3b;
-  --sage-800: #2f472f;
-  --sage-900: #253825;
-  
-  /* Terracotta */
-  --terracotta-50: #fdf9f5;
-  --terracotta-100: #f9ede3;
-  --terracotta-200: #f2d9c4;
-  --terracotta-300: #e8bb99;
-  --terracotta-400: #db9a6d;
-  --terracotta-500: #cc7d4a;
-  --terracotta-600: #b86538;
-  --terracotta-700: #975230;
-  --terracotta-800: #78422a;
-  --terracotta-900: #623624;
-  
-  /* Dusty rose */
-  --dusty-rose-50: #fdf7f7;
-  --dusty-rose-100: #f9e8e8;
-  --dusty-rose-200: #f2d0d0;
-  --dusty-rose-300: #e5a8a8;
-  --dusty-rose-400: #d57f7f;
-  --dusty-rose-500: #c25e5e;
-  --dusty-rose-600: #a84a4a;
-  --dusty-rose-700: #853b3b;
-  --dusty-rose-800: #682f2f;
-  --dusty-rose-900: #532525;
-  
-  /* Soft white */
-  --soft-white: #fdfcfb;
   
   /* Main background */
   --bg-main: #f7f5f2;

@@ -26,10 +26,8 @@ extension DisplayPreviewCoordinator {
         } ?? false
 
         switch DisplayPreviewTopologyPolicy.outcome(
-            hasWindow: true,
             selectedSourceID: selectedSource?.id,
-            currentMatchID: match?.id,
-            isHostCandidate: isHostCandidate
+            currentMatchID: match?.id
         ) {
         case .ignore:
             // No source yet: a display that just arrived may be the one to preview.

@@ -12,14 +12,6 @@
   --pattern-gray: #3d3835;
 }
 
-.App {
-  position: relative;
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden;
-  transition: background-color 0.3s ease;
-}
-
 .board-scroll-container {
   position: relative;
   width: 100%;

@@ -1,6 +1,3 @@
-// Voice Command Processing Route
-// This endpoint processes transcribed voice commands using LLM
-
 const express = require('express');
 const router = express.Router();
 
@@ -12,7 +9,6 @@ const VOICE_COMMAND_DEBUG = process.env.VOICE_COMMAND_DEBUG === 'true';
 // Real voice transcripts are a sentence or two; anything longer is abuse.
 const MAX_TRANSCRIPT_LENGTH = 1000;
 
-// Initialize the voice command services
 // Strategy: Try fast pattern matching first, fall back to BAML AI for low-confidence matches
 
 const USE_BAML = process.env.USE_BAML === 'true';
@@ -20,30 +16,20 @@ const CONFIDENCE_THRESHOLD = 0.80; // Use BAML AI for matches below this confide
 
 let BAMLVoiceCommandService;
 
-// Load BAML service if enabled
 if (USE_BAML) {
   try {
     BAMLVoiceCommandService = require('../services/BAMLVoiceCommandService');
   } catch (error) {
     console.warn('⚠️ BAMLVoiceCommandService not available:', error.message);
-    if (VOICE_COMMAND_DEBUG) {
-      console.log('💡 To use BAML, ensure it\'s installed: pnpm --filter @classroom-widgets/server add @boundaryml/baml');
-      console.log('💡 Generate client with: npx baml-cli generate');
-    }
   }
 }
 
 const patternService = new PatternMatchingService();
 const bamlService = USE_BAML && BAMLVoiceCommandService ? new BAMLVoiceCommandService() : null;
 
-// Determine active mode
 const aiServiceName = bamlService
   ? `Pattern matching first (${CONFIDENCE_THRESHOLD * 100}% threshold), BAML fallback (type-safe)`
   : 'Pattern matching only';
-
-if (VOICE_COMMAND_DEBUG) {
-  console.log(`🤖 Voice Command Processing Mode: ${aiServiceName}`);
-}
 
 // The teacher app shows the body's `error` text to the teacher.
 const voiceRateLimit = ipRateLimit(
@@ -67,11 +53,7 @@ router.post('/', voiceRateLimit, async (req, res) => {
       }, null, 2));
     }
 
-    // Validate request
     if (!transcript || typeof transcript !== 'string') {
-      if (VOICE_COMMAND_DEBUG) {
-        console.log(`[${new Date().toISOString()}] [${requestId}] ❌ Invalid request - missing or invalid transcript`);
-      }
       return res.status(400).json({
         error: 'Transcript is required and must be a string'
       });
@@ -96,10 +78,6 @@ router.post('/', voiceRateLimit, async (req, res) => {
     );
 
     if (isObviouslyInvalid) {
-      if (VOICE_COMMAND_DEBUG) {
-        console.log(`[${new Date().toISOString()}] [${requestId}] ⚡ Fast reject: obviously invalid transcript`);
-      }
-      const processingTime = Date.now() - startTime;
       const result = {
         success: false,
         command: {
@@ -114,21 +92,14 @@ router.post('/', voiceRateLimit, async (req, res) => {
           shouldSpeak: false  // Don't speak for obvious noise
         }
       };
-      if (VOICE_COMMAND_DEBUG) {
-        console.log(`[${new Date().toISOString()}] [${requestId}] ✅ Fast rejected in ${processingTime}ms`);
-      }
       return res.json(result);
     }
 
     // Process the command with intelligent hybrid approach (Pattern → BAML if needed)
-    if (VOICE_COMMAND_DEBUG) {
-      console.log(`[${new Date().toISOString()}] [${requestId}] ⚙️ Processing voice command...`);
-    }
 
     let result;
     let usedService = 'PatternMatchingService';
 
-    // Step 1: Try fast pattern matching first
     result = await patternService.processVoiceCommand(transcript, {
       context: context || {},
       userPreferences: userPreferences || {}
@@ -145,17 +116,12 @@ router.post('/', voiceRateLimit, async (req, res) => {
       usedService = 'PatternMatchingService (intent prefilter)';
     }
 
-    // Step 2: If confidence is low, try BAML AI fallback
     if (result.command.confidence < CONFIDENCE_THRESHOLD && bamlService) {
-      if (VOICE_COMMAND_DEBUG) {
-        console.log(`[${new Date().toISOString()}] [${requestId}] ⚠️ Low confidence (${(result.command.confidence * 100).toFixed(0)}%), trying BAML...`);
-      }
       try {
         const bamlResult = await bamlService.processVoiceCommand(transcript, {
           context: context || {},
           userPreferences: userPreferences || {}
         });
-        // Use BAML result if it has better confidence
         if (bamlResult.command.confidence > result.command.confidence) {
           result = bamlResult;
           usedService = 'BAMLVoiceCommandService (type-safe AI fallback)';
@@ -165,7 +131,6 @@ router.post('/', voiceRateLimit, async (req, res) => {
       } catch (bamlError) {
         console.warn(`[${new Date().toISOString()}] [${requestId}] ⚠️ BAML failed:`, bamlError.message);
         usedService = 'PatternMatchingService (BAML failed)';
-        // Keep pattern matching result
       }
     }
 

@@ -103,10 +103,6 @@ afterEach(() => {
   localStorage.removeItem(LEGACY_STORAGE_KEY);
 });
 
-// -----------------------------------------------------------------------------
-// T1-A: the shared workspace snapshot patch
-// -----------------------------------------------------------------------------
-
 describe('workspace snapshot', () => {
   it('loads every per-workspace field from the target workspace on switch', async () => {
     const { idB } = await seedStorage({
@@ -279,9 +275,7 @@ describe('workspace snapshot', () => {
   });
 });
 
-// -----------------------------------------------------------------------------
-// The assertion this task exists for: global settings are NOT per-workspace
-// -----------------------------------------------------------------------------
+// Global settings are NOT per-workspace.
 
 describe('global settings', () => {
   it('keeps theme, classEndTime and bottomBar unchanged across switch/create/delete', async () => {
@@ -345,10 +339,6 @@ describe('link shortener settings', () => {
     expect(store().linkShortener.shortioApiKey, 'after switching back to A').toBe('pk_test');
   });
 });
-
-// -----------------------------------------------------------------------------
-// T1-B: the generic keyed-collection helpers
-// -----------------------------------------------------------------------------
 
 interface CollectionCase {
   label: string;
@@ -444,9 +434,7 @@ describe.each(collectionCases)('saved collections: $label', testCase => {
   });
 });
 
-// -----------------------------------------------------------------------------
-// SH1-B: V1 storage migration removed — first load must still work cleanly
-// -----------------------------------------------------------------------------
+// First load with nothing stored must still work cleanly.
 
 describe('storage: no v1 population', () => {
   it('creates a default workspace on a genuinely empty first load', async () => {

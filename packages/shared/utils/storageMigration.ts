@@ -14,10 +14,6 @@ import {
   DEFAULT_WORKSPACE_NAME
 } from '../types/storage';
 
-// =============================================================================
-// Storage Operations
-// =============================================================================
-
 /**
  * Load storage data. Returns the current format (V2) or null if no data exists.
  */
@@ -31,7 +27,6 @@ export function loadStorage(): StorageFormatV2 | null {
       }
     }
 
-    // No existing data found
     return null;
   } catch (error) {
     console.error('[Storage] Error loading storage:', error);
@@ -39,9 +34,6 @@ export function loadStorage(): StorageFormatV2 | null {
   }
 }
 
-/**
- * Save storage data in V2 format
- */
 export function saveStorage(data: StorageFormatV2): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -52,20 +44,10 @@ export function saveStorage(data: StorageFormatV2): boolean {
   }
 }
 
-// =============================================================================
-// Workspace Management Helpers
-// =============================================================================
-
-/**
- * Generate a unique workspace ID
- */
 function generateWorkspaceId(): string {
   return `workspace-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 }
 
-/**
- * Add a new workspace to storage
- */
 export function addWorkspace(
   storage: StorageFormatV2,
   name: string = DEFAULT_WORKSPACE_NAME
@@ -85,9 +67,6 @@ export function addWorkspace(
   };
 }
 
-/**
- * Delete a workspace from storage
- */
 export function deleteWorkspace(
   storage: StorageFormatV2,
   workspaceId: string
@@ -99,7 +78,6 @@ export function deleteWorkspace(
     return null;
   }
 
-  // Remove workspace
   const { [workspaceId]: removed, ...remainingWorkspaces } = storage.workspaces;
 
   // If deleting current workspace, switch to another
@@ -115,9 +93,6 @@ export function deleteWorkspace(
   };
 }
 
-/**
- * Rename a workspace
- */
 export function renameWorkspace(
   storage: StorageFormatV2,
   workspaceId: string,
@@ -139,9 +114,6 @@ export function renameWorkspace(
   };
 }
 
-/**
- * Switch to a different workspace
- */
 export function switchWorkspace(
   storage: StorageFormatV2,
   workspaceId: string

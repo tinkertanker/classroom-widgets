@@ -1,5 +1,3 @@
-// Main App component - Refactored for better architecture
-
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import './App.css';
 import { ModalProvider } from '../contexts/ModalContext';
@@ -84,9 +82,6 @@ function App() {
       setDashboardVisible(true);
     }
   };
-  
-  // Note: Session code management is now handled by the networked widgets themselves
-  // via the useNetworkedWidget hook. They will set/clear the session code as needed.
   
   // Apply theme class to document
   useEffect(() => {
@@ -297,7 +292,6 @@ function App() {
       const items = e.clipboardData?.items;
       if (!items) return;
 
-      // Helper to get center position for new widget
       const getCenterPosition = (widgetWidth: number, widgetHeight: number) => {
         const scrollContainer = document.querySelector('.board-scroll-container') as HTMLElement;
         if (scrollContainer) {
@@ -320,7 +314,6 @@ function App() {
           if (file) {
             e.preventDefault();
 
-            // Convert image to data URL
             const reader = new FileReader();
             reader.onload = (loadEvent) => {
               const imageUrl = loadEvent.target?.result as string;
@@ -328,7 +321,6 @@ function App() {
               // Load image to get dimensions for aspect ratio
               const img = new Image();
               img.onload = () => {
-                // Get default/max size constraints
                 const imageWidgetConfig = widgetRegistry.get(WidgetType.IMAGE_DISPLAY);
                 const maxWidth = imageWidgetConfig?.defaultSize.width || 350;
                 const maxHeight = imageWidgetConfig?.defaultSize.height || 350;
@@ -376,19 +368,14 @@ function App() {
                 widgetWidth *= maxScale;
                 widgetHeight *= maxScale;
 
-                // Get center position for the calculated size
                 const position = getCenterPosition(widgetWidth, widgetHeight);
 
-                // Create the image widget
                 const widgetId = addWidget(WidgetType.IMAGE_DISPLAY, position);
 
-                // Resize to match image aspect ratio
                 resizeWidget(widgetId, { width: widgetWidth, height: widgetHeight });
 
-                // Set the image data in the widget's state
                 updateWidgetState(widgetId, { imageUrl });
 
-                // Set the new widget as focused
                 setFocusedWidget(widgetId);
               };
               img.src = imageUrl;
@@ -399,26 +386,20 @@ function App() {
         }
       }
 
-      // Check for text if no image found
       const text = e.clipboardData?.getData('text/plain');
       if (text && text.trim()) {
         e.preventDefault();
 
-        // Get text banner config
         const textBannerConfig = widgetRegistry.get(WidgetType.TEXT_BANNER);
         const widgetWidth = textBannerConfig?.defaultSize.width || 400;
         const widgetHeight = textBannerConfig?.defaultSize.height || 300;
 
-        // Get center position
         const position = getCenterPosition(widgetWidth, widgetHeight);
 
-        // Create the text banner widget
         const widgetId = addWidget(WidgetType.TEXT_BANNER, position);
 
-        // Set the text in the widget's state
         updateWidgetState(widgetId, { text: text.trim(), colorIndex: 0 });
 
-        // Set the new widget as focused
         setFocusedWidget(widgetId);
       }
     };
@@ -430,13 +411,11 @@ function App() {
   // Voice command processing handler
   const handleVoiceCommand = useCallback(async (transcript: string) => {
     try {
-      console.log('Voice command received:', transcript);
-
       // Import services dynamically to avoid server-side rendering issues
       const { voiceCommandService } = await import('../features/voiceControl/services/VoiceCommandService');
       const { voiceCommandExecutor } = await import('../features/voiceControl/services/VoiceCommandExecutor');
 
-      // 🚀 OPTIMIZATION: Read current state on demand instead of dependencies
+      // Read state on demand so this callback needs no dependencies
       const currentWidgets = useWorkspaceStore.getState().widgets;
       const currentFocusedId = useWorkspaceUiStore.getState().focusedWidgetId;
       const setFocusedWidget = useWorkspaceUiStore.getState().setFocusedWidget;
@@ -460,8 +439,6 @@ function App() {
         const executionResult = await voiceCommandExecutor.executeCommand(commandResponse);
 
         if (executionResult.success) {
-          console.log('Voice command executed successfully:', executionResult);
-
           // Focus the newly created widget if applicable
           if (executionResult.widgetId) {
             setFocusedWidget(executionResult.widgetId);
@@ -510,7 +487,7 @@ function App() {
         }
       };
     }
-  }, []); // 🎉 Empty dependency array - function never recreates!
+  }, []);
 
   // Prevent swipe navigation
   useEffect(() => {
@@ -526,7 +503,6 @@ function App() {
   // Handle board clicks for sticker mode
   const handleBoardClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (stickerMode && selectedStickerType) {
-      // Get the scroll container (board-scroll-container)
       const scrollContainer = document.querySelector('.board-scroll-container') as HTMLElement;
       
       if (!scrollContainer) {
@@ -534,14 +510,11 @@ function App() {
         return;
       }
       
-      // Get positions relative to viewport
       const scrollRect = scrollContainer.getBoundingClientRect();
       
-      // Calculate click position relative to the scroll container
       const clickX = e.clientX - scrollRect.left;
       const clickY = e.clientY - scrollRect.top;
       
-      // Add current scroll position to get board coordinates
       const boardX = (clickX + scrollContainer.scrollLeft) / scale;
       const boardY = (clickY + scrollContainer.scrollTop) / scale;
       
@@ -554,10 +527,8 @@ function App() {
       // Add stamp widget at click position (stickers are stamps in this app)
       const widgetId = addWidget(WidgetType.STAMP, { x, y });
       
-      // Set the sticker type in the widget's state
       updateWidgetState(widgetId, { stickerType: selectedStickerType });
       
-      // Exit sticker mode after placing
       updateStickerMode(false);
     }
   };

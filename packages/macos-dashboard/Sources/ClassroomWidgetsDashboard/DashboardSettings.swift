@@ -125,7 +125,6 @@ final class DashboardSettingsContext: ObservableObject {
         self.onShortcutRecordingChanged = onShortcutRecordingChanged
     }
 
-    var canConfigureLaunchAtLogin: Bool { launchAtLoginManager.canConfigure }
     func launchAtLoginEnabled() -> Bool { launchAtLoginManager.isEnabled }
     func setLaunchAtLoginEnabled(_ enabled: Bool) throws -> LaunchAtLoginManager.ChangeResult {
         try launchAtLoginManager.setEnabled(enabled)
@@ -182,7 +181,6 @@ struct DashboardGeneralSettingsView: View {
 
             Section("Startup") {
                 Toggle("Launch at login", isOn: launchAtLoginBinding)
-                    .disabled(!context.canConfigureLaunchAtLogin)
                 Text("If macOS asks for approval, enable Classroom Widgets in System Settings > General > Login Items.")
                     .font(.caption).foregroundStyle(.secondary)
             }

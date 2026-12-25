@@ -3,11 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 /**
  * Pointer-interaction state for the canvas widget wrapper.
  *
- * WidgetWrapper used to track a drag/resize gesture across three unrelated
- * mechanisms: an `isResizing` useState, a `dragMovedRef`, and a `postDragRef`
- * cleared by a zero-delay timeout. They could disagree, and no single place
- * said which combinations were legal. This is the same information as one
- * enumerable machine.
+ * One enumerable machine for the whole drag/resize gesture, so its phases cannot disagree.
  *
  * Two properties the machine has to keep, both of which shape the API:
  *

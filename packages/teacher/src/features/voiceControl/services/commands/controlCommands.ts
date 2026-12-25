@@ -57,35 +57,6 @@ export const stopTimer = async (): Promise<ExecutionResult> =>
   signalTimer('shouldStop', 'STOP_TIMER', 'stop', 'Stopped');
 
 /**
- * Delete a timer widget
- */
-export const deleteTimer = async (): Promise<ExecutionResult> => {
-  try {
-    const timerWidget = findTargetWidget(WidgetType.TIMER);
-
-    if (!timerWidget) {
-      return {
-        success: false,
-        error: 'No timer found to delete'
-      };
-    }
-
-    // For now, we'll return success but note that delete functionality needs implementation
-    debug('📝 Delete functionality not yet implemented for timer:', timerWidget.id);
-
-    return {
-      success: false,
-      error: 'Delete functionality not yet implemented'
-    };
-  } catch (error) {
-    return {
-      success: false,
-      error: `Failed to delete timer: ${errorMessage(error)}`
-    };
-  }
-};
-
-/**
  * Trigger randomiser
  */
 export const randomise = async (): Promise<ExecutionResult> => {

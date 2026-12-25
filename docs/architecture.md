@@ -433,12 +433,10 @@ const {
   isStarting,     // Creating room
   error,          // Error message
   handleStart,    // Create room
-  handleStop,     // Close room
   recoveryData,   // Recovery data from server
   session: {
     socket,
     sessionCode,
-    participantCount,
     isConnected,
     isRecovering
   }
@@ -452,7 +450,7 @@ const {
 
 **3. useNetworkedWidgetState** (Active State Management)
 ```typescript
-const { isActive, toggleActive, setIsActive } = useNetworkedWidgetState({
+const { isActive, toggleActive } = useNetworkedWidgetState({
   widgetId,
   roomType: 'poll',
   hasRoom,
@@ -787,7 +785,6 @@ function NetworkedWidget({ widgetId, savedState, onStateChange }: WidgetProps) {
         onToggleActive={toggleActive}
         onClear={handleClear}
         clearCount={count}
-        showSettings={false}
       />
     </div>
   );

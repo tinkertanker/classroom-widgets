@@ -27,7 +27,6 @@ interface ActivityContextValue {
 
   // Helpers
   getItemInTarget: (targetId: string) => string | null;
-  getTargetForItem: (itemId: string) => string | null;
   isItemPlaced: (itemId: string) => boolean;
   isTargetFilled: (targetId: string) => boolean;
   getTargetFeedback: (targetId: string) => 'correct' | 'incorrect' | null;
@@ -84,11 +83,6 @@ export function ActivityProvider({
     return placement?.itemId ?? null;
   }, [placements]);
 
-  const getTargetForItem = useCallback((itemId: string): string | null => {
-    const placement = placements.find(p => p.itemId === itemId);
-    return placement?.targetId ?? null;
-  }, [placements]);
-
   const isItemPlaced = useCallback((itemId: string): boolean => {
     return placements.some(p => p.itemId === itemId);
   }, [placements]);
@@ -117,7 +111,6 @@ export function ActivityProvider({
     clearAnswers,
     getAnswers,
     getItemInTarget,
-    getTargetForItem,
     isItemPlaced,
     isTargetFilled,
     getTargetFeedback
@@ -134,7 +127,6 @@ export function ActivityProvider({
     clearAnswers,
     getAnswers,
     getItemInTarget,
-    getTargetForItem,
     isItemPlaced,
     isTargetFilled,
     getTargetFeedback
@@ -156,13 +148,8 @@ export function useActivity() {
 }
 
 export function useActivityItem(itemId: string) {
-  const { isItemPlaced, getTargetForItem, activity } = useActivity();
-
-  const item = activity?.items.find(i => i.id === itemId);
-  const placed = isItemPlaced(itemId);
-  const targetId = getTargetForItem(itemId);
-
-  return { item, placed, targetId };
+  const { isItemPlaced } = useActivity();
+  return { placed: isItemPlaced(itemId) };
 }
 
 export function useActivityTarget(targetId: string) {
@@ -175,7 +162,6 @@ export function useActivityTarget(targetId: string) {
     correctAnswers
   } = useActivity();
 
-  const target = activity?.targets.find(t => t.id === targetId);
   const filled = isTargetFilled(targetId);
   const itemId = getItemInTarget(targetId);
   const item = itemId ? activity?.items.find(i => i.id === itemId) : null;
@@ -183,5 +169,5 @@ export function useActivityTarget(targetId: string) {
   const textValue = textInputs[targetId] || '';
   const correctAnswer = correctAnswers?.[targetId];
 
-  return { target, filled, itemId, item, feedback, textValue, correctAnswer };
+  return { filled, itemId, item, feedback, textValue, correctAnswer };
 }

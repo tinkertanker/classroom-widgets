@@ -21,7 +21,6 @@ export const NetworkedWidgetOverlays: React.FC<NetworkedWidgetOverlaysProps> = (
 }) => {
   return (
     <>
-      {/* Paused overlay - when widget is paused but connected */}
       {!isActive && isConnected && !isRecovering && !isRecoveryDeferred && (
         <div className="absolute inset-0 bg-white/60 dark:bg-warm-gray-800/60 backdrop-blur-[2px] rounded-lg flex items-center justify-center z-10">
           <div className="text-center bg-white/90 dark:bg-warm-gray-800/90 rounded-lg px-6 py-4 shadow-lg">
@@ -31,7 +30,6 @@ export const NetworkedWidgetOverlays: React.FC<NetworkedWidgetOverlaysProps> = (
         </div>
       )}
 
-      {/* Reconnecting overlay */}
       {isRecovering && (
         <div className="absolute inset-0 bg-white/80 dark:bg-warm-gray-800/80 backdrop-blur-sm rounded-lg flex items-center justify-center z-10">
           <div className="text-center">
@@ -50,7 +48,6 @@ export const NetworkedWidgetOverlays: React.FC<NetworkedWidgetOverlaysProps> = (
         </div>
       )}
 
-      {/* Disconnected overlay */}
       {!isConnected && !isRecovering && (
         <div className="absolute inset-0 bg-white/80 dark:bg-warm-gray-800/80 backdrop-blur-sm rounded-lg flex items-center justify-center z-10">
           <div className="text-center">
@@ -62,5 +59,3 @@ export const NetworkedWidgetOverlays: React.FC<NetworkedWidgetOverlaysProps> = (
     </>
   );
 };
-
-export default NetworkedWidgetOverlays;

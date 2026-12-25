@@ -38,10 +38,6 @@ final class LaunchAtLoginManager {
         }
     }
 
-    var canConfigure: Bool {
-        true
-    }
-
     func setEnabled(_ isEnabled: Bool) throws -> ChangeResult {
         if isEnabled {
             if service.status != .enabled {

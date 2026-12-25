@@ -1,5 +1,3 @@
-// New Widget Wrapper component using the centralized store
-
 import React, { useCallback, useRef, useEffect, memo } from 'react';
 import { Rnd, type RndDragCallback, type RndResizeCallback } from 'react-rnd';
 import { clsx } from 'clsx';
@@ -58,12 +56,9 @@ const WidgetWrapper: React.FC<WidgetWrapperProps> = ({ widgetId, children }) => 
     const currentDropTarget = useWorkspaceUiStore.getState().dragState.dropTarget;
     if (classifyDrop(currentDropTarget) === 'trash') {
       debug('[WidgetWrapper] Widget dropped on trash, removing widget:', widgetId);
-      // Play trash sound
       window.playTrashSound?.();
-      // Remove the widget
       remove();
     } else {
-      // Normal drag end - update position
       const newPosition: Position = { x: d.x, y: d.y };
       move(newPosition);
     }
@@ -88,7 +83,6 @@ const WidgetWrapper: React.FC<WidgetWrapperProps> = ({ widgetId, children }) => 
     move(position);
   }, [dispatchInteraction, resize, move]);
 
-  // Handle zoom changes
   useEffect(() => {
     if (widget && rndRef.current && rndRef.current.updatePosition) {
       // Force position update when scale changes
@@ -129,9 +123,7 @@ const WidgetWrapper: React.FC<WidgetWrapperProps> = ({ widgetId, children }) => 
     e.stopPropagation();
     e.preventDefault();
     debug('[WidgetWrapper] Delete button clicked, removing widget:', widgetId);
-    // Play trash sound
     window.playTrashSound?.();
-    // Remove the widget
     remove();
   }, [remove, widgetId]);
 

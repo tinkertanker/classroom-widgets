@@ -43,8 +43,6 @@ capture-bench-*/
 .dev.vars
 
 # Only .example files should be committed
-# .env.example ✓ (committed)
-# .env.production.example ✓ (committed)
 
 # ============================================
 # Logs
@@ -57,7 +55,6 @@ yarn-error.log*
 # ============================================
 # Secrets (legacy)
 # ============================================
-src/secrets/
 secrets/
 
 .repopromt/

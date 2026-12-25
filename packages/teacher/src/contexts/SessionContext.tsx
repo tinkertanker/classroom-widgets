@@ -45,13 +45,11 @@ interface SessionProviderProps {
 export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) => {
   const { socket } = useSocket();
   
-  // Session state from store
   const storeSessionCode = useWorkspaceStore((state) => state.sessionCode);
   const storeSessionCreatedAt = useWorkspaceStore((state) => state.sessionCreatedAt);
   const setStoreSessionCode = useWorkspaceStore((state) => state.setSessionCode);
   const serverUrl = useWorkspaceUiStore((state) => state.serverStatus.url);
   
-  // Local state
   const [sessionCode, setSessionCode] = useState<string | null>(storeSessionCode);
   const [sessionCreatedAt, setSessionCreatedAtState] = useState<number | null>(storeSessionCreatedAt);
   const [studentAppUrl, setStudentAppUrl] = useState<string | null>(null);
@@ -129,7 +127,6 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
     connectionPhaseRef.current = 'disconnected';
   }, [socket, cancelSessionWork]);
   
-  // Sync with store
   useEffect(() => {
     if (sessionCodeRef.current !== storeSessionCode) {
       cancelSessionWork();
@@ -144,7 +141,6 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
     sessionCodeRef.current = storeSessionCode; // Keep ref in sync
   }, [storeSessionCode, storeSessionCreatedAt]);
   
-  // Socket connection management
   useEffect(() => {
     if (!socket) return;
     
@@ -154,7 +150,6 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
       // recovery run again after a reconnect
       setConnectionPhase('connected');
 
-      // Attempt recovery if we have a session
       if (sessionCode && sessionCreatedAt) {
         attemptSessionRecovery();
       }
@@ -300,9 +295,7 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
           // this continuation runs. No state or token writes before this check.
           if (signal.aborted) return false;
 
-          // Handle successful response
           if (response.success) {
-            // Update studentAppUrl from server response
             if (response.studentAppUrl) {
               setStudentAppUrl(response.studentAppUrl);
             }
@@ -315,7 +308,6 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
             // one (isExisting: false); adopt it rather than fail.
             if (!response.isExisting) {
               debug('[Session] Old session not found, server created new session. Clearing stale state.');
-              // Update to use the new session code from server
               setSessionCode(response.code);
               setSessionCreatedAt(Date.now());
               setStoreSessionCode(response.code);
@@ -380,7 +372,6 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
   // Close rooms whose widgets have left the board
   useOrphanedRoomCleanup({ socket, sessionCode, connectionPhase, setActiveRooms });
 
-  // Create session
   const createSession = useCallback(async ({ replace = false }: { replace?: boolean } = {}): Promise<string | null> => {
     if (!socket?.connected) {
       debug.error('[UnifiedSession] Cannot create session - not connected');
@@ -435,7 +426,6 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
               setActiveRooms(new Map());
               setRecoveryData(new Map()); // Clear any old recovery data
             }
-            // Store the student app URL from server response
             if (response.studentAppUrl) {
               setStudentAppUrl(response.studentAppUrl);
             }
@@ -461,7 +451,6 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
     return creation;
   }, [socket, setStoreSessionCode, setConnectionPhase, storeHostToken, cancelSessionWork]);
 
-  // Recover session (explicit)
   const recoverSession = useCallback(async (code: string): Promise<boolean> => {
     if (!socket?.connected) return false;
 
@@ -484,7 +473,6 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
     return attemptSessionRecovery(code, createdAt);
   }, [socket, setStoreSessionCode, setConnectionPhase, attemptSessionRecovery, cancelSessionWork]);
   
-  // Close session
   const closeSession = useCallback(() => {
     cancelSessionWork();
     const code = sessionCodeRef.current;
@@ -496,7 +484,6 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
     setConnectionPhase(socket?.connected ? 'connected' : 'disconnected');
   }, [socket, clearSession, cancelSessionWork, setConnectionPhase]);
   
-  // Create room
   const createRoom = useCallback(async (roomType: string, widgetId: string): Promise<boolean> => {
     const signal = sessionAbortControllerRef.current?.signal;
     // Wait for recovery to complete if in progress (use promise-based approach)
@@ -513,9 +500,7 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
       return false;
     }
 
-    console.log('[UnifiedSession] Emitting session:createRoom:', { sessionCode: currentCode, roomType, widgetId });
     return new Promise((resolve) => {
-      console.log('[UnifiedSession] Setting up emit with callback...');
       socket.emit('session:createRoom', {
         sessionCode: currentCode,
         roomType,
@@ -525,9 +510,7 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
           resolve(false);
           return;
         }
-        console.log('[UnifiedSession] createRoom callback received:', response);
         if (response.success) {
-          console.log('[UnifiedSession] Room created successfully');
           rememberRoom(roomType, widgetId, response.roomData);
           resolve(true);
         } else {
@@ -547,8 +530,7 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
               if (newSessionCode) {
                 const retrySignal = sessionAbortControllerRef.current?.signal;
                 debug.info('[UnifiedSession] New session created, retrying room creation...');
-                setError(null); // Clear the temporary message
-                // Retry the room creation with the new session code
+                setError(null);
                 socket.emit('session:createRoom', {
                   sessionCode: newSessionCode,
                   roomType,
@@ -582,7 +564,6 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
     });
   }, [socket, createSession, rememberRoom]);
   
-  // Close room
   const closeRoom = useCallback((roomType: string, widgetId: string) => {
     if (!socket || !sessionCode || !canEditSession()) return;
     socket.emit('session:closeRoom', {
@@ -592,7 +573,6 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
     });
   }, [socket, sessionCode, canEditSession]);
   
-  // Update room state
   const updateRoomState = useCallback((roomType: string, widgetId: string, isActive: boolean) => {
     if (!socket || !sessionCode || !canEditSession()) return;
     
@@ -604,7 +584,6 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
     });
   }, [socket, sessionCode, canEditSession]);
   
-  // Get widget recovery data
   const getWidgetRecoveryData = useCallback((widgetId: string): ActiveRoom | null => {
     // Only return data from the recovery snapshot, not live activeRooms
     return recoveryData.get(widgetId) || null;
@@ -626,7 +605,6 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
     // Session state
     sessionCode,
     sessionCreatedAt,
-    isHost: true,
 
     // Connection state
     socket,

@@ -22,9 +22,6 @@ export const trafficLightState = (state: unknown): { activeLight: string } | nul
   return activeLight ? { activeLight } : null;
 };
 
-/**
- * Generic widget creation helper
- */
 export const createWidget = async (
   widgetType: WidgetType,
   actionName?: string
@@ -32,10 +29,8 @@ export const createWidget = async (
   try {
     const store = useWorkspaceStore.getState();
 
-    // Get viewport center position
     const { x, y } = getViewportCenterPosition(widgetType);
 
-    // Create widget
     const widgetId = store.addWidget(widgetType, { x, y });
 
     debug(`✅ Created ${widgetType} widget:`, widgetId);
@@ -86,10 +81,8 @@ export const createTimer = async (command: VoiceCommand): Promise<ExecutionResul
     const store = useWorkspaceStore.getState();
     const duration = numberParam(command, 'duration') || 300; // Default 5 minutes
 
-    // Get viewport center position
     const { x, y } = getViewportCenterPosition(WidgetType.TIMER);
 
-    // Create timer widget
     const widgetId = store.addWidget(WidgetType.TIMER, { x, y });
 
     // The Timer reads its starting time from the hours/minutes/seconds segments
@@ -118,10 +111,8 @@ export const createList = async (command: VoiceCommand): Promise<ExecutionResult
     const store = useWorkspaceStore.getState();
     const items = stringArrayParam(command, 'items') || [];
 
-    // Get viewport center position
     const { x, y } = getViewportCenterPosition(WidgetType.LIST);
 
-    // Create list widget
     const widgetId = store.addWidget(WidgetType.LIST, { x, y });
 
     // Set initial items if provided
@@ -168,10 +159,8 @@ export const createPoll = async (command: VoiceCommand): Promise<ExecutionResult
       ? defaultPoll.options
       : requestedOptions;
 
-    // Get viewport center position
     const { x, y } = getViewportCenterPosition(WidgetType.POLL);
 
-    // Create poll widget
     const widgetId = store.addWidget(WidgetType.POLL, { x, y });
 
     // Set initial poll data, in the shape the Poll widget restores from
@@ -197,9 +186,6 @@ export const createPoll = async (command: VoiceCommand): Promise<ExecutionResult
   }
 };
 
-/**
- * Create Text Banner widget
- */
 export const createTextBanner = (command: VoiceCommand): Promise<ExecutionResult> =>
   createWidgetWithState(WidgetType.TEXT_BANNER, 'CREATE_TEXT_BANNER', {
     text: stringParam(command, 'text') || 'Welcome'

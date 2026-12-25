@@ -48,21 +48,13 @@ class HandoutRoom extends Room {
   }
 
   /**
-   * Get item count
-   * @returns {number} Number of items
-   */
-  getItemCount() {
-    return this.items.length;
-  }
-
-  /**
    * Override toJSON to include handout specific data
    */
   toJSON() {
     return {
       ...super.toJSON(),
       items: this.items,
-      itemCount: this.getItemCount()
+      itemCount: this.items.length
     };
   }
 }

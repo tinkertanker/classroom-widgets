@@ -48,10 +48,6 @@ export function bindPersistWorkspaceId(source: () => string | null): void {
   currentWorkspaceIdSource = source;
 }
 
-// =============================================================================
-// Custom Storage Adapter for V2 Format
-// =============================================================================
-
 let lastPersistedZustandValue: string | null = null;
 
 // Persisting is expensive (two JSON.parse calls plus a full re-stringify of the

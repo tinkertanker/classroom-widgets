@@ -1,10 +1,6 @@
 const sessionCode = require('@classroom-widgets/shared/constants/sessionCode.json');
 
-/**
- * Application constants
- */
 module.exports = {
-  // Time constants
   TIME: {
     // Sessions with no connected teacher and no students are swept after this.
     INACTIVITY_TIMEOUT: 2 * 60 * 60 * 1000, // 2 hours
@@ -26,18 +22,17 @@ module.exports = {
     PREVIOUS_HOST_TOKEN_MAX_AGE: 60 * 1000 // 60 seconds
   },
 
-  // Limits
   LIMITS: {
     MAX_SESSIONS: 1000,
     MAX_ROOMS_PER_SESSION: 10,
-    MAX_PARTICIPANTS_PER_SESSION: 1000, // Maximum participants per session
+    MAX_PARTICIPANTS_PER_SESSION: 1000,
     MAX_TOTAL_PARTICIPANTS: 50000,      // Server-wide participant limit
     // Keep at or above MAX_PARTICIPANTS_PER_SESSION: the activity response cap
     // relies on it so a present student is never refused (ActivityRoom).
     MAX_SUBMISSIONS_PER_ROOM: 1000,
     MAX_QUESTIONS_PER_ROOM: 500,
     ROOM_CODE_LENGTH: sessionCode.length,
-    MAX_QUESTION_LENGTH: 500,           // Reduced from 1000 for better UX
+    MAX_QUESTION_LENGTH: 500,
     MAX_LINK_LENGTH: 2000,
     MAX_STUDENT_NAME_LENGTH: 50,
     FEEDBACK_MIN_VALUE: 1,
@@ -49,9 +44,6 @@ module.exports = {
   SAFE_CHARACTERS: sessionCode.alphabet,
 
   // Socket event namespaces
-  // Naming convention: {namespace}:{action}
-  // - namespace: session, poll, linkShare, rtfeedback, questions
-  // - action: descriptive action name in camelCase
   EVENTS: {
     SESSION: {
       // Client -> Server events

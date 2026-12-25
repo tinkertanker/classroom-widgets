@@ -1,12 +1,6 @@
 /**
  * Single source of truth for everything the student app renders differently per room type.
  *
- * Before this module, `App.tsx` re-derived each of these properties in its own inline
- * `room.type === '...'` chain: one for the header border/background, one for the heading
- * colour, one for the badge colour, one for the heading text, one for the sub-line, and one
- * for the accessible name. Six parallel chains over the same six values is how the accessible
- * name drifted out of sync with the visible heading (see `resolveRoomMeta` below).
- *
  * Class names live here as plain strings rather than in `App.tsx`. That is safe because
  * `tailwind.config.js` lists `./utils/**\/*.ts` in its `content` globs, so Tailwind still sees
  * every class and does not purge them. Keep this file a `.ts` module for that reason — `.tsx`
@@ -62,7 +56,7 @@ export interface RoomTypeMeta {
 
 /**
  * Colours for a room the teacher has paused or not yet started, for every room type. The
- * header deliberately has no hover classes here, matching the pre-refactor markup: a stopped
+ * header deliberately has no hover classes here: a stopped
  * room stays visually flat even though the header is still clickable to collapse.
  */
 const INACTIVE_ROOM_PALETTE: RoomPalette = {

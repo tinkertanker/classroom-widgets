@@ -4,7 +4,6 @@ import type { SessionContextValue } from './sessionTypes';
 export const hmrFallbackSession: SessionContextValue = {
   sessionCode: null,
   sessionCreatedAt: null,
-  isHost: false,
   socket: null,
   connectionPhase: 'disconnected',
   isConnected: false,

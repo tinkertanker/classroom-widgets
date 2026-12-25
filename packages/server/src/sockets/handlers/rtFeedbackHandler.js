@@ -13,7 +13,6 @@ module.exports = function rtFeedbackHandler(io, socket, sessionManager, getCurre
 
   // Handle student feedback submission
   socket.on(EVENTS.RT_FEEDBACK.SUBMIT, (data) => {
-    // Check rate limit
     const rateLimitResult = eventRateLimiter(socket, EVENTS.RT_FEEDBACK.SUBMIT);
     if (!rateLimitResult.allowed) {
       socket.emit(EVENTS.RT_FEEDBACK.SUBMITTED, { ...createRateLimitResponse(rateLimitResult.retryAfter), widgetId: data.widgetId });
@@ -27,7 +26,6 @@ module.exports = function rtFeedbackHandler(io, socket, sessionManager, getCurre
       return;
     }
 
-    // Validate widget ID
     const widgetValidation = validators.widgetId(data.widgetId);
     if (!widgetValidation.valid) {
       socket.emit(EVENTS.RT_FEEDBACK.SUBMITTED, { ...createErrorResponse('INVALID_INPUT', widgetValidation.error), widgetId: data.widgetId });
@@ -41,7 +39,6 @@ module.exports = function rtFeedbackHandler(io, socket, sessionManager, getCurre
     }
     const { room } = guard;
 
-    // Check if feedback is active
     if (!room.isActive) {
       socket.emit(EVENTS.RT_FEEDBACK.SUBMITTED, { ...createErrorResponse('WIDGET_PAUSED'), widgetId: data.widgetId });
       return;
@@ -66,10 +63,8 @@ module.exports = function rtFeedbackHandler(io, socket, sessionManager, getCurre
       return;
     }
 
-    // Submit feedback
     room.updateFeedback(socket.id, data.value);
 
-    // Send confirmation
     socket.emit(EVENTS.RT_FEEDBACK.SUBMITTED, createSuccessResponse({ widgetId: data.widgetId, resetEpoch: room.resetEpoch }));
 
     // Only the teacher consumes the aggregate; students receive confirmations.
@@ -87,7 +82,6 @@ module.exports = function rtFeedbackHandler(io, socket, sessionManager, getCurre
   socket.on(EVENTS.RT_FEEDBACK.REQUEST_STATE, (data) => {
     const { sessionCode, widgetId } = data;
 
-    // Validate input
     const sessionValidation = validators.sessionCode(sessionCode);
     if (!sessionValidation.valid) {
       logger.warn('rtfeedback:requestState', sessionValidation.error);
@@ -122,7 +116,6 @@ module.exports = function rtFeedbackHandler(io, socket, sessionManager, getCurre
       return;
     }
 
-    // Validate widget ID
     const widgetValidation = validators.widgetId(data.widgetId);
     if (!widgetValidation.valid) {
       logger.warn('rtfeedback:reset', widgetValidation.error);

@@ -1,11 +1,6 @@
-/**
- * Server configuration
- */
 module.exports = {
-  // Server port
   PORT: process.env.PORT || 3001,
 
-  // Environment
   IS_PRODUCTION: process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'staging',
 
   // Number of trusted reverse-proxy hops (X-Forwarded-For entries) in front
@@ -24,7 +19,6 @@ module.exports = {
     SESSION_EXISTS: { windowMs: 60_000, max: 60 }
   },
 
-  // CORS configuration
   CORS: {
     // Allowed origins - can be set via environment variable.
     // Wildcards are rejected at startup to prevent accidental "*" in prod.
@@ -55,26 +49,17 @@ module.exports = {
     ALLOWED_HEADERS: ['Content-Type', 'Authorization']
   },
 
-  // Socket.IO configuration
   SOCKET_IO: {
-    // Ping timeout and interval
     PING_TIMEOUT: 60000,
     PING_INTERVAL: 25000,
-
-    // Max HTTP buffer size
     MAX_HTTP_BUFFER_SIZE: 1e6 // 1MB
   },
 
-  // Static file serving
   STATIC: {
-    // Path to static files
     PUBLIC_PATH: '../public',
-    
-    // Cache control
     MAX_AGE: process.env.NODE_ENV === 'production' ? 86400000 : 0 // 1 day in production, no cache in dev
   },
 
-  // Development settings
   DEV: {
     // Vite dev server URL (where student app runs in dev)
     VITE_URL: 'http://localhost:3002'

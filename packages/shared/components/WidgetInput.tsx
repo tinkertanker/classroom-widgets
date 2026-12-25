@@ -1,13 +1,8 @@
 import React, { forwardRef } from 'react';
 import { cn, text, backgrounds, transitions, borderStyles } from '../utils/styles';
 
-interface WidgetInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
-  error?: boolean;
-  fullWidth?: boolean;
-}
-
-export const WidgetInput = forwardRef<HTMLInputElement, WidgetInputProps>(
-  ({ className, error, fullWidth = true, ...props }, ref) => {
+export const WidgetInput = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
+  ({ className, ...props }, ref) => {
     return (
       <input
         ref={ref}
@@ -19,8 +14,7 @@ export const WidgetInput = forwardRef<HTMLInputElement, WidgetInputProps>(
           text.placeholder,
           backgrounds.surface,
           transitions.colors,
-          fullWidth && "w-full",
-          error && "ring-2 ring-red-500",
+          "w-full",
           className
         )}
         {...props}
@@ -31,14 +25,8 @@ export const WidgetInput = forwardRef<HTMLInputElement, WidgetInputProps>(
 
 WidgetInput.displayName = 'WidgetInput';
 
-interface WidgetTextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
-  error?: boolean;
-  fullWidth?: boolean;
-  autoResize?: boolean;
-}
-
-export const WidgetTextarea = forwardRef<HTMLTextAreaElement, WidgetTextareaProps>(
-  ({ className, error, fullWidth = true, autoResize, ...props }, ref) => {
+export const WidgetTextarea = forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
+  ({ className, ...props }, ref) => {
     return (
       <textarea
         ref={ref}
@@ -50,9 +38,7 @@ export const WidgetTextarea = forwardRef<HTMLTextAreaElement, WidgetTextareaProp
           text.placeholder,
           backgrounds.surface,
           transitions.colors,
-          fullWidth && "w-full",
-          autoResize && "resize-none overflow-hidden",
-          error && "ring-2 ring-red-500",
+          "w-full",
           className
         )}
         {...props}

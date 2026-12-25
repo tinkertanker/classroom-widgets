@@ -8,9 +8,6 @@ interface PlayPauseButtonProps {
   disabled?: boolean;
   activeLabel?: string;
   inactiveLabel?: string;
-  className?: string;
-  size?: 'sm' | 'md' | 'lg';
-  showIcon?: boolean;
   showText?: boolean;
 }
 
@@ -24,56 +21,20 @@ export const PlayPauseButton: React.FC<PlayPauseButtonProps> = ({
   disabled = false,
   activeLabel = "Pause",
   inactiveLabel = "Start",
-  className,
-  size = 'sm',
-  showIcon = true,
   showText = true
 }) => {
-  const sizeClasses = {
-    sm: "px-3 py-1.5 text-sm",
-    md: "px-4 py-2 text-base",
-    lg: "px-5 py-2.5 text-lg"
-  };
-
-  const iconSizes = {
-    sm: "text-xs",
-    md: "text-sm",
-    lg: "text-base"
-  };
-
-  const handleClick = () => {
-    if (!disabled) {
-      onToggle();
-    }
-  };
-
   return (
     <button
       type="button"
-      onClick={handleClick}
+      onClick={onToggle}
       disabled={disabled}
-      className={cn(
-        isActive ? buttons.danger : buttons.primary,
-        sizeClasses[size],
-        "disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5",
-        className
-      )}
+      className={cn(isActive ? buttons.danger : buttons.primary, "px-3 py-1.5 text-sm", "disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5")}
       title={isActive ? activeLabel : inactiveLabel}
     >
-      {showIcon && (
-        <>
-          {isActive ? (
-            <FaPause className={iconSizes[size]} />
-          ) : (
-            <FaPlay className={iconSizes[size]} />
-          )}
-        </>
-      )}
+      {isActive ? <FaPause className="text-xs" /> : <FaPlay className="text-xs" />}
       {showText && (
         <span>{isActive ? activeLabel : inactiveLabel}</span>
       )}
     </button>
   );
 };
-
-export default PlayPauseButton;

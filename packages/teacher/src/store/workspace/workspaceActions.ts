@@ -91,13 +91,8 @@ function applyWorkspaceSnapshot(
 
 export const createWorkspaceActions = (set: StoreSet, get: StoreGet): Pick<
   WorkspaceStore,
-  'refreshWorkspaceList' | 'switchWorkspace' | 'createWorkspace' | 'deleteWorkspace' | 'renameWorkspace'
+  'switchWorkspace' | 'createWorkspace' | 'deleteWorkspace' | 'renameWorkspace'
 > => ({
-  refreshWorkspaceList: () => {
-    const { currentId, list } = getWorkspaceListFromStorage();
-    set({ currentWorkspaceId: currentId, workspaceList: list });
-  },
-
   switchWorkspace: (workspaceId: string) => {
     const v2Data = loadStorageSynced();
     if (!v2Data || !v2Data.workspaces[workspaceId]) {

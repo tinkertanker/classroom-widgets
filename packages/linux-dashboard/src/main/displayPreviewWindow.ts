@@ -267,10 +267,6 @@ export class DisplayPreviewWindow extends EventEmitter {
     if (!this.win.isDestroyed()) this.win.close();
   }
 
-  isVisible(): boolean {
-    return !this.win.isDestroyed() && this.win.isVisible();
-  }
-
   setState(state: DisplayPreviewState): void {
     if (this.win.isDestroyed() || this.win.webContents.isDestroyed()) return;
     if (!this.ready) {

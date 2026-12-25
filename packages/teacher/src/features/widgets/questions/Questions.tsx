@@ -111,12 +111,10 @@ const QuestionRow = React.memo(function QuestionRow({ question, isReady, onMarkA
 });
 
 function Questions({ widgetId, savedState, onStateChange }: WidgetProps) {
-  // State
   const [questions, setQuestions] = useState<Question[]>(
     () => Array.isArray(savedState?.questions) ? savedState.questions.map(toQuestion) : []
   );
 
-  // Networked widget hook
   const {
     hasRoom,
     isStarting,
@@ -129,7 +127,6 @@ function Questions({ widgetId, savedState, onStateChange }: WidgetProps) {
     roomType: 'questions'
   });
 
-  // Active state management
   const { isActive: isWidgetActive, toggleActive } = useNetworkedWidgetState({
     widgetId,
     roomType: 'questions',
@@ -163,13 +160,11 @@ function Questions({ widgetId, savedState, onStateChange }: WidgetProps) {
     }
   }), [widgetId]);
 
-  // Use socket events hook for automatic event management
   const { emit } = useSocketEvents({
     events: socketEvents,
     isActive: hasRoom
   });
 
-  // Actions
   const handleMarkAnswered = useCallback((questionId: string) => {
     if (!widgetId || !hasRoom) return;
     emit('session:questions:markAnswered', {
@@ -214,7 +209,6 @@ function Questions({ widgetId, savedState, onStateChange }: WidgetProps) {
     return b.timestamp.getTime() - a.timestamp.getTime();
   }), [questions]);
 
-  // Save state
   useEffect(() => {
     onStateChange?.({
       questions
@@ -230,7 +224,6 @@ function Questions({ widgetId, savedState, onStateChange }: WidgetProps) {
     }
   }, [recoveryData]);
 
-  // Empty state - show when no room exists
   if (!hasRoom) {
     return (
       <NetworkedWidgetEmpty
@@ -256,11 +249,9 @@ function Questions({ widgetId, savedState, onStateChange }: WidgetProps) {
     );
   }
 
-  // Active state
   return (
     <div className={widgetWrapper}>
       <div className={`${widgetContainer} relative`}>
-        {/* Statistics */}
         <NetworkedWidgetStats label="Questions & Comments">
           {questions.length} submission{questions.length !== 1 ? 's' : ''}
           {unansweredCount > 0 &&
@@ -277,7 +268,6 @@ function Questions({ widgetId, savedState, onStateChange }: WidgetProps) {
           pausedMessage="Submissions are paused"
         />
 
-        {/* Questions list */}
         <div className="flex-1 overflow-y-auto space-y-2 p-4 pt-8">
           {questions.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-warm-gray-400 dark:text-warm-gray-600">
@@ -300,7 +290,6 @@ function Questions({ widgetId, savedState, onStateChange }: WidgetProps) {
         </div>
       </div>
 
-      {/* Control bar */}
       <NetworkedWidgetControlBar
         isActive={isWidgetActive}
         isReady={session.isReady}
@@ -310,7 +299,6 @@ function Questions({ widgetId, savedState, onStateChange }: WidgetProps) {
         clearLabel="Clear all"
         activeLabel="Pause submissions"
         inactiveLabel="Resume submissions"
-        showSettings={false}
         clearVariant="clear"
         requireClearConfirmation={true}
         clearConfirmationMessage="Are you sure you want to clear all questions and comments?"

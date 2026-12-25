@@ -27,7 +27,6 @@ const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const { isNear, registerHudElement } = useHudProximityContext();
 
-  // Refs for registering HUD regions
   const topLeftRef = useCallback((node: HTMLDivElement | null) => {
     registerHudElement('topLeft', node);
   }, [registerHudElement]);
@@ -52,7 +51,6 @@ const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
       return;
     }
 
-    // Get viewport center
     const viewportCenterX = container.clientWidth / 2;
     const viewportCenterY = container.clientHeight / 2;
 
@@ -62,7 +60,6 @@ const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
     const boardX = (scrollXBefore + viewportCenterX) / scale;
     const boardY = (scrollYBefore + viewportCenterY) / scale;
 
-    // Apply new scale
     setScale(newScale);
 
     // Calculate new scroll position to keep the same board point at viewport center
@@ -86,7 +83,6 @@ const TopControls: React.FC<TopControlsProps> = ({ onSwitchToCompact }) => {
     handleZoom(1);
   };
 
-  // Listen for fullscreen changes
   React.useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(!!document.fullscreenElement);

@@ -6,14 +6,10 @@ const {
   stopRateLimiterCleanup
 } = require('./rateLimit');
 
-/**
- * Socket authentication middleware
- */
 const socketAuth = (sessionManager) => {
   return (socket, next) => {
     socket.clientIP = getClientIp(socket.handshake.headers, socket.handshake.address);
 
-    // Validate connection limits
     const currentStats = sessionManager.getStats();
     if (currentStats.totalParticipants >= LIMITS.MAX_TOTAL_PARTICIPANTS) {
       return next(new Error('Server is at capacity. Please try again later.'));
@@ -120,7 +116,6 @@ const createEventRateLimiter = (limits = EVENT_RATE_LIMITS) => {
   };
 };
 
-// Create singleton rate limiter instance
 const eventRateLimiter = createEventRateLimiter();
 
 module.exports = {

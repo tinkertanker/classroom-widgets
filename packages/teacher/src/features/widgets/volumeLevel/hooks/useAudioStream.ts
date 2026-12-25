@@ -22,12 +22,8 @@ export function useAudioStream({ isEnabled, onStreamReady }: UseAudioStreamOptio
   useEffect(() => {
     if (!isEnabled) {
       // Clean up when disabled
-      console.log('🔇 [Volume Monitor] Disabled - releasing microphone');
       if (mediaStreamRef.current) {
-        mediaStreamRef.current.getTracks().forEach(track => {
-          track.stop();
-          console.log('🛑 [Volume Monitor] Stopped audio track:', track.label);
-        });
+        mediaStreamRef.current.getTracks().forEach(track => track.stop());
         mediaStreamRef.current = null;
       }
       if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
@@ -43,14 +39,12 @@ export function useAudioStream({ isEnabled, onStreamReady }: UseAudioStreamOptio
 
     const setupAudio = async () => {
       try {
-        console.log('🎤 [Volume Monitor] Requesting microphone access...');
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         if (cancelled) {
           // Disabled or unmounted while the permission prompt was open.
           stream.getTracks().forEach(track => track.stop());
           return;
         }
-        console.log('✅ [Volume Monitor] Microphone access granted');
 
         const audioContext = new AudioContext();
         const source = audioContext.createMediaStreamSource(stream);
@@ -76,17 +70,12 @@ export function useAudioStream({ isEnabled, onStreamReady }: UseAudioStreamOptio
       cancelled = true;
       stopMonitoring?.();
       stopMonitoring = undefined;
-      console.log('🧹 [Volume Monitor] Cleaning up - releasing microphone');
       if (mediaStreamRef.current) {
-        mediaStreamRef.current.getTracks().forEach(track => {
-          track.stop();
-          console.log('🛑 [Volume Monitor] Stopped audio track on cleanup:', track.label);
-        });
+        mediaStreamRef.current.getTracks().forEach(track => track.stop());
         mediaStreamRef.current = null;
       }
       if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
         audioContextRef.current.close();
-        console.log('🔌 [Volume Monitor] Closed audio context');
         audioContextRef.current = null;
       }
       analyserRef.current = null;

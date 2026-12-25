@@ -24,11 +24,7 @@ interface UseListItemsOptions {
   onStateChange?: (state: ListWidgetState) => void;
 }
 
-/**
- * Hook to manage list items with add, update, delete, and status cycling
- */
 export function useListItems({ initialItems, savedState, onStateChange }: UseListItemsOptions) {
-  // Initialize items with stable IDs
   const [items, setItems] = useState<ListItem[]>(() => {
     if (initialItems) return initialItems;
     if (savedState?.items) return savedState.items;
@@ -67,7 +63,6 @@ export function useListItems({ initialItems, savedState, onStateChange }: UseLis
     notifyStateChange(resolvedItems);
   }, [notifyStateChange]);
 
-  // Add new item
   const addItem = useCallback((options?: { startEditing?: boolean }) => {
     const shouldStartEditing = options?.startEditing ?? false;
     const newItem = { id: uuidv4(), text: "", status: 0, isEditing: shouldStartEditing };
@@ -81,7 +76,6 @@ export function useListItems({ initialItems, savedState, onStateChange }: UseLis
     return newItem;
   }, [setItemsAndNotify]);
 
-  // Update item text
   const updateItemText = useCallback((id: string, text: string) => {
     setItemsAndNotify(prevItems => 
       prevItems.map(item => 
@@ -99,12 +93,10 @@ export function useListItems({ initialItems, savedState, onStateChange }: UseLis
     );
   }, [setItemsAndNotify]);
 
-  // Delete item
   const deleteItem = useCallback((id: string) => {
     setItemsAndNotify(prevItems => prevItems.filter(item => item.id !== id));
   }, [setItemsAndNotify]);
 
-  // Start editing an item
   const startEditing = useCallback((id: string) => {
     setItemsAndNotify(prevItems =>
       prevItems.map(item =>
@@ -113,7 +105,6 @@ export function useListItems({ initialItems, savedState, onStateChange }: UseLis
     );
   }, [setItemsAndNotify]);
 
-  // Stop editing an item
   const stopEditing = useCallback((id: string) => {
     setItemsAndNotify(prevItems =>
       prevItems.map(item =>

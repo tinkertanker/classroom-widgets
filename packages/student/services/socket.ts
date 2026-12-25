@@ -1,13 +1,4 @@
 import { io, Socket } from 'socket.io-client';
 
-// Simple socket factory - creates new socket instances with reconnection support
-// This maintains the original behavior where each session gets its own socket
-export const getSocket = (): Socket => {
-  return io({
-    reconnection: true,
-    reconnectionAttempts: Infinity,
-    reconnectionDelay: 1000,
-    reconnectionDelayMax: 5000,
-    timeout: 20000
-  });
-};
+// socket.io-client's defaults already reconnect forever (1-5 s backoff, 20 s connect timeout).
+export const getSocket = (): Socket => io();

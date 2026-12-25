@@ -1,16 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
+export const SPIN_DURATION_MS = 3600;
+
 interface UseSlotMachineAnimationOptions {
   onAnimationComplete?: (selectedItem: string, selectedIndex: number) => void;
-  duration?: number;
 }
 
 /**
  * Hook to manage slot machine animation state and timing
  */
 export function useSlotMachineAnimation({
-  onAnimationComplete,
-  duration = 3600 // 3.6 seconds default
+  onAnimationComplete
 }: UseSlotMachineAnimationOptions = {}) {
   const [selectedItemIndex, setSelectedItemIndex] = useState(0);
   const [isSpinning, setIsSpinning] = useState(false);
@@ -42,9 +42,9 @@ export function useSlotMachineAnimation({
     const timer = setTimeout(() => {
       setIsSpinning(false);
       onAnimationCompleteRef.current?.(displayChoices[selectedItemIndex], selectedItemIndex);
-    }, duration);
+    }, SPIN_DURATION_MS);
     return () => clearTimeout(timer);
-  }, [isSpinning, displayChoices, selectedItemIndex, duration]);
+  }, [isSpinning, displayChoices, selectedItemIndex]);
 
   const replaceChoices = useCallback((choices: string[]) => {
     setDisplayChoices(choices);

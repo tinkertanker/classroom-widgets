@@ -17,16 +17,6 @@ public struct ClockTimeSelection: Equatable, Sendable {
     }
 }
 
-public func clockTimeSelection(for date: Date, calendar: Calendar = .current) -> ClockTimeSelection {
-    let components = calendar.dateComponents([.hour, .minute], from: date)
-    let hour24 = components.hour ?? 0
-    return ClockTimeSelection(
-        hour: hour24 % 12 == 0 ? 12 : hour24 % 12,
-        minute: components.minute ?? 0,
-        period: hour24 < 12 ? .am : .pm
-    )
-}
-
 public func defaultEndTimeSelection(now: Date = Date(), calendar: Calendar = .current) -> ClockTimeSelection {
     let components = calendar.dateComponents([.hour, .minute], from: now)
     let currentHour = components.hour ?? 0

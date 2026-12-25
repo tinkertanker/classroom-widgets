@@ -257,7 +257,7 @@ function QRCodeWidget({ savedState, onStateChange }: QRCodeWidgetProps) {
   return (
     <div className={`${widgetContainer} p-2 relative`}>
       {isDesktop && <div className="absolute top-1 right-1 z-10">
-        <SettingsButton onClick={openSettings} title="Link shortener settings" size="sm" />
+        <SettingsButton onClick={openSettings} title="Link shortener settings" />
       </div>}
       {!url ? (
         // Initial state - show input form

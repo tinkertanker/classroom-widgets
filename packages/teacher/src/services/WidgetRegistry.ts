@@ -85,10 +85,8 @@ const LazyWidgets = {
   CodeFillBlank: lazy(widgetImports.CodeFillBlank),
 };
 
-// Default sizes for widgets
 const DEFAULT_SIZE: Size = { width: 350, height: 350 };
 
-// Widget Registry
 export class WidgetRegistry {
   private static instance: WidgetRegistry;
   private widgets: Map<WidgetType, WidgetConfig>;
@@ -106,9 +104,6 @@ export class WidgetRegistry {
   }
 
   private initializeWidgets(): void {
-    // STANDALONE WIDGETS
-    
-    // Randomiser
     this.register({
       type: WidgetType.RANDOMISER,
       name: 'Randomiser',
@@ -131,7 +126,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Timer
     this.register({
       type: WidgetType.TIMER,
       name: 'Timer',
@@ -155,7 +149,6 @@ export class WidgetRegistry {
       }
     });
 
-    // List
     this.register({
       type: WidgetType.LIST,
       name: 'List',
@@ -178,7 +171,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Task Cue
     this.register({
       type: WidgetType.TASK_CUE,
       name: 'Task Cue',
@@ -203,7 +195,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Traffic Light
     this.register({
       type: WidgetType.TRAFFIC_LIGHT,
       name: 'Traffic Light',
@@ -226,7 +217,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Volume Monitor
     this.register({
       type: WidgetType.SOUND_MONITOR,
       name: 'Volume Monitor',
@@ -243,7 +233,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Link Shortener
     this.register({
       type: WidgetType.LINK_SHORTENER,
       name: 'Link Shortener',
@@ -267,7 +256,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Text Banner
     this.register({
       type: WidgetType.TEXT_BANNER,
       name: 'Text Banner',
@@ -289,7 +277,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Image Display
     this.register({
       type: WidgetType.IMAGE_DISPLAY,
       name: 'Image',
@@ -305,7 +292,6 @@ export class WidgetRegistry {
       }
     });
 
-    // QR Code
     this.register({
       type: WidgetType.QRCODE,
       name: 'QR Code',
@@ -327,9 +313,6 @@ export class WidgetRegistry {
       }
     });
 
-    // FUN WIDGETS
-
-    // Sound Effects
     this.register({
       type: WidgetType.SOUND_EFFECTS,
       name: 'Sound Effects',
@@ -352,7 +335,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Background Music
     this.register({
       type: WidgetType.BACKGROUND_MUSIC,
       name: 'Background Music',
@@ -375,7 +357,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Sticker
     this.register({
       type: WidgetType.STAMP,
       name: 'Sticker',
@@ -393,7 +374,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Visualiser
     this.register({
       type: WidgetType.VISUALISER,
       name: 'Visualiser',
@@ -409,7 +389,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Tic Tac Toe
     this.register({
       type: WidgetType.TIC_TAC_TOE,
       name: 'Tic Tac Toe',
@@ -427,7 +406,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Snake
     this.register({
       type: WidgetType.SNAKE,
       name: 'Snake',
@@ -445,9 +423,6 @@ export class WidgetRegistry {
       }
     });
 
-    // NETWORKED WIDGETS
-
-    // Poll
     this.register({
       type: WidgetType.POLL,
       name: 'Poll',
@@ -480,7 +455,6 @@ export class WidgetRegistry {
       }
     });
 
-    // RT Feedback
     this.register({
       type: WidgetType.RT_FEEDBACK,
       name: 'RT Feedback',
@@ -496,7 +470,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Questions
     this.register({
       type: WidgetType.QUESTIONS,
       name: 'Questions & Comments',
@@ -512,7 +485,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Handout
     this.register({
       type: WidgetType.HANDOUT,
       name: 'Handout',
@@ -528,7 +500,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Fill in the Blanks
     this.register({
       type: WidgetType.FILL_BLANK,
       name: 'Fill in the Blanks',
@@ -545,7 +516,6 @@ export class WidgetRegistry {
       }
     });
 
-    // Code Fill in the Blanks
     this.register({
       type: WidgetType.CODE_FILL_BLANK,
       name: 'Code Fill-in-the-Blanks',
@@ -576,5 +546,4 @@ export class WidgetRegistry {
   }
 }
 
-// Export singleton instance
 export const widgetRegistry = WidgetRegistry.getInstance();

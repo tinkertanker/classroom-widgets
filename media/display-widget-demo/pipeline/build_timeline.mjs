@@ -4,12 +4,11 @@ import fs from 'fs';
 const script = JSON.parse(fs.readFileSync('script.json', 'utf8'));
 const durs = JSON.parse(fs.readFileSync('audio/durations.json', 'utf8'));
 const chunks = []; // {name, start, end, caption}
-const C = {};
 function say(id, i, start) {
   const name = `${id}_${i}`; const d = durs[name].dur;
   const line = script.find(l => l.id === id);
   const c = { name, start, end: start + d, dur: d, caption: line.chunks[i][1], phonemes: durs[name].phonemes };
-  chunks.push(c); C[name] = c; return c;
+  chunks.push(c); return c;
 }
 // time at which a phoneme substring is spoken (proportional estimate within the chunk)
 function at(c, sub, nth = 0) {
@@ -25,7 +24,6 @@ const GAP = 0.5; // tightened pacing (v2): scales every pause after a line
 const g = (x) => x * GAP;
 
 // ---- Intro card
-let t = 0;
 const intro = say('intro', 0, 1.1);
 E.introEnd = intro.end + g(1.0);
 // ---- Scene 1: plug in and extend

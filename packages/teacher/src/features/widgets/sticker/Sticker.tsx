@@ -47,7 +47,6 @@ const Sticker: React.FC<StickerProps> = ({ savedState, onStateChange }) => {
 
   const { colorIndex, stickerType, rotation } = state;
 
-  // Subscribe to theme changes
   const theme = useWorkspaceStore((store) => store.theme);
 
   // Generate random rotation between -40 and 40 in steps of 5
@@ -59,17 +58,15 @@ const Sticker: React.FC<StickerProps> = ({ savedState, onStateChange }) => {
     return steps[Math.floor(Math.random() * steps.length)];
   };
 
-  // Define more vibrant color schemes for cycling
   const colorSchemes = [
-    'text-pink-500',      // Bright pink
-    'text-orange-500',    // Vibrant orange
-    'text-emerald-500',   // Bright green
-    'text-blue-500',      // Bright blue
-    'text-purple-500',    // Vibrant purple
-    'text-yellow-500'     // Bright yellow
+    'text-pink-500',
+    'text-orange-500',
+    'text-emerald-500',
+    'text-blue-500',
+    'text-purple-500',
+    'text-yellow-500'
   ];
 
-  // Handle click to cycle colors and rotation
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent widget selection
     setState({
@@ -79,15 +76,11 @@ const Sticker: React.FC<StickerProps> = ({ savedState, onStateChange }) => {
     });
   };
 
-  // Get the appropriate icon based on sticker type
   const getStickerIcon = () => {
     const iconClass = `w-full h-full ${colorSchemes[colorIndex]} transition-colors duration-200`;
     
-    // Use theme from store instead of checking DOM
     const borderColor = theme === 'dark' ? '#3d3835' : 'white';
     
-    
-    // Standardized drop-shadow approach for all icon stamps
     const dropShadowStyle = {
       filter: `
         drop-shadow(2px 0 0 ${borderColor})

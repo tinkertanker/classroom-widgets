@@ -12,14 +12,9 @@ interface UseAudioVisualizationOptions {
 interface Bar {
   x: number;
   y1: number;
-  y2: number;
   barHeight: number;
 }
 
-/**
- * Hook to generate oscilloscope-style audio visualization
- * Creates animated waveform bars based on volume levels
- */
 export function useAudioVisualization({
   isEnabled,
   normalizedVolume,
@@ -29,7 +24,6 @@ export function useAudioVisualization({
 }: UseAudioVisualizationOptions) {
   const [animationTime, setAnimationTime] = useState(0);
 
-  // Animate the waveform
   useAnimationFrame(
     () => {
       setAnimationTime(prev => prev + 0.02);
@@ -37,14 +31,12 @@ export function useAudioVisualization({
     { isActive: isEnabled }
   );
 
-  // Generate visualization data
   const visualizationData = useMemo(() => {
     const centerY = height / 2;
     const amplitude = normalizedVolume * 40; // Max amplitude
     const barWidth = width / barCount;
     const barSpacing = barWidth * 0.8; // 80% bar, 20% gap
     
-    // Generate bars
     const bars: Bar[] = [];
     
     for (let i = 0; i < barCount; i++) {
@@ -59,17 +51,13 @@ export function useAudioVisualization({
       // Add some randomness for realistic audio look
       const noise = (Math.random() - 0.5) * amplitude * 0.2 * normalizedVolume;
       
-      // Combine all components
       const barHeight = Math.abs(mainOscillation + highFreq + lowFreq + noise);
       
-      // Create symmetrical bars (up and down from center)
       const y1 = centerY - barHeight / 2;
-      const y2 = centerY + barHeight / 2;
       
-      bars.push({ x, y1, y2, barHeight });
+      bars.push({ x, y1, barHeight });
     }
 
-    // Determine color based on volume percentage
     const volumePercent = normalizedVolume * 100;
     let baseColor = { r: 34, g: 197, b: 94 }; // Green base
     

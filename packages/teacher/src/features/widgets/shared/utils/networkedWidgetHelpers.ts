@@ -1,12 +1,8 @@
-/**
- * Utility functions for networked widgets
- */
-
 export interface GetEmptyStateButtonTextOptions {
   isStarting: boolean;
   isRecovering: boolean;
   isConnected: boolean;
-  isReady?: boolean;
+  isReady: boolean;
   defaultText: string;
 }
 
@@ -17,7 +13,7 @@ export function getEmptyStateButtonText({
   isStarting,
   isRecovering,
   isConnected,
-  isReady = true,
+  isReady,
   defaultText
 }: GetEmptyStateButtonTextOptions): string {
   if (isStarting) return "Starting...";
@@ -31,17 +27,14 @@ export interface GetEmptyStateDisabledOptions {
   isStarting: boolean;
   isRecovering: boolean;
   isConnected: boolean;
-  isReady?: boolean;
+  isReady: boolean;
 }
 
-/**
- * Returns whether the empty state button should be disabled
- */
 export function getEmptyStateDisabled({
   isStarting,
   isRecovering,
   isConnected,
-  isReady = true
+  isReady
 }: GetEmptyStateDisabledOptions): boolean {
   return isStarting || !isConnected || isRecovering || !isReady;
 }

@@ -1,6 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { UseVoiceRecordingReturn, VoiceRecordingState } from '../types/voiceControl';
-import { getBrowserInfo } from '../utils/browserCompatibility';
 import { debug } from '@shared/utils/debug';
 
 // The DOM lib types the result lists but not the recogniser itself, which
@@ -19,7 +18,6 @@ interface SpeechRecognitionInstance {
   lang: string;
   maxAlternatives: number;
   onstart: (() => void) | null;
-  onsoundstart: (() => void) | null;
   onresult: ((event: SpeechRecognitionResultEvent) => void) | null;
   onerror: ((event: SpeechRecognitionErrorEvent) => void) | null;
   onend: (() => void) | null;
@@ -50,7 +48,6 @@ export const useVoiceRecording = (): UseVoiceRecordingReturn => {
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const currentTranscriptRef = useRef<string>('');
   const currentConfidenceRef = useRef<number>(0);
-  const isGatheringInputRef = useRef<boolean>(false);
 
   // Check browser compatibility on mount
   useEffect(() => {
@@ -62,13 +59,8 @@ export const useVoiceRecording = (): UseVoiceRecordingReturn => {
       }));
       return;
     }
-
-    // Get browser info for debugging
-    const browserInfo = getBrowserInfo();
-    debug('Browser info:', browserInfo);
   }, []);
 
-  // Initialize native Web Speech API directly (fallback from annyang)
   const initializeWebSpeechAPI = useCallback(() => {
     if (!('SpeechRecognition' in window) && !('webkitSpeechRecognition' in window)) {
       throw new Error('Speech recognition not supported in this browser');
@@ -91,7 +83,6 @@ export const useVoiceRecording = (): UseVoiceRecordingReturn => {
     recognition.onstart = () => {
       if (!isActive()) return;
       debug('🎤 START: Speech Recognition engine started listening');
-      isGatheringInputRef.current = true;
       setState(prev => ({
         ...prev,
         isListening: true,
@@ -105,74 +96,47 @@ export const useVoiceRecording = (): UseVoiceRecordingReturn => {
       currentConfidenceRef.current = 0;
     };
 
-    // Add soundstart detection (annyang equivalent)
-    recognition.onsoundstart = () => {
-      debug('🔊 SOUNDSTART: Sound detected, possibly speech');
-      // We're already in gathering state, so no change needed
-    };
-
     recognition.onresult = (event) => {
       if (!isActive()) return;
-      debug('🎯 RESULT: Speech identified');
       // Continuous recognition splits speech at pauses into separate results;
       // the command is all of them, not just the latest phrase
       const results = Array.from(event.results);
       const transcript = results.map((phrase) => phrase[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
       const confidence = event.results[event.results.length - 1][0].confidence;
-      const isFinal = event.results[event.results.length - 1].isFinal;
 
       // Store the latest result
       currentTranscriptRef.current = transcript;
       currentConfidenceRef.current = confidence;
-
-      debug(`📝 Final result: "${transcript}" (Confidence: ${confidence}, IsFinal: ${isFinal})`);
-
-      // Since we're using wildcard command, this is always a "resultMatch"
-      // For annyang compatibility, we could simulate resultMatch here
-      if (isFinal) {
-        debug('✅ RESULTMATCH: Command matched with wildcard pattern');
-        // In annyang, this would trigger command execution
-        // But we wait for user to press Enter
-      }
     };
 
     recognition.onerror = (event) => {
       if (!isActive()) return;
-      debug.error('❌ ERROR: Speech recognition failed');
+      debug.error('Speech recognition failed:', event.error);
       let errorMessage = 'Voice recognition failed';
 
-      // Annyang-style specific error handling
       switch (event.error) {
         case 'network':
-          debug.error('❌ ERRORNETWORK: Speech Recognition failed because of a network error');
           errorMessage = 'Network error. Please check your internet connection and try again.';
           break;
         case 'not-allowed':
-          debug.error('❌ ERRORPERMISSIONDENIED: User blocked the permission request to use Speech Recognition');
           errorMessage = 'Microphone permission denied. Please allow microphone access in your browser settings and refresh the page.';
           break;
         case 'service-not-allowed':
-          debug.error('❌ ERRORPERMISSIONBLOCKED: Browser blocks the permission request to use Speech Recognition');
           errorMessage = 'Microphone access blocked by browser. Please check your browser settings and allow microphone access.';
           break;
         case 'no-speech':
-          debug.error('❌ No speech detected');
           errorMessage = 'No speech detected. Please try speaking more clearly or check your microphone.';
           break;
         case 'audio-capture':
-          debug.error('❌ Audio capture failed');
           errorMessage = 'Microphone not available. Please check if your microphone is connected and working.';
           break;
         case 'aborted':
-          debug.error('❌ Speech recognition was aborted');
           errorMessage = 'Voice recognition was stopped. Please try again.';
           break;
         default:
-          debug.error(`❌ Unknown error: ${event.error}`);
           errorMessage = `Speech recognition error: ${event.error}`;
       }
 
-      isGatheringInputRef.current = false;
       setState(prev => ({
         ...prev,
         isListening: false,
@@ -186,11 +150,9 @@ export const useVoiceRecording = (): UseVoiceRecordingReturn => {
       if (!isActive()) return;
       recognitionRef.current = null;
       debug('⏹️ END: Speech Recognition engine stopped');
-      isGatheringInputRef.current = false;
 
       // If we have a transcript, set it in the state and mark as processing
       if (currentTranscriptRef.current.trim()) {
-        debug('📝 Setting transcript from automatic stop:', currentTranscriptRef.current);
         setState(prev => ({
           ...prev,
           isListening: false,
@@ -216,7 +178,6 @@ export const useVoiceRecording = (): UseVoiceRecordingReturn => {
   }, []);
 
   const startRecording = useCallback(async () => {
-    debug('🎤 Starting voice recording...');
     setState(prev => ({
       ...prev,
       isProcessing: false, // Don't set processing yet - we're starting to gather
@@ -224,19 +185,15 @@ export const useVoiceRecording = (): UseVoiceRecordingReturn => {
     }));
 
     try {
-      debug('🔧 Initializing native Web Speech API...');
       const recognition = initializeWebSpeechAPI();
       if (!recognition) {
         throw new Error('Failed to initialize speech recognition');
       }
 
-      debug('✅ Speech Recognition initialized successfully');
       recognitionRef.current = recognition;
 
       // Start recognition
-      debug('🚀 Starting speech recognition...');
       recognition.start();
-      debug('✅ Speech recognition started successfully');
 
     } catch (error) {
       debug.error('Failed to start voice recognition:', error);
@@ -250,8 +207,6 @@ export const useVoiceRecording = (): UseVoiceRecordingReturn => {
 
   const stopRecording = useCallback(async () => {
     if (recognitionRef.current) {
-      debug('🛑 Stopping speech recognition and releasing microphone...');
-
       try {
         // Stop recognition - this releases the microphone
         recognitionRef.current.stop();
@@ -262,7 +217,6 @@ export const useVoiceRecording = (): UseVoiceRecordingReturn => {
       // Enter stops capture, not transcription. Publish the command only from
       // onend, after trailing results, or an interim and its final correction
       // could execute as two different commands in VoiceInterface.
-      isGatheringInputRef.current = false;
       setState(prev => ({
         ...prev,
         isListening: false,
@@ -274,8 +228,6 @@ export const useVoiceRecording = (): UseVoiceRecordingReturn => {
   }, []);
 
   const resetState = useCallback(() => {
-    debug('🔄 Resetting voice recording state and releasing resources...');
-
     // Abort any active recognition immediately
     if (recognitionRef.current) {
       try {
@@ -286,7 +238,6 @@ export const useVoiceRecording = (): UseVoiceRecordingReturn => {
       recognitionRef.current = null;
     }
 
-    isGatheringInputRef.current = false;
     setState({
       isListening: false,
       isProcessing: false,
@@ -302,7 +253,6 @@ export const useVoiceRecording = (): UseVoiceRecordingReturn => {
   // Cleanup on unmount - ensure microphone is released
   useEffect(() => {
     return () => {
-      debug('🧹 Cleaning up voice recording on unmount...');
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort(); // Immediately stop and release microphone

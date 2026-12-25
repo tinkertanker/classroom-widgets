@@ -1,4 +1,3 @@
-// Validation utilities for the student app
 import sessionCode from '../constants/sessionCode.json';
 
 export const SESSION_CODE_ALPHABET: string = sessionCode.alphabet;

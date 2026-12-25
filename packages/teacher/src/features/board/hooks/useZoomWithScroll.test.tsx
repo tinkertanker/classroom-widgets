@@ -18,22 +18,19 @@ import { useZoomWithScroll } from './useZoomWithScroll';
 
 interface ZoomInstallerProps {
   containerRef: React.RefObject<HTMLDivElement>;
-  scaleRef: React.RefObject<HTMLDivElement>;
 }
 
-const ZoomInstaller: React.FC<ZoomInstallerProps> = ({ containerRef, scaleRef }) => {
-  useZoomWithScroll(containerRef, scaleRef);
+const ZoomInstaller: React.FC<ZoomInstallerProps> = ({ containerRef }) => {
+  useZoomWithScroll(containerRef);
   return null;
 };
 
 const ZoomHarness: React.FC<{ isEnabled: boolean }> = ({ isEnabled }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const scaleRef = useRef<HTMLDivElement>(null);
 
   return (
     <div data-testid="board" ref={containerRef}>
-      <div ref={scaleRef} />
-      {isEnabled && <ZoomInstaller containerRef={containerRef} scaleRef={scaleRef} />}
+      {isEnabled && <ZoomInstaller containerRef={containerRef} />}
     </div>
   );
 };
@@ -155,13 +152,8 @@ describe('useZoomWithScroll', () => {
     expect(removeEventListener).toHaveBeenCalledWith('wheel', expect.anything());
   });
 
-  // A touch gesture and a ctrl-wheel gesture used to be gated by two
-  // separately-maintained "is a gesture active" signals (isScaling and
-  // zoomOriginBoard). If they ever fell out of sync, a wheel event arriving
-  // mid-touch-gesture would incorrectly start a second, independent gesture
-  // instead of continuing the one already in flight. This pins the single
-  // derived signal (zoomOriginBoard !== null) across an overlapping
-  // touch-then-wheel sequence.
+  // A ctrl-wheel event that arrives during a touch gesture must continue that
+  // gesture (same zoom origin), not start a second one.
   it('treats an overlapping wheel gesture as a continuation of an in-flight touch gesture', () => {
     vi.useFakeTimers();
     const { rerender } = render(<ZoomHarness isEnabled={false} />);
@@ -193,8 +185,6 @@ describe('useZoomWithScroll', () => {
       { clientX: 20, clientY: 0 }
     ]));
 
-    // A ctrl+wheel event fired while the touch gesture is still active must
-    // not start a second gesture -- both refs must agree one is already open.
     const overlapWheel = new WheelEvent('wheel', {
       cancelable: true,
       ctrlKey: true,

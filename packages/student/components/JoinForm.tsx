@@ -32,12 +32,11 @@ const JoinForm: React.FC<JoinFormProps> = ({ onJoin, onLeaveSession, currentSess
     e.preventDefault();
     setError('');
     
-    // If in a session, leave it
     if (currentSessionCode && onLeaveSession) {
       setIsLoading(true);
       try {
         onLeaveSession();
-        setCode(''); // Clear the code field
+        setCode('');
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Error leaving session');
       } finally {
@@ -46,7 +45,6 @@ const JoinForm: React.FC<JoinFormProps> = ({ onJoin, onLeaveSession, currentSess
       return;
     }
     
-    // Otherwise, join a new session
     if (code !== 'ADMIN' && !isValidSessionCode(code)) {
       setError(`Please enter a valid ${SESSION_CODE_LENGTH}-character session code`);
       return;
@@ -70,7 +68,6 @@ const JoinForm: React.FC<JoinFormProps> = ({ onJoin, onLeaveSession, currentSess
   };
 
   const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Don't allow changes if currently in a session
     if (currentSessionCode) return;
 
     const rawValue = e.target.value.toUpperCase();
@@ -84,14 +81,12 @@ const JoinForm: React.FC<JoinFormProps> = ({ onJoin, onLeaveSession, currentSess
       const value = rawValue.replace(UNSAFE_CHARACTERS, '').slice(0, SESSION_CODE_LENGTH);
       setCode(value);
     }
-    // Clear error when user starts typing
     if (error) setError('');
   };
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     onNameChange(value);
-    // Clear error when user starts typing
     if (error) setError('');
   };
 

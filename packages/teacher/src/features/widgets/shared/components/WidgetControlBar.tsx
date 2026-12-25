@@ -4,7 +4,6 @@ import { cn, widgetControls } from '@shared/utils/styles';
 interface WidgetControlBarProps {
   children: React.ReactNode;
   className?: string;
-  gap?: string;
   justify?: string;
 }
 
@@ -15,14 +14,11 @@ interface WidgetControlBarProps {
 export const WidgetControlBar: React.FC<WidgetControlBarProps> = ({
   children,
   className,
-  gap = "gap-2",
   justify = "justify-between"
 }) => {
   return (
-    <div data-widget-controls className={cn(widgetControls, gap, justify, className)}>
+    <div data-widget-controls className={cn(widgetControls, "gap-2", justify, className)}>
       {children}
     </div>
   );
 };
-
-export default WidgetControlBar;

@@ -25,7 +25,6 @@ export const useSessionRoomEvents = (
     if (!socket) return;
 
     const handleRoomCreated = (data: SessionRoomCreatedData) => {
-      console.log('[UnifiedSession] Received session:roomCreated event:', data);
       setActiveRooms(prev => {
         const next = new Map(prev);
         next.set(data.widgetId, {
@@ -35,7 +34,6 @@ export const useSessionRoomEvents = (
           participantCount: data.roomData?.participantCount || 0,
           roomData: data.roomData
         });
-        console.log('[UnifiedSession] Updated activeRooms:', Array.from(next.keys()));
         return next;
       });
     };

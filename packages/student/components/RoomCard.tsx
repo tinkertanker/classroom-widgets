@@ -115,7 +115,6 @@ const RoomCard: React.FC<RoomCardProps> = ({
             <QuestionsActivity
               socket={room.socket}
               sessionCode={room.code}
-              studentId={room.studentId || ''}
               studentName={room.studentName}
               widgetId={room.widgetId}
               initialIsActive={room.initialData?.isActive}

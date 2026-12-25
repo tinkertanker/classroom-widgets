@@ -1,22 +1,21 @@
 import React, { useEffect, useRef, useMemo, useCallback } from 'react';
 import {
-  FaTrophy,        // Victory
-  FaXmark,         // Wrong (X icon)
-  FaBell,          // Attention
-  FaQuestion,      // Question
-  FaClock,         // Time's Up
-  FaThumbsUp,      // Good Try
-  FaVolumeXmark,   // Quiet (mute icon)
-  FaArrowRightArrowLeft, // Transition
-  FaDrum,          // Drumroll
-  FaHandsClapping  // Applause
+  FaTrophy,
+  FaXmark,
+  FaBell,
+  FaQuestion,
+  FaClock,
+  FaThumbsUp,
+  FaVolumeXmark,
+  FaArrowRightArrowLeft,
+  FaDrum,
+  FaHandsClapping
 } from 'react-icons/fa6';
 import { IconType } from 'react-icons';
 import { widgetContainer } from '@shared/utils/styles';
 import { useAudioVolumeStore } from '../../../store/audioVolumeStore';
 import { isTypingTarget } from '../shared/utils/keyboard';
 
-// Sound file imports
 import victorySoundFile from "./sounds/victory.mp3";
 import wrongSoundFile from "./sounds/wrong.mp3";
 import attentionSoundFile from "./sounds/attention.mp3";
@@ -97,7 +96,6 @@ const SoundEffects: React.FC<SoundEffectsProps> = ({ isActive = false }) => {
     }
 
     if (audio) {
-      // Reset and play
       audio.currentTime = 0;
       audio.play().catch(() => {
         // Error playing sound - silently fail
@@ -122,7 +120,6 @@ const SoundEffects: React.FC<SoundEffectsProps> = ({ isActive = false }) => {
       // Leave typing and browser shortcuts such as Cmd/Ctrl+1 alone.
       if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
 
-      // Check if it's a number key (1-9 or 0)
       const key = e.key;
       let index = -1;
 
@@ -142,7 +139,6 @@ const SoundEffects: React.FC<SoundEffectsProps> = ({ isActive = false }) => {
         }
       }
 
-      // Play the sound if valid index
       if (index >= 0 && index < soundButtons.length) {
         e.preventDefault();
         playSound(soundButtons[index].name);
@@ -155,7 +151,6 @@ const SoundEffects: React.FC<SoundEffectsProps> = ({ isActive = false }) => {
 
   return (
     <div className={widgetContainer}>
-      {/* Drag handle area */}
       <div className="sound-effects-drag-handle px-2 py-2 border-b border-warm-gray-200 dark:border-warm-gray-700 cursor-move hover:bg-warm-gray-100 dark:hover:bg-warm-gray-700 transition-colors duration-200 group">
         <div className="flex justify-center">
           <div className="flex flex-col gap-0.5">
@@ -173,7 +168,6 @@ const SoundEffects: React.FC<SoundEffectsProps> = ({ isActive = false }) => {
         </div>
       </div>
       
-      {/* Sound buttons */}
       <div className="flex-1 p-2 overflow-y-auto min-h-0 @container">
         <div className="grid grid-cols-1 @[140px]:grid-cols-2 gap-1">
           {soundButtons.map((sound, index) => {

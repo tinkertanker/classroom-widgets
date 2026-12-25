@@ -8,18 +8,13 @@ export function cn(...inputs: ClassValue[]) {
 // Common transition classes
 export const transitions = {
   colors: "transition-colors duration-200",
-  all: "transition-all duration-300",
-  shadow: "transition-shadow duration-200",
-  opacity: "transition-opacity duration-300",
-  transform: "transition-transform duration-200"
+  all: "transition-all duration-300"
 } as const;
 
 // Common background styles
 export const backgrounds = {
-  card: "bg-soft-white dark:bg-warm-gray-800",
   surface: "bg-warm-gray-100 dark:bg-warm-gray-700",
-  hover: "hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600",
-  border: "border border-warm-gray-300 dark:border-warm-gray-700"
+  hover: "hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600"
 } as const;
 
 // Standardized border styles
@@ -102,12 +97,6 @@ export const buttons = {
     "border border-dusty-rose-500 dark:border-dusty-rose-400",
     "text-dusty-rose-700 dark:text-dusty-rose-300 rounded",
     "shadow hover:shadow-lg transition-all duration-200"
-  ),
-  ghost: cn(
-    "hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600",
-    text.primary,
-    "rounded",
-    "shadow hover:shadow-lg transition-all duration-200"
   )
 } as const;
 
@@ -141,42 +130,33 @@ export const widgetControls = cn(
 export const statusColors = {
   green: {
     bg: "bg-green-500 hover:bg-green-600",
-    surface: "bg-green-100 dark:bg-green-900/30 hover:bg-green-200 dark:hover:bg-green-900/40",
-    text: text.primary
+    surface: "bg-green-100 dark:bg-green-900/30 hover:bg-green-200 dark:hover:bg-green-900/40"
   },
   yellow: {
     bg: "bg-yellow-500 hover:bg-yellow-600",
-    surface: "bg-yellow-100 dark:bg-yellow-900/30 hover:bg-yellow-200 dark:hover:bg-yellow-900/40",
-    text: text.primary
+    surface: "bg-yellow-100 dark:bg-yellow-900/30 hover:bg-yellow-200 dark:hover:bg-yellow-900/40"
   },
   red: {
     bg: "bg-red-500 hover:bg-red-600",
-    surface: "bg-red-100 dark:bg-red-900/30 hover:bg-red-200 dark:hover:bg-red-900/40",
-    text: text.primary
+    surface: "bg-red-100 dark:bg-red-900/30 hover:bg-red-200 dark:hover:bg-red-900/40"
   },
   gray: {
     bg: "bg-warm-gray-400 hover:bg-warm-gray-500",
-    surface: "bg-warm-gray-100 dark:bg-warm-gray-700 hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600",
-    text: "text-warm-gray-300 dark:text-warm-gray-500"
+    surface: "bg-warm-gray-100 dark:bg-warm-gray-700 hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600"
   },
   default: {
     bg: "bg-warm-gray-200 dark:bg-warm-gray-600 hover:bg-warm-gray-300 dark:hover:bg-warm-gray-500",
-    surface: backgrounds.surface + " " + backgrounds.hover,
-    text: text.primary
+    surface: backgrounds.surface + " " + backgrounds.hover
   }
 } as const;
 
 // Helper to get status color classes
-export function getStatusColor(status: number | string, type: 'bg' | 'surface' | 'text' = 'bg') {
-  const colorMap: Record<number | string, keyof typeof statusColors> = {
+export function getStatusColor(status: number, type: 'bg' | 'surface' = 'bg') {
+  const colorMap: Record<number, keyof typeof statusColors> = {
     1: 'green',
     2: 'yellow',
     3: 'red',
-    4: 'gray',
-    'success': 'green',
-    'warning': 'yellow',
-    'error': 'red',
-    'disabled': 'gray'
+    4: 'gray'
   };
 
   const colorKey = colorMap[status] || 'default';
@@ -227,9 +207,6 @@ export const hudContainer = {
 
 // HUD proximity-based opacity styles
 export const hudProximity = {
-  visible: "opacity-100",
-  hidden: "opacity-30 hover:opacity-100",
-  transition: "transition-opacity duration-300 ease-in-out",
   // Combined class for proximity wrapper (opacity only)
   wrapper: (isNear: boolean) => cn(
     "transition-opacity duration-300 ease-in-out pointer-events-auto",

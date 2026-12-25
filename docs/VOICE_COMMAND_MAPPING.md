@@ -76,7 +76,7 @@ All commands follow this structure:
   - "choose someone at random"
   - "spin the wheel"
   - "roll the dice"
-- **Action**: `RANDOMISE` or `TRIGGER_RANDOMISER`
+- **Action**: `RANDOMISE`
 - **Parameters**: `{}`
 - **Target**: Focused randomiser or any randomiser (creates if none exists)
 - **Examples**:

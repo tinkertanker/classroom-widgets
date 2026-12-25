@@ -15,29 +15,23 @@ interface UseNetworkedWidgetProps {
 }
 
 interface UseNetworkedWidgetResult {
-  // Room state
   hasRoom: boolean;
   isStarting: boolean;
   error: string | null;
   
-  // Actions
   handleStart: () => Promise<void>;
-  handleStop: () => void;
   canEdit: () => boolean;
   editorScope: SessionEditorScope;
   
-  // Session info
   session: {
     socket: Socket | null;
     sessionCode: string | null;
-    participantCount: number;
     isConnected: boolean;
     isRecovering: boolean;
     isRecoveryDeferred: boolean;
     isReady: boolean;
   };
   
-  // Recovery data
   recoveryData: WidgetRecoveryData;
 }
 
@@ -54,7 +48,6 @@ export function useNetworkedWidget({
   const [isStarting, setIsStarting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  // Handle start
   const handleStart = useCallback(async () => {
     if (!session.canEditSession()) return;
     if (!widgetId) {
@@ -94,18 +87,10 @@ export function useNetworkedWidget({
     }
   }, [widgetId, roomType, session]);
   
-  // Handle stop
-  const handleStop = useCallback(() => {
-    if (!widgetId) return;
-    
-    session.closeRoom(roomType, widgetId);
-  }, [widgetId, roomType, session]);
-  
   // Unmounting never closes the room: layout switches and the compact overlay
   // unmount widgets that are still on the board. SessionContext closes a room
   // when its widget is removed from the board.
 
-  // Get recovery data
   const recoveryData = widgetId ? session.getWidgetRecoveryData(widgetId) : null;
 
   // A recovery snapshot is for the widget to restore from once: the widget's
@@ -117,21 +102,16 @@ export function useNetworkedWidget({
     if (widgetId && recoveryData) releaseRecoveryData(widgetId);
   }, [widgetId, recoveryData, releaseRecoveryData]);
   
-  // Get participant count for this widget
-  const participantCount = widgetId ? (session.activeRooms.get(widgetId)?.participantCount ?? 0) : 0;
-  
   return {
     hasRoom,
     isStarting,
     error: localError || session.error,
     handleStart,
-    handleStop,
     canEdit: session.canEditSession,
     editorScope: session,
     session: {
       socket: session.socket,
       sessionCode: session.sessionCode,
-      participantCount,
       isConnected: session.isConnected,
       isRecovering: session.isRecovering,
       isRecoveryDeferred: session.connectionPhase === 'recovery-deferred',

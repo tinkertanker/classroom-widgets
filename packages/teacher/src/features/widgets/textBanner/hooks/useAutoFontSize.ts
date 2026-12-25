@@ -13,9 +13,6 @@ interface UseAutoFontSizeOptions {
   fontFamily?: string;
 }
 
-/**
- * Hook that automatically calculates the optimal font size to fit text within a container
- */
 export function useAutoFontSize({
   text,
   containerRef,
@@ -28,14 +25,12 @@ export function useAutoFontSize({
 }: UseAutoFontSizeOptions) {
   const [fontSize, setFontSize] = useState(24);
 
-  // Calculate optimal font size
   const calculateFontSize = () => {
     if (!containerRef.current || !textRef.current || !text) return;
 
     const container = containerRef.current;
     const textElement = textRef.current;
 
-    // Get container dimensions with padding
     const containerWidth = container.clientWidth - padding;
     const containerHeight = container.clientHeight - padding;
 
@@ -65,12 +60,10 @@ export function useAutoFontSize({
     setFontSize(bestSize);
   };
 
-  // Recalculate on text or mode change
   useEffect(() => {
     calculateFontSize();
   }, [text, widthOnly, maxSize, minSize, padding, fontFamily]);
 
-  // Recalculate on window resize
   useEffect(() => {
     const handleResize = () => calculateFontSize();
     window.addEventListener('resize', handleResize);

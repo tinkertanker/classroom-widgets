@@ -13,8 +13,6 @@ import type { RTFeedbackUpdateData } from '@shared/types/socket.types';
 interface FeedbackData {
   understanding: number[];
   totalResponses: number;
-  // Only in the initial state; server updates do not carry it
-  average?: number;
 }
 
 const barColors = [
@@ -30,16 +28,13 @@ const barColors = [
 ];
 
 function RTFeedback({ widgetId, savedState, onStateChange }: WidgetProps) {
-  // State
   const [feedbackData, setFeedbackData] = useState<FeedbackData>(
     savedState?.feedbackData || {
       understanding: [0, 0, 0, 0, 0, 0, 0, 0, 0],
-      totalResponses: 0,
-      average: 0
+      totalResponses: 0
     }
   );
 
-  // Networked widget hook
   const {
     hasRoom,
     isStarting,
@@ -52,7 +47,6 @@ function RTFeedback({ widgetId, savedState, onStateChange }: WidgetProps) {
     roomType: 'rtfeedback'
   });
 
-  // Active state management
   const { isActive: isWidgetActive, toggleActive } = useNetworkedWidgetState({
     widgetId,
     roomType: 'rtfeedback',
@@ -76,7 +70,6 @@ function RTFeedback({ widgetId, savedState, onStateChange }: WidgetProps) {
     isActive: hasRoom
   });
 
-  // Actions
   const handleReset = useCallback(() => {
     if (!widgetId || !hasRoom) return;
     emit('session:rtfeedback:reset', {
@@ -90,7 +83,6 @@ function RTFeedback({ widgetId, savedState, onStateChange }: WidgetProps) {
     toggleActive();
   }, [hasRoom, toggleActive]);
 
-  // Save state
   useEffect(() => {
     onStateChange?.({
       feedbackData
@@ -106,7 +98,6 @@ function RTFeedback({ widgetId, savedState, onStateChange }: WidgetProps) {
     }
   }, [recoveryData]);
 
-  // Empty state - show when no room exists
   if (!hasRoom) {
     return (
       <NetworkedWidgetEmpty
@@ -132,17 +123,14 @@ function RTFeedback({ widgetId, savedState, onStateChange }: WidgetProps) {
     );
   }
 
-  // Active state
   return (
     <div className={widgetWrapper}>
       <div className={`${widgetContainer} relative`}>
-        {/* Statistics */}
         <NetworkedWidgetStats label="RT Feedback">
           {feedbackData.totalResponses} response{feedbackData.totalResponses !== 1 ? 's' : ''}
         </NetworkedWidgetStats>
 
         <div className="flex-1 flex flex-col relative p-4 pt-8 overflow-y-auto">
-          {/* Overlays */}
           <NetworkedWidgetOverlays
             isActive={isWidgetActive}
             isConnected={session.isConnected}
@@ -180,7 +168,6 @@ function RTFeedback({ widgetId, savedState, onStateChange }: WidgetProps) {
         </div>
       </div>
 
-      {/* Control bar */}
       <NetworkedWidgetControlBar
         isActive={isWidgetActive}
         isReady={session.isReady}
@@ -190,7 +177,6 @@ function RTFeedback({ widgetId, savedState, onStateChange }: WidgetProps) {
         clearLabel="Clear all"
         activeLabel="Pause feedback"
         inactiveLabel="Start feedback"
-        showSettings={false}
         clearVariant="clear"
       />
     </div>

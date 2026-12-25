@@ -44,7 +44,6 @@ public final class CountdownTimer {
     @ObservationIgnored private let now: () -> TimeInterval
 
     public var isRunning: Bool { state == .running }
-    public var isPaused: Bool { state == .paused }
     public var isFinished: Bool { state == .finished }
     /// Whole seconds shown over the run's whole seconds, like the web timer, so
     /// the ring steps with the countdown digits instead of between them.

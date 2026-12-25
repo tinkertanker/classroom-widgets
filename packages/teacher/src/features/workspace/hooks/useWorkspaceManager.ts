@@ -13,7 +13,6 @@ export function useWorkspaceManager() {
   const storeCreateWorkspace = useWorkspaceStore(state => state.createWorkspace);
   const storeDeleteWorkspace = useWorkspaceStore(state => state.deleteWorkspace);
   const storeRenameWorkspace = useWorkspaceStore(state => state.renameWorkspace);
-  const storeRefreshWorkspaceList = useWorkspaceStore(state => state.refreshWorkspaceList);
 
   // Memoized callbacks
   const switchWorkspace = useCallback((workspaceId: string) => {
@@ -31,10 +30,6 @@ export function useWorkspaceManager() {
   const renameWorkspace = useCallback((workspaceId: string, newName: string) => {
     storeRenameWorkspace(workspaceId, newName);
   }, [storeRenameWorkspace]);
-
-  const refreshWorkspaceList = useCallback(() => {
-    storeRefreshWorkspaceList();
-  }, [storeRefreshWorkspaceList]);
 
   // Computed values
   // The stored list is read from storage on workspace changes only; the open
@@ -54,14 +49,12 @@ export function useWorkspaceManager() {
   }, [workspaceList]);
 
   return {
-    currentWorkspaceId,
     currentWorkspace,
     workspaceList,
     canDeleteWorkspace,
     switchWorkspace,
     createWorkspace,
     deleteWorkspace,
-    renameWorkspace,
-    refreshWorkspaceList
+    renameWorkspace
   };
 }

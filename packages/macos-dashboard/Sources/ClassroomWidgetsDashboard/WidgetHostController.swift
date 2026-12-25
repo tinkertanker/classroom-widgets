@@ -43,7 +43,7 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
         ))
 
         scriptMessageHandler = DashboardScriptMessageHandler()
-        widgetPanelCoordinator = panelCoordinator ?? WidgetPanelCoordinator(compactPresentationActive: true)
+        widgetPanelCoordinator = panelCoordinator ?? WidgetPanelCoordinator()
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
 

@@ -73,11 +73,6 @@ class PatternMatchingService {
   }
 
   async processVoiceCommand(transcript, context) {
-    if (VOICE_COMMAND_DEBUG) {
-      console.log(`🔍 PatternMatchingService processing: ${JSON.stringify(transcript)}`);
-      console.log('🗂️ Context provided:', context);
-    }
-
     const lowerTranscript = transcript.toLowerCase().trim();
 
     /**
@@ -95,13 +90,7 @@ class PatternMatchingService {
     // keywords (background chatter, gibberish). The route layer decides whether to
     // still call BAML — this function only controls pattern matching.
     if (!PatternMatchingService.intentRegex.test(lowerTranscript)) {
-      if (VOICE_COMMAND_DEBUG) {
-        console.log('⚡ Fast path: transcript has no known command intent keywords');
-      }
       const result = PatternMatchingService.buildUnknownResult(transcript, { viaIntentPrefilter: true });
-      if (VOICE_COMMAND_DEBUG) {
-        console.log('📋 Generated unknown command result:', result);
-      }
       return result;
     }
 
@@ -134,21 +123,12 @@ class PatternMatchingService {
             shouldSpeak: true
           }
         };
-        if (VOICE_COMMAND_DEBUG) {
-          console.log('📋 Generated result:', result);
-        }
         return result;
       }
     }
 
     // Unknown command (had intent keywords but no pattern matched — let BAML try)
-    if (VOICE_COMMAND_DEBUG) {
-      console.log('❌ No patterns matched, returning unknown command response');
-    }
     const result = PatternMatchingService.buildUnknownResult(transcript);
-    if (VOICE_COMMAND_DEBUG) {
-      console.log('📋 Generated unknown command result:', result);
-    }
     return result;
   }
 }

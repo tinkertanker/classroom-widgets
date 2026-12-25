@@ -12,17 +12,14 @@ export const useVoiceFeedbackSound = () => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const playFeedback = useCallback((type: VoiceFeedbackType) => {
-    // Stop any currently playing sound
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
 
-    // Create new audio instance
     const audio = new Audio(voiceActivateSound);
     audioRef.current = audio;
 
-    // Configure playback based on feedback type
     switch (type) {
       case 'listening':
         // Normal playback - indicates we're ready to listen
@@ -43,22 +40,12 @@ export const useVoiceFeedbackSound = () => {
         break;
     }
 
-    // Play the sound
     audio.play().catch(err => {
       console.warn('Failed to play voice feedback sound:', err);
     });
   }, []);
 
-  const stopFeedback = useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-      audioRef.current = null;
-    }
-  }, []);
-
   return {
-    playFeedback,
-    stopFeedback
+    playFeedback
   };
 };

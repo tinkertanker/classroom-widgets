@@ -17,13 +17,9 @@ const Board: React.FC<BoardProps> = ({ children, onBoardClick, stickerMode }) =>
   const setFocusedWidget = useWorkspaceUiStore((state) => state.setFocusedWidget);
 
   const boardContainerRef = useRef<HTMLDivElement>(null);
-  const boardScaleRef = useRef<HTMLDivElement>(null);
 
-  // Enable pinch zoom on the board container
-  useZoomWithScroll(boardContainerRef, boardScaleRef, {
-    minScale: 0.5,
-    maxScale: 2,
-    scaleSensitivity: 1  // Increased from 0.01 for more responsive pinch
+  useZoomWithScroll(boardContainerRef, {
+    scaleSensitivity: 1
   });
 
   return (
@@ -33,7 +29,6 @@ const Board: React.FC<BoardProps> = ({ children, onBoardClick, stickerMode }) =>
       onClick={(e) => {
         // Clear focus when clicking anywhere on the canvas (including scroll area)
         const target = e.target as HTMLElement;
-        // Check if we clicked on the canvas itself (not on a widget)
         if (!target.closest('.widget-wrapper')) {
           setFocusedWidget(null);
         }
@@ -51,7 +46,6 @@ const Board: React.FC<BoardProps> = ({ children, onBoardClick, stickerMode }) =>
       }}>
         <div 
           className="board-scale-wrapper" 
-          ref={boardScaleRef}
           style={{ 
             transform: `scale(${scale})`,
             transformOrigin: '0 0',
@@ -73,12 +67,9 @@ const Board: React.FC<BoardProps> = ({ children, onBoardClick, stickerMode }) =>
             height: '2000px'
           }}
         >
-          {/* Background Pattern */}
           {!isScene && <Background type={background} />}
 
           {children}
-          
-          
         </div>
       </div>
       </div>

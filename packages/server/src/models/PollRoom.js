@@ -51,13 +51,9 @@ class PollRoom extends Room {
     this.updateActivity();
   }
 
-  /**
-   * Record a vote from a participant
-   */
   vote(participantId, optionIndex) {
     if (!this.isActive) return false;
     
-    // Check if participant already voted using our voters Set
     if (this.voters.has(participantId)) return false;
 
     // Record vote. Only own keys count - inherited keys like 'constructor'
@@ -71,14 +67,9 @@ class PollRoom extends Room {
     return false;
   }
 
-  /**
-   * Clear all votes when restarting a poll
-   */
   clearVotes() {
-    // Clear the voters Set
     this.voters.clear();
 
-    // Reset vote counts
     if (this.pollData.options) {
       this.pollData.votes = {};
       this.pollData.options.forEach((_, index) => {
@@ -89,9 +80,6 @@ class PollRoom extends Room {
     this.updateActivity();
   }
 
-  /**
-   * Get formatted results
-   */
   getResults() {
     return {
       question: this.pollData.question,
@@ -102,23 +90,14 @@ class PollRoom extends Room {
     };
   }
   
-  /**
-   * Get vote counts
-   */
   getVoteCounts() {
     return this.pollData.votes || {};
   }
   
-  /**
-   * Get total number of votes
-   */
   getTotalVotes() {
     return Object.values(this.pollData.votes || {}).reduce((a, b) => a + b, 0);
   }
 
-  /**
-   * Reset poll votes
-   */
   reset() {
     this.clearVotes();
   }
@@ -133,9 +112,6 @@ class PollRoom extends Room {
     };
   }
 
-  /**
-   * Override toJSON to include poll-specific data
-   */
   toJSON() {
     return {
       ...super.toJSON(),

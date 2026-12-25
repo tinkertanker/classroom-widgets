@@ -4,7 +4,6 @@ import { secondsToTimeSegments } from '../clockTime';
 
 interface TimeDisplayProps {
   time: number;
-  isEditing: boolean;
   onPause?: () => void;
 }
 
@@ -14,9 +13,7 @@ const getDisplayValues = (time: number) => {
   return [hoursText, minutesText, secondsText];
 };
 
-export const TimeDisplay: React.FC<TimeDisplayProps> = ({ time, isEditing, onPause }) => {
-  if (isEditing) return null;
-
+export const TimeDisplay: React.FC<TimeDisplayProps> = ({ time, onPause }) => {
   const baseClasses = cn("leading-none font-bold", text.primary);
   const values = getDisplayValues(time);
 
