@@ -1,9 +1,0 @@
-{
-  "name": "classroom-widgets",
-  "private": true,
-  "scripts": {
-    "test": "echo 'teacher suite: 463 passed'",
-    "typecheck": "echo 'typecheck ok'",
-    "test:server": "echo 'server suite: 246 passed'"
-  }
-}

@@ -2,3 +2,4 @@ results/**
 !results/*/
 !results/*/summary.json
 __pycache__/
+private/
