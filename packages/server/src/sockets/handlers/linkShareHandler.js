@@ -125,26 +125,12 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
   // Host clears every submission. Teachers on older versions never send this
   // and keep clearing only their own screen.
   socket.on(EVENTS.LINK_SHARE.CLEAR_ALL, (data) => {
-    const session = sessionManager.getSession(data?.sessionCode || getCurrentSessionCode());
+    const host = resolveHostEvent(sessionManager, socket, getCurrentSessionCode, data ?? {}, 'linkShare', LinkShareRoom,
+      { tag: 'linkShare:clearAll', notHost: 'Unauthorized attempt' });
+    if (!host) return;
+    const { session, room } = host;
 
-    const guard = resolveHostRoom(session, socket, 'linkShare', LinkShareRoom, data?.widgetId);
-    if (isHostRejection(guard.error)) {
-      logger.warn('linkShare:clearAll', 'Unauthorized attempt');
-      return;
-    }
-
-    const widgetValidation = validators.widgetId(data?.widgetId);
-    if (!widgetValidation.valid) {
-      logger.warn('linkShare:clearAll', widgetValidation.error);
-      return;
-    }
-
-    if (!guard.ok) {
-      logger.warn('linkShare:clearAll', 'Room not found', { widgetId: data?.widgetId });
-      return;
-    }
-
-    guard.room.clearAllSubmissions();
+    room.clearAllSubmissions();
     // Submissions reach only the host, so only the host needs to know. Coming
     // after any submission accepted before the clear, it removes that one too.
     socket.emit(EVENTS.LINK_SHARE.ALL_CLEARED, { widgetId: data.widgetId });
