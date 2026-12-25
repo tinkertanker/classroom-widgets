@@ -350,7 +350,7 @@ process.on('exit', (status) => {
       alice.emit('session:questions:submit', { sessionCode: code, widgetId: 'q-1', question: QUESTION, studentName: 'Alice Tan' });
       assert.equal((await asked).success, true);
       for (const [who, live] of [['classmate', await toBob], ['asker', await toAsker]]) {
-        assert.deepEqual(Object.keys(live).sort(), ['answered', 'id', 'text', 'timestamp', 'widgetId'], `${who} live keys`);
+        assert.deepEqual(Object.keys(live).sort(), ['answered', 'id', 'rev', 'text', 'timestamp', 'widgetId'], `${who} live keys`);
       }
       const teacherCopy = await toTeacher;
       assert.equal(teacherCopy.studentName, 'Alice Tan');
