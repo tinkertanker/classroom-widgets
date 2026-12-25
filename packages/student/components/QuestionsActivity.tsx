@@ -33,6 +33,10 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
   const isSubmitting = submission.status === 'sending' || submission.status === 'uncertain';
   const inputId = useId();
   const [isActive, setIsActive] = useState(initialIsActive ?? false);
+  // The server's revision of the list this card holds, known only while every
+  // change since the last full list arrived in order. A rejoin read sends it
+  // so the server can answer "unchanged" instead of resending every question.
+  const revRef = React.useRef<number | undefined>(undefined);
 
   // Listen for widget state changes using shared hook
   useWidgetStateChange({
@@ -43,21 +47,31 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
     initialIsActive,
     onStateChange: (newIsActive) => {
       setIsActive(newIsActive);
-    }
+    },
+    rejoinRequestExtras: () => (revRef.current !== undefined ? { sinceRev: revRef.current } : {})
   });
 
   useEffect(() => {
     socket.emit('questions:requestState', { sessionCode: sessionCode, widgetId });
 
-    const handleStateUpdate = (data: { isActive: boolean; questions: Question[]; widgetId?: string }) => {
+    // A change one past the held revision keeps it known; a gap (or a server
+    // without revisions) forgets it, so the next read fetches the full list.
+    const trackRev = (rev?: number) => {
+      revRef.current = revRef.current !== undefined && rev === revRef.current + 1 ? rev : undefined;
+    };
+
+    const handleStateUpdate = (data: { isActive: boolean; questions?: Question[]; widgetId?: string; rev?: number; unchanged?: boolean }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
         setIsActive(data.isActive);
+        if (data.unchanged) return;
+        revRef.current = data.rev;
         setQuestions(data.questions || []);
       }
     };
 
-    const handleQuestionAdded = (data: { id: string; text: string; timestamp: Date; answered: boolean; widgetId?: string }) => {
+    const handleQuestionAdded = (data: { id: string; text: string; timestamp: Date; answered: boolean; widgetId?: string; rev?: number }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
+        trackRev(data.rev);
         setQuestions(prev => {
           if (prev.some(q => q.id === data.id)) return prev;
           return [...prev, { id: data.id, text: data.text, timestamp: data.timestamp, answered: data.answered }];
@@ -65,22 +79,25 @@ const QuestionsActivity: React.FC<QuestionsActivityProps> = ({
       }
     };
 
-    const handleQuestionAnswered = (data: { questionId: string; widgetId?: string }) => {
+    const handleQuestionAnswered = (data: { questionId: string; widgetId?: string; rev?: number }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
+        trackRev(data.rev);
         setQuestions(prev => prev.map(q =>
           q.id === data.questionId ? { ...q, answered: true } : q
         ));
       }
     };
 
-    const handleQuestionDeleted = (data: { questionId: string; widgetId?: string }) => {
+    const handleQuestionDeleted = (data: { questionId: string; widgetId?: string; rev?: number }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
+        trackRev(data.rev);
         setQuestions(prev => prev.filter(q => q.id !== data.questionId));
       }
     };
 
-    const handleAllCleared = (data: { widgetId?: string }) => {
+    const handleAllCleared = (data: { widgetId?: string; rev?: number }) => {
       if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
+        trackRev(data.rev);
         setQuestions([]);
       }
     };

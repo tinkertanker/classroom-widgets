@@ -90,7 +90,7 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
     // Students see every question in the room, but not who asked it; only
     // the teacher receives the asker's name and id.
     const roomName = `${session.code}:${questionsRoomId}`;
-    const studentQuestion = { ...QuestionsRoom.toStudentQuestion(question), widgetId: data.widgetId };
+    const studentQuestion = { ...QuestionsRoom.toStudentQuestion(question), widgetId: data.widgetId, rev: room.rev };
     if (session.hostSocketId) {
       io.to(roomName).except(session.hostSocketId).emit(EVENTS.QUESTIONS.QUESTION_ADDED, studentQuestion);
       io.to(session.hostSocketId).emit(EVENTS.QUESTIONS.QUESTION_ADDED, {
@@ -115,7 +115,8 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
     if (room.markAnswered(data.questionId)) {
       io.to(`${session.code}:${questionsRoomId}`).emit(EVENTS.QUESTIONS.QUESTION_ANSWERED, {
         questionId: data.questionId,
-        widgetId: data.widgetId
+        widgetId: data.widgetId,
+        rev: room.rev
       });
     }
 
@@ -132,7 +133,8 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
     if (room.deleteQuestion(data.questionId)) {
       io.to(`${session.code}:${questionsRoomId}`).emit(EVENTS.QUESTIONS.QUESTION_DELETED, {
         questionId: data.questionId,
-        widgetId: data.widgetId
+        widgetId: data.widgetId,
+        rev: room.rev
       });
     }
 
@@ -149,7 +151,8 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
     room.clearAllQuestions();
 
     io.to(`${session.code}:${questionsRoomId}`).emit(EVENTS.QUESTIONS.ALL_CLEARED, {
-      widgetId: data.widgetId
+      widgetId: data.widgetId,
+      rev: room.rev
     });
 
     session.updateActivity();
@@ -157,7 +160,7 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
 
   // Student requests questions state (on join/refresh)
   socket.on(EVENTS.QUESTIONS.REQUEST_STATE, (data) => {
-    const { sessionCode, widgetId } = data;
+    const { sessionCode, widgetId, sinceRev } = data;
 
     // Validate input
     const sessionValidation = validators.sessionCode(sessionCode);
@@ -174,9 +177,16 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
 
     const { ok, room } = resolveReadableRoom(sessionManager, socket, sessionCode, 'questions', QuestionsRoom, widgetId);
     if (ok) {
+      // The reader already holds this revision of the list (a reconnect with
+      // no missed changes): confirm it instead of resending every question.
+      if (sinceRev === room.rev) {
+        socket.emit(EVENTS.QUESTIONS.STATE_UPDATE, { isActive: room.isActive, unchanged: true, rev: room.rev, widgetId });
+        return;
+      }
       const session = sessionManager.getSession(sessionCode);
       socket.emit(EVENTS.QUESTIONS.STATE_UPDATE, {
         isActive: room.isActive,
+        rev: room.rev,
         questions: session.isHost(socket.id) ? room.getQuestions() : room.getStudentQuestions(),
         widgetId: widgetId
       });

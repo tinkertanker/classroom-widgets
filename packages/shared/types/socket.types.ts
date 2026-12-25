@@ -316,6 +316,8 @@ export interface SessionQuestionsSubmittedResponse {
 
 export interface QuestionsNewQuestionData extends Question {
   widgetId: string;
+  /** The room's list revision after this change (absent from older servers) */
+  rev?: number;
 }
 
 export interface SessionQuestionsMarkAnsweredData {
@@ -327,6 +329,7 @@ export interface SessionQuestionsMarkAnsweredData {
 export interface QuestionsQuestionAnsweredData {
   questionId: string;
   widgetId: string;
+  rev?: number;
 }
 
 export interface SessionQuestionsDeleteData {
@@ -338,6 +341,7 @@ export interface SessionQuestionsDeleteData {
 export interface QuestionsQuestionDeletedData {
   questionId: string;
   widgetId: string;
+  rev?: number;
 }
 
 export interface SessionLinkShareClearAllData {
@@ -351,6 +355,19 @@ export interface SessionQuestionsClearAllData {
 }
 
 export interface QuestionsAllClearedData {
+  widgetId: string;
+  rev?: number;
+}
+
+/**
+ * questions:stateUpdate. `unchanged` (with no `questions`) answers a read whose
+ * `sinceRev` matched the room's current `rev`.
+ */
+export interface QuestionsStateUpdateData {
+  isActive: boolean;
+  questions?: Question[];
+  rev?: number;
+  unchanged?: boolean;
   widgetId: string;
 }
 
@@ -542,7 +559,7 @@ export interface ServerToClientEvents {
   'session:rtfeedback:submitted': (data: SessionRTFeedbackSubmittedResponse) => void;
 
   // Questions events
-  'questions:stateUpdate': (data: { isActive: boolean; questions: Question[]; widgetId: string }) => void;
+  'questions:stateUpdate': (data: QuestionsStateUpdateData) => void;
   'questions:questionAdded': (data: QuestionsNewQuestionData) => void;
   'questions:questionAnswered': (data: QuestionsQuestionAnsweredData) => void;
   'questions:questionDeleted': (data: QuestionsQuestionDeletedData) => void;
@@ -572,6 +589,8 @@ export interface RTFeedbackRequestStateData {
 export interface QuestionsRequestStateData {
   sessionCode: string;
   widgetId: string;
+  /** The list revision the reader already holds; a match gets `unchanged` */
+  sinceRev?: number;
 }
 
 /** Data for session:cleanupRooms event */
