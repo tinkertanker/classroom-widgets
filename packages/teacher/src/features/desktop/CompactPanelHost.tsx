@@ -13,7 +13,6 @@ import { WidgetType } from '@shared/types';
 import { postNativeMessage } from '@shared/utils/nativeBridge';
 import { useWorkspaceStore, widgetStateEqual } from '../../store/workspaceStore';
 import { widgetRegistry } from '../../services/WidgetRegistry';
-import { randomId } from '../../services/usageTracking';
 import { compactWidgetMenuOptions } from './compactWidgetMenu';
 
 declare global {
@@ -28,6 +27,14 @@ const asJsonValue = (value: unknown): JsonValue | null => {
     return structuredClone(value) as JsonValue;
   }
   return JSON.parse(JSON.stringify(value)) as JsonValue;
+};
+
+const createHostInstanceId = (): string => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+
+  return `compact-host-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 };
 
 type WidgetRevisionEntry = {
@@ -47,7 +54,7 @@ interface CompactPanelHostProps {
 const CompactPanelHost = ({ dashboardTheme = 'light', windowMode = 'compact' }: CompactPanelHostProps) => {
   const revisionRef = useRef(0);
   const widgetRevisionsRef = useRef(new Map<string, WidgetRevisionEntry>());
-  const hostInstanceIdRef = useRef(randomId());
+  const hostInstanceIdRef = useRef(createHostInstanceId());
   const lastPostedFingerprintRef = useRef<string | null>(null);
   const widgetCreationOrderRef = useRef(new Map<string, number>());
   const nextWidgetCreationOrderRef = useRef(0);

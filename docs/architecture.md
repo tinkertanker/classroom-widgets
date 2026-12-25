@@ -725,7 +725,6 @@ import { useNetworkedWidgetState } from '../../session/hooks/useNetworkedWidgetS
 import { NetworkedWidgetEmpty } from '../shared/NetworkedWidgetEmpty';
 import { NetworkedWidgetControlBar, NetworkedWidgetOverlays, NetworkedWidgetStats } from '../shared/components';
 import type { WidgetProps } from '../shared/widgetProps';
-import { getEmptyStateButtonText, getEmptyStateDisabled } from '../shared/utils/networkedWidgetHelpers';
 
 function NetworkedWidget({ widgetId, savedState, onStateChange }: WidgetProps) {
   // Room lifecycle management
@@ -743,18 +742,10 @@ function NetworkedWidget({ widgetId, savedState, onStateChange }: WidgetProps) {
         icon={FaIcon}
         title="Widget Name"
         description="Description"
-        buttonText={getEmptyStateButtonText({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          defaultText: "Start Widget"
-        })}
+        buttonText="Start Widget"
+        isStarting={isStarting}
+        session={session}
         onStart={handleStart}
-        disabled={getEmptyStateDisabled({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected
-        })}
         error={error}
       />
     );

@@ -112,7 +112,8 @@ const Clock: React.FC = () => {
     }
     const hours = source.getHours();
     setSelectedHour(hours % 12 || 12);
-    setSelectedMinute(source.getMinutes());
+    // The default is always on the hour, even where setMinutes(0) lands on :30
+    setSelectedMinute(endTime ? source.getMinutes() : 0);
     setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
 
     setIsDropdownOpen(true);
