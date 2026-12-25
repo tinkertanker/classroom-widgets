@@ -211,10 +211,10 @@ export const useZoomWithScroll = (
       event.preventDefault();
     };
 
-    // A press can start a widget drag or resize before the wheel-end timeout
-    // fires (or during a touch gesture). Pointerdown precedes the mouse/touch
-    // events react-rnd starts on, so commit the scale first and the widget
-    // computes with the scale on screen.
+    // A press can start a widget drag or resize (or hit a zoom button) before
+    // the gesture's end event. Pointerdown precedes the mouse/touch events
+    // react-rnd starts on, so commit the scale first and the widget computes
+    // with the scale on screen. Listened on window so a press anywhere settles.
     const handlePointerDown = () => {
       settleZoom();
     };
@@ -227,7 +227,7 @@ export const useZoomWithScroll = (
     container.addEventListener('gesturechange', handleGestureChange, { passive: false });
     container.addEventListener('gestureend', handleGestureEnd, { passive: false });
     container.addEventListener('wheel', handleWheel, { passive: false });
-    container.addEventListener('pointerdown', handlePointerDown, { capture: true });
+    window.addEventListener('pointerdown', handlePointerDown, { capture: true });
 
     return () => {
       container.removeEventListener('touchstart', handleTouchStart);
@@ -238,7 +238,7 @@ export const useZoomWithScroll = (
       container.removeEventListener('gesturechange', handleGestureChange);
       container.removeEventListener('gestureend', handleGestureEnd);
       container.removeEventListener('wheel', handleWheel);
-      container.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+      window.removeEventListener('pointerdown', handlePointerDown, { capture: true });
 
       if (wheelEndTimeout.current) {
         clearTimeout(wheelEndTimeout.current);

@@ -84,7 +84,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
     }),
     {
       name: 'workspace-storage', // Storage key name (used by custom adapter)
-      storage: workspaceStorage, // V2-aware adapter; serialises on its debounced flush
+      storage: workspaceStorage,
       partialize: (state): PersistedWorkspaceState => ({
         widgets: state.widgets,
         background: state.background,
