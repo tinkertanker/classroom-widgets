@@ -30,11 +30,18 @@ public partial class WidgetPanelWindow
     /// </summary>
     public async Task<(WidgetPanelStateChange? Change, bool Prepared)> TakePendingStateAsync()
     {
-        if (!_webReady) return (null, true);
+        // A page that has not announced itself has never had a snapshot, so it
+        // holds no edit and never posts a checkpoint.
+        if (!_webReady || !_panelReady) return (null, true);
         _writesCheckpoint = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var scriptTask = DashboardWebView.EvaluateAsync(WebView, DesktopHostScripts.WidgetPanelTakePendingState);
-        await Task.WhenAny(Task.WhenAll(scriptTask, _writesCheckpoint.Task), Task.Delay(900));
         var checkpoint = _writesCheckpoint;
+        // The page drains its queued edit when it answers, so a late answer must
+        // not be discarded. A stalled page (memory pressure, a long render) gets
+        // a generous deadline; once it has answered, its checkpoint message
+        // should follow at once, and any change it returned is still applied.
+        await Task.WhenAny(scriptTask, Task.Delay(10_000));
+        if (scriptTask.IsCompleted) await Task.WhenAny(checkpoint.Task, Task.Delay(900));
         _writesCheckpoint = null;
         var prepared = checkpoint.Task.IsCompletedSuccessfully;
         // The script destructively consumes queued state. A missing checkpoint
