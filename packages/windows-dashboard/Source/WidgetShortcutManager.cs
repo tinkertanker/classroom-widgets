@@ -150,11 +150,14 @@ public sealed class WidgetShortcutManager : IDisposable
     }
 
     public bool IsDisplayShortcutDuplicate(string shortcut) =>
-        WidgetShortcutGesture.TryParse(shortcut, out var candidate)
-        && _settings.WidgetShortcuts.Values
-            .Concat(_settings.WidgetDismissShortcuts.Values)
-            .Concat(new[] { _settings.MoveWidgetPreviousShortcut, _settings.MoveWidgetNextShortcut })
-            .Any(existing => WidgetShortcutGesture.TryParse(existing, out var assigned) && assigned == candidate);
+        DisplayShortcutLogic.IsDuplicate(shortcut,
+            _settings.WidgetShortcuts.Values.Concat(_settings.WidgetDismissShortcuts.Values)
+                .Concat(new[] { _settings.MoveWidgetPreviousShortcut, _settings.MoveWidgetNextShortcut }))
+        || (WidgetShortcutGesture.TryParse(shortcut, out var candidate)
+            && (new[] { _settings.WidgetShortcuts, _settings.WidgetDismissShortcuts }.Any(bindings =>
+                bindings.Any(entry => WidgetShortcutGesture.TryParse(entry.Value, out var existing) && existing == candidate))
+                || new[] { _settings.MoveWidgetPreviousShortcut, _settings.MoveWidgetNextShortcut }
+                    .Any(existing => WidgetShortcutGesture.TryParse(existing, out var move) && move == candidate)));
 
     public bool IsMoveWidgetDuplicate(int widgetType, string shortcut) =>
         WidgetShortcutGesture.TryParse(shortcut, out var candidate)
