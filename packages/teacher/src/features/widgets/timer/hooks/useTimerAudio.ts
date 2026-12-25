@@ -14,8 +14,24 @@ function preloadNext(audios: HTMLAudioElement[], last: number): number {
   if (audios.length > 1 && index === last) {
     index = (index + 1 + Math.floor(Math.random() * (audios.length - 1))) % audios.length;
   }
-  audios[index].preload = 'auto';
+  const audio = audios[index];
+  audio.preload = 'auto';
+  // A tune whose earlier download failed does not retry on its own.
+  if (audio.error) audio.load();
   return index;
+}
+
+// Whether a tune can start right away from the beginning, where every play
+// starts. readyState does not tell: it describes the current position, which
+// for a tune that played to its end is the end (Firefox then reports
+// HAVE_CURRENT_DATA), and it dips right after a seek.
+function bufferedFromStart(audio: HTMLAudioElement): boolean {
+  if (audio.error) return false;
+  const needed = Math.min(1, audio.duration || 1);
+  for (let i = 0; i < audio.buffered.length; i++) {
+    if (audio.buffered.start(i) <= 0 && audio.buffered.end(i) >= needed) return true;
+  }
+  return false;
 }
 
 /**
@@ -89,9 +105,7 @@ export function useTimerAudio({ soundUrls, enabled = true }: UseTimerAudioProps)
       if (next.error) next.load();
       // Meanwhile play a tune that is buffered: a repeat beats silence. Prefer
       // one that is not the last tune played, then the last one.
-      const ready = audios.flatMap((audio, i) => (
-        i !== index && !audio.error && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA ? [i] : []
-      ));
+      const ready = audios.flatMap((audio, i) => (i !== index && bufferedFromStart(audio) ? [i] : []));
       const fallback = ready.find((i) => i !== playedIndexRef.current) ?? ready[0];
       if (fallback !== undefined) index = fallback;
     }
