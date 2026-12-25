@@ -172,7 +172,7 @@ export const zIndex = {
   dropdown: "z-50",           // Dropdown menus
   hud: "z-[100]",             // HUD elements (top controls, toolbar)
   hudDropdown: "z-[150]",     // Dropdowns within HUD
-  drawing: "z-[180]",         // Drawing layer, above the HUD it can cover
+  drawing: "z-[90]",          // Drawing layer: above widgets, below the HUD
   modal: "z-[200]",           // Modal dialogs
   tooltip: "z-[300]",         // Tooltips (highest)
   stickerBanner: "z-[999]"    // Sticker mode banner (special case)

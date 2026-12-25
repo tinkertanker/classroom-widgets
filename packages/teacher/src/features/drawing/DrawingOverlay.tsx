@@ -2,13 +2,13 @@ import React, { memo, useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import {
   FaPen, FaHighlighter, FaMinus, FaArrowRightLong, FaRegSquare, FaRegCircle, FaEraser,
-  FaRotateLeft, FaRotateRight, FaTrashCan, FaKeyboard, FaXmark
+  FaRotateLeft, FaRotateRight, FaTrashCan, FaKeyboard, FaXmark, FaEye, FaEyeSlash
 } from 'react-icons/fa6';
 import { dropdownContainer, zIndex } from '@shared/utils/styles';
 import { isTypingTarget } from '../widgets/shared/utils/keyboard';
 import {
-  DRAWING_BACKGROUNDS, DRAWING_COLORS, DRAWING_SIZES, useDrawingStore,
-  type DrawingBackground, type DrawingShape, type DrawingTool
+  DRAWING_COLORS, DRAWING_SIZES, useDrawingStore,
+  type DrawingShape, type DrawingTool
 } from './drawingStore';
 import { constrainEnd, isFreehand, shapeHitsPoint, shapePath, strokeWidth, toPoint } from './geometry';
 
@@ -21,18 +21,6 @@ const TOOLS: { tool: DrawingTool; label: string; keys: string[]; icon: React.Com
   { tool: 'ellipse', label: 'Oval', keys: ['O'], icon: FaRegCircle },
   { tool: 'eraser', label: 'Eraser', keys: ['E'], icon: FaEraser }
 ];
-
-const BACKGROUND_LABELS: Record<DrawingBackground, string> = {
-  white: 'White',
-  clear: 'See-through',
-  black: 'Black'
-};
-
-const BACKGROUND_CLASSES: Record<DrawingBackground, string> = {
-  white: 'bg-white',
-  clear: 'bg-transparent',
-  black: 'bg-[#1e1e1e]'
-};
 
 const ERASER_RADIUS = 10;
 
@@ -47,7 +35,7 @@ const SHORTCUTS: [string, string][] = [
   ['1 – 8', 'Colour'],
   ['[ and ]', 'Thinner or thicker'],
   ['Shift + drag', 'Straight lines, squares, circles'],
-  ['B', 'Background: white, see-through, black'],
+  ['W', 'Show or hide widgets'],
   ['⌘/Ctrl + Z', 'Undo'],
   ['⌘/Ctrl + Shift + Z', 'Redo'],
   ['Delete', 'Clear everything'],
@@ -93,13 +81,9 @@ function stepSize(size: number, direction: 1 | -1) {
   return DRAWING_SIZES[next].value;
 }
 
-function nextBackground(background: DrawingBackground) {
-  return DRAWING_BACKGROUNDS[(DRAWING_BACKGROUNDS.indexOf(background) + 1) % DRAWING_BACKGROUNDS.length];
-}
-
 const DrawingOverlay: React.FC = () => {
-  const { tool, color, size, background, shapes, past, future } = useDrawingStore();
-  const { setOpen, setTool, setColor, setSize, setBackground, commit, undo, redo } = useDrawingStore.getState();
+  const { tool, color, size, showWidgets, shapes, past, future } = useDrawingStore();
+  const { setOpen, setTool, setColor, setSize, toggleWidgets, commit, undo, redo } = useDrawingStore.getState();
   const [draft, setDraft] = useState<DrawingShape | null>(null);
   // While erasing, the shapes left so far; committed as one step on release.
   const [erasing, setErasing] = useState<DrawingShape[] | null>(null);
@@ -112,7 +96,6 @@ const DrawingOverlay: React.FC = () => {
   const draftRef = useRef<DrawingShape | null>(null);
   const erasingRef = useRef<DrawingShape[] | null>(null);
   const lastEraseRef = useRef<[number, number]>([0, 0]);
-  const layerRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
   // Undo, redo and clear wait until the stroke or erase in progress ends;
   // otherwise releasing it would commit the shapes from before the edit.
@@ -126,32 +109,20 @@ const DrawingOverlay: React.FC = () => {
     setErasing(remaining);
   };
 
-  // The rest of the app is covered, so it leaves the tab order, including
-  // controls that mount while drawing (such as after a resize), and focus moves
-  // to the panel. Focus returns to where it was when drawing closes, or to the
-  // Draw on screen button if that control has gone.
+  // The ink covers the widgets, so they leave the tab order while drawing and
+  // focus moves to the palette; the top controls stay usable. Focus returns
+  // to where it was when drawing closes, or to Draw on screen if that control
+  // has gone.
   useEffect(() => {
-    const layer = layerRef.current;
-    const parent = layer?.parentElement;
-    if (!layer || !parent) return;
+    const board = document.querySelector('[data-board-area]');
+    const coverBoard = board !== null && !board.hasAttribute('inert');
+    if (coverBoard) board.setAttribute('inert', '');
     const previous = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
       ? document.activeElement
       : null;
-    const covered = new Set<Element>();
-    const cover = () => {
-      for (const element of Array.from(parent.children)) {
-        if (element !== layer && !covered.has(element) && !element.hasAttribute('inert')) {
-          element.setAttribute('inert', '');
-          covered.add(element);
-        }
-      }
-    };
-    cover();
-    const observer = new MutationObserver(cover);
-    observer.observe(parent, { childList: true });
     toolbarRef.current?.focus();
 
-    // Pasting would otherwise add a widget to the covered board.
+    // Pasting would otherwise add a widget to the board underneath.
     const blockPaste = (e: ClipboardEvent) => {
       if (isTypingTarget(e.target)) return;
       e.preventDefault();
@@ -160,10 +131,10 @@ const DrawingOverlay: React.FC = () => {
     window.addEventListener('paste', blockPaste, true);
 
     return () => {
-      observer.disconnect();
       window.removeEventListener('paste', blockPaste, true);
-      covered.forEach((element) => element.removeAttribute('inert'));
-      const target = previous?.isConnected
+      if (coverBoard) board.removeAttribute('inert');
+      if (!previous) return;
+      const target = previous.isConnected
         ? previous
         : document.querySelector<HTMLElement>('button[aria-label="Draw on screen"]');
       target?.focus({ preventScroll: true });
@@ -208,8 +179,8 @@ const DrawingOverlay: React.FC = () => {
         store.setSize(stepSize(store.size, -1));
       } else if (e.key === ']' || e.key === '=' || e.key === '+') {
         store.setSize(stepSize(store.size, 1));
-      } else if (key === 'b') {
-        store.setBackground(nextBackground(store.background));
+      } else if (key === 'w') {
+        store.toggleWidgets();
       } else if (/^[1-8]$/.test(e.key)) {
         store.setColor(DRAWING_COLORS[Number(e.key) - 1].value);
       } else {
@@ -343,10 +314,9 @@ const DrawingOverlay: React.FC = () => {
 
   return (
     <div
-      ref={layerRef}
-      className={clsx('fixed inset-0', zIndex.drawing, BACKGROUND_CLASSES[background])}
+      className={clsx('fixed inset-0', zIndex.drawing)}
       data-testid="drawing-layer"
-      data-background={background}
+      data-widgets={showWidgets ? 'shown' : 'hidden'}
     >
       <svg
         className="absolute inset-0 h-full w-full touch-none select-none"
@@ -369,15 +339,16 @@ const DrawingOverlay: React.FC = () => {
             cy={eraserAt[1]}
             r={ERASER_RADIUS}
             fill="rgba(255,255,255,0.5)"
-            stroke={background === 'black' ? '#ddd' : '#555'}
+            className="stroke-warm-gray-600 dark:stroke-warm-gray-300"
             strokeWidth={1}
             pointerEvents="none"
           />
         )}
       </svg>
 
-      {/* The panel wraps on narrow screens so Stop drawing stays reachable by touch. */}
-      <div className="pointer-events-none absolute inset-x-2 top-3 flex justify-center select-none">
+      {/* The palette takes the widget bar's place at the bottom, and wraps on
+          narrow screens so Stop drawing stays reachable by touch. */}
+      <div className="pointer-events-none absolute inset-x-2 bottom-3 flex justify-center select-none">
         <div className="relative max-w-full">
           <div
             ref={toolbarRef}
@@ -437,17 +408,13 @@ const DrawingOverlay: React.FC = () => {
             <button
               type="button"
               className={clsx(panelButton(false), 'w-auto gap-2 whitespace-nowrap px-2 text-xs font-medium')}
-              title="Change background (B)"
-              aria-label={`Background: ${BACKGROUND_LABELS[background]}`}
-              onClick={() => setBackground(nextBackground(background))}
+              title="Show or hide widgets (W)"
+              aria-label="Widgets"
+              aria-pressed={showWidgets}
+              onClick={toggleWidgets}
             >
-              <span
-                className={clsx(
-                  'block h-4 w-4 rounded border border-warm-gray-400',
-                  background === 'clear' ? 'bg-[linear-gradient(45deg,#ccc_25%,transparent_25%,transparent_75%,#ccc_75%),linear-gradient(45deg,#ccc_25%,#fff_25%,#fff_75%,#ccc_75%)] bg-[length:8px_8px] bg-[position:0_0,4px_4px]' : BACKGROUND_CLASSES[background]
-                )}
-              />
-              {BACKGROUND_LABELS[background]}
+              {showWidgets ? <FaEye className="h-4 w-4" /> : <FaEyeSlash className="h-4 w-4" />}
+              Widgets
             </button>
             {divider}
             <button type="button" className={panelButton(false)} title="Undo (⌘/Ctrl+Z)" aria-label="Undo" disabled={past.length === 0} onClick={() => { if (!gestureActive()) undo(); }}>
@@ -477,7 +444,7 @@ const DrawingOverlay: React.FC = () => {
           {showHelp && (
             <section
               aria-label="Drawing shortcuts"
-              className={clsx('pointer-events-auto absolute right-0 top-full mt-2 max-h-[calc(100vh-6rem)] w-80 max-w-full overflow-y-auto p-3 text-sm text-warm-gray-800 dark:text-warm-gray-100', dropdownContainer)}
+              className={clsx('pointer-events-auto absolute bottom-full right-0 mb-2 max-h-[calc(100vh-6rem)] w-80 max-w-full overflow-y-auto p-3 text-sm text-warm-gray-800 dark:text-warm-gray-100', dropdownContainer)}
             >
               <h2 className="mb-2 font-semibold">Keyboard shortcuts</h2>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">

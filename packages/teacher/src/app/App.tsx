@@ -663,7 +663,7 @@ function App() {
           )}
           
           {/* Main Board */}
-          <div className="h-full relative overflow-hidden">
+          <div className="h-full relative overflow-hidden" data-board-area>
             {isDashboardMode && windowMode === 'compact' ? null : layoutFormat === 'column' ? (
               <ColumnBoard>
                 <ColumnWidgetList />
@@ -678,7 +678,7 @@ function App() {
           {/* Toolbar at bottom */}
           {(!isDashboardMode || (windowMode === 'canvas' && isDashboardVisible)) && (
           <>
-          {/* The widget bar sits above everything, so it steps aside while drawing. */}
+          {/* While drawing, the drawing palette takes the widget bar's place. */}
           {!drawingOpen && (
           <div className="toolbar-container">
             <BottomBar onToggleLayout={handleToggleLayoutNarrow} />
@@ -686,7 +686,7 @@ function App() {
           )}
 
           {/* Web corner shortcuts are desktop-only; native chrome stays unchanged. */}
-          {isNativeDesktop() ? (
+          {drawingOpen ? null : isNativeDesktop() ? (
             <>
             <a href="/about" data-dashboard-chrome="true" className="fixed bottom-2 left-2 text-xs text-warm-gray-400 dark:text-warm-gray-600 opacity-50 hover:opacity-100 select-none z-10 transition-opacity">
               {getReleaseLabel()}

@@ -4,6 +4,7 @@ import { useZoomWithScroll } from '../hooks/useZoomWithScroll';
 import Background from './Background';
 import { scenes } from '../scenes';
 import { useWorkspaceUiStore } from '../../../store/workspaceUiStore';
+import { PLAIN_BOARD_CLASS, useDrawingBoard } from '../../drawing/drawingStore';
 
 interface BoardProps {
   children: React.ReactNode;
@@ -21,6 +22,7 @@ export const clearFocusOutsideWidget = (e: React.MouseEvent) => {
 const Board: React.FC<BoardProps> = ({ children, onBoardClick, stickerMode }) => {
   const { scale, background } = useWorkspace();
   const isScene = scenes.some(scene => scene.type === background);
+  const { plain, hideWidgets } = useDrawingBoard();
 
   const boardContainerRef = useRef<HTMLDivElement>(null);
 
@@ -30,13 +32,13 @@ const Board: React.FC<BoardProps> = ({ children, onBoardClick, stickerMode }) =>
 
   return (
     <div 
-      className="board-scroll-container" 
+      className={plain ? `board-scroll-container ${PLAIN_BOARD_CLASS}` : 'board-scroll-container'}
       ref={boardContainerRef}
       onClick={clearFocusOutsideWidget}
     >
       
       {/* Keep the whole landscape in view when the canvas pans or zooms. */}
-      {isScene && <div className="fixed inset-0 pointer-events-none"><Background type={background} /></div>}
+      {isScene && !plain && <div className="fixed inset-0 pointer-events-none"><Background type={background} /></div>}
 
       {/* Size wrapper to ensure correct scroll area */}
       <div style={{
@@ -64,10 +66,11 @@ const Board: React.FC<BoardProps> = ({ children, onBoardClick, stickerMode }) =>
             cursor: stickerMode ? 'crosshair' : 'default',
             position: 'relative',
             width: '3000px',
-            height: '2000px'
+            height: '2000px',
+            opacity: hideWidgets ? 0 : undefined
           }}
         >
-          {!isScene && <Background type={background} />}
+          {!isScene && !plain && <Background type={background} />}
 
           {children}
         </div>

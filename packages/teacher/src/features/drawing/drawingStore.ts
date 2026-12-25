@@ -4,7 +4,6 @@ import { create } from 'zustand';
 
 export type DrawingTool = 'pen' | 'highlighter' | 'line' | 'arrow' | 'rectangle' | 'ellipse' | 'eraser';
 export type ShapeTool = Exclude<DrawingTool, 'eraser'>;
-export type DrawingBackground = 'white' | 'clear' | 'black';
 
 // [x, y, pressure]
 export type DrawingPoint = [number, number, number];
@@ -35,14 +34,13 @@ export const DRAWING_SIZES = [
   { name: 'Extra thick', value: 24 }
 ] as const;
 
-export const DRAWING_BACKGROUNDS: DrawingBackground[] = ['white', 'clear', 'black'];
-
 interface DrawingStore {
   isOpen: boolean;
   tool: DrawingTool;
   color: string;
   size: number;
-  background: DrawingBackground;
+  /** Whether widgets stay visible under the drawing. */
+  showWidgets: boolean;
   shapes: DrawingShape[];
   past: DrawingShape[][];
   future: DrawingShape[][];
@@ -50,19 +48,32 @@ interface DrawingStore {
   setTool: (tool: DrawingTool) => void;
   setColor: (color: string) => void;
   setSize: (size: number) => void;
-  setBackground: (background: DrawingBackground) => void;
+  toggleWidgets: () => void;
   /** Replaces the drawing as one undoable step. */
   commit: (shapes: DrawingShape[]) => void;
   undo: () => void;
   redo: () => void;
 }
 
+/**
+ * What the board shows while drawing: a plain white or black page (following
+ * the theme) instead of the scene, and the widgets unless the teacher hid them.
+ * Hidden widgets stay mounted, so timers and music keep going.
+ */
+export function useDrawingBoard() {
+  const plain = useDrawingStore((state) => state.isOpen);
+  const hideWidgets = useDrawingStore((state) => state.isOpen && !state.showWidgets);
+  return { plain, hideWidgets };
+}
+
+export const PLAIN_BOARD_CLASS = 'bg-white dark:bg-[#1e1e1e]';
+
 export const useDrawingStore = create<DrawingStore>()((set) => ({
   isOpen: false,
   tool: 'pen',
   color: DRAWING_COLORS[1].value,
   size: DRAWING_SIZES[1].value,
-  background: 'white',
+  showWidgets: true,
   shapes: [],
   past: [],
   future: [],
@@ -74,7 +85,7 @@ export const useDrawingStore = create<DrawingStore>()((set) => ({
     tool: state.tool === 'eraser' ? 'pen' : state.tool
   })),
   setSize: (size) => set({ size }),
-  setBackground: (background) => set({ background }),
+  toggleWidgets: () => set((state) => ({ showWidgets: !state.showWidgets })),
   commit: (shapes) => set((state) => (
     shapes === state.shapes
       ? state

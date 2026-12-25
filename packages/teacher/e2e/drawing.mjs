@@ -6,13 +6,15 @@
 // constraining, colour and thickness keys not reaching the next stroke, the
 // eraser removing untouched shapes, undo/redo/clear losing work or being
 // reverted by a gesture in progress, panel clicks drawing ink, the panel not
-// fitting a phone, and drawings lost when the layer is closed and reopened.
+// fitting a phone, drawings lost when the layer is closed and reopened, the
+// board not turning plain white or black, widgets not hiding or not coming
+// back, and the palette not replacing the widget bar.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createStepLog, newTeacherContext, prepareEvidence, startStack } from './harness.mjs';
 
-const evidence = prepareEvidence('drawing', ['drawing.txt', 'white.png', 'see-through.png', 'black.png', 'shortcuts.png', 'phone.png']);
+const evidence = prepareEvidence('drawing', ['drawing.txt', 'light.png', 'light-no-widgets.png', 'dark.png', 'shortcuts.png', 'phone.png']);
 const { step, write } = createStepLog(join(evidence, 'drawing.txt'));
 let stack;
 let browser;
@@ -72,11 +74,27 @@ try {
   await page.getByRole('button', { name: 'Draw on screen' }).click();
   await layer.waitFor();
   assert.equal(await page.getByText('Sticker Mode Active').count(), 0);
-  assert.equal(await layer.getAttribute('data-background'), 'white');
   assert.equal(await page.getByRole('button', { name: 'Pen', exact: true }).getAttribute('aria-pressed'), 'true');
-  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'toolbar', 'focus moves to the panel');
-  assert.ok(await page.evaluate(() => Boolean(document.querySelector('.board-scroll-container')?.closest('[inert]'))), 'covered board is inert');
-  step('PASS: the pen button ends sticker mode and opens a white layer that takes focus from the covered board');
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'toolbar', 'focus moves to the palette');
+  step('PASS: the pen button ends sticker mode and opens drawing with focus on the palette');
+
+  // The board turns plain white and keeps its widgets; the palette replaces
+  // the widget bar at the bottom, and the top controls stay usable.
+  const boardColour = () => page.locator('.board-scroll-container').evaluate(element => getComputedStyle(element).backgroundColor);
+  const timer = page.locator('.widget-wrapper').first();
+  // The workspace background: a scene, or a pattern behind the widgets.
+  const sceneCount = () => page.locator('.scene, #widget-board > .absolute.inset-0').count();
+  const timerVisible = () => timer.evaluate(element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+  assert.equal(await boardColour(), 'rgb(255, 255, 255)');
+  assert.equal(await sceneCount(), 0, 'the workspace background is replaced');
+  assert.equal(await layer.getAttribute('data-widgets'), 'shown');
+  assert.ok(await timerVisible(), 'the timer widget stays visible');
+  assert.equal(await page.getByTitle('More widgets (⌘K)').count(), 0, 'the widget bar gives way to the palette');
+  const palette = await page.getByRole('toolbar', { name: 'Drawing tools' }).boundingBox();
+  assert.ok(palette.y > 700, `palette sits at the bottom: ${JSON.stringify(palette)}`);
+  assert.ok(await page.evaluate(() => Boolean(document.querySelector('.board-scroll-container')?.closest('[inert]'))), 'the board under the ink is inert');
+  assert.ok(await page.getByTitle('Zoom in').evaluate(element => !element.closest('[inert]')), 'top controls stay usable');
+  step('PASS: drawing shows a plain white board with the widgets, the palette at the bottom and the top controls usable');
 
   // A wavy pen stroke with the default colour and size.
   await page.mouse.move(200, 330);
@@ -144,7 +162,7 @@ try {
   assert.equal(await page.getByRole('textbox', { name: 'Search widgets' }).count(), 0);
   step('PASS: Cmd/Ctrl+K stays inside the drawing layer');
 
-  await page.screenshot({ path: join(evidence, 'white.png') });
+  await page.screenshot({ path: join(evidence, 'light.png') });
 
   // Eraser removes only the rectangle it crosses.
   await page.keyboard.press('e');
@@ -186,15 +204,30 @@ try {
   }
   step('PASS: Delete and undo during an erase gesture change nothing and keep redo history');
 
-  await page.keyboard.press('b');
-  assert.equal(await layer.getAttribute('data-background'), 'clear');
-  await page.screenshot({ path: join(evidence, 'see-through.png') });
-  await page.keyboard.press('b');
-  assert.equal(await layer.getAttribute('data-background'), 'black');
-  await page.screenshot({ path: join(evidence, 'black.png') });
-  await page.keyboard.press('b');
-  assert.equal(await layer.getAttribute('data-background'), 'white');
-  step('PASS: B cycles white, see-through and black backgrounds');
+  // W hides the widgets for drawing only, without unmounting them, and brings them back.
+  await page.keyboard.press('w');
+  assert.equal(await layer.getAttribute('data-widgets'), 'hidden');
+  assert.equal(await timerVisible(), false);
+  await page.screenshot({ path: join(evidence, 'light-no-widgets.png') });
+  await page.getByRole('button', { name: 'Widgets' }).click();
+  assert.ok(await timerVisible());
+  await page.keyboard.press('w');
+  await page.keyboard.press('Escape');
+  await layer.waitFor({ state: 'detached' });
+  assert.ok(await timerVisible(), 'widgets come back when drawing closes, even if hidden');
+  assert.ok(await sceneCount() > 0, 'the workspace background comes back');
+  await page.keyboard.press('d');
+  await layer.waitFor();
+  assert.equal(await timerVisible(), false, 'the hide-widgets choice is kept for the next drawing');
+  await page.keyboard.press('w');
+  step('PASS: W and the Widgets button hide and show widgets; closing drawing always brings them back');
+
+  // In dark mode the board turns black instead.
+  await page.evaluate(() => document.documentElement.classList.add('dark'));
+  assert.equal(await boardColour(), 'rgb(30, 30, 30)');
+  await page.screenshot({ path: join(evidence, 'dark.png') });
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+  step('PASS: dark mode draws on a black board');
 
   await page.keyboard.press('?');
   await page.getByRole('region', { name: 'Drawing shortcuts' }).waitFor();
@@ -231,27 +264,22 @@ try {
   await page.getByText('Pasted after drawing').first().waitFor();
   step('PASS: paste while drawing leaves the board alone; the same paste afterwards adds a banner');
 
-  // Controls that mount while drawing (the web corner links appear above
-  // 540 px) are covered too.
-  await page.setViewportSize({ width: 390, height: 844 });
+  // The bottom corner links step aside with the widget bar and come back.
+  const about = page.locator('a[href="/about"]');
   await page.keyboard.press('d');
   await layer.waitFor();
-  await page.setViewportSize({ width: 1280, height: 800 });
-  const about = page.locator('a[href="/about"]');
-  await about.waitFor({ state: 'attached' });
-  assert.ok(await about.evaluate(element => Boolean(element.closest('[inert]'))), 'About link mounted while drawing is inert');
+  assert.equal(await about.count(), 0);
   await page.keyboard.press('Escape');
   await layer.waitFor({ state: 'detached' });
-  assert.ok(await about.evaluate(element => !element.closest('[inert]')), 'About link is usable after drawing closes');
-  step('PASS: controls mounted while drawing are inert and usable again afterwards');
-
+  await about.waitFor();
   await page.keyboard.press('d');
   await layer.waitFor();
+  step('PASS: the bottom corner links hide while drawing and return afterwards');
 
   // On a phone the panel wraps, and Stop drawing stays on screen for touch.
   await page.setViewportSize({ width: 390, height: 844 });
   const panel = await page.getByRole('toolbar', { name: 'Drawing tools' }).boundingBox();
-  assert.ok(panel.x >= 0 && panel.x + panel.width <= 390, `panel fits the phone width: ${JSON.stringify(panel)}`);
+  assert.ok(panel.x >= 0 && panel.x + panel.width <= 390 && panel.y + panel.height <= 844, `panel fits the phone: ${JSON.stringify(panel)}`);
   await page.screenshot({ path: join(evidence, 'phone.png') });
   await page.getByRole('button', { name: 'Stop drawing' }).click({ trial: false });
   await layer.waitFor({ state: 'detached' });
