@@ -197,38 +197,39 @@ final class DisplayCaptureSessionTests: XCTestCase {
             try? await Task.sleep(nanoseconds: 1_000_000)
         }
     }
+}
 
-    private func makeFrameSampleBuffer(width: Int = 4, height: Int = 4) -> CMSampleBuffer? {
-        var pixelBuffer: CVPixelBuffer?
-        guard CVPixelBufferCreate(
-            kCFAllocatorDefault,
-            width,
-            height,
-            kCVPixelFormatType_32BGRA,
-            nil,
-            &pixelBuffer
-        ) == kCVReturnSuccess, let pixelBuffer else { return nil }
+/// A synthetic 32BGRA frame at 30 fps, shared by the capture and preview tests.
+func makeFrameSampleBuffer(width: Int = 4, height: Int = 4) -> CMSampleBuffer? {
+    var pixelBuffer: CVPixelBuffer?
+    guard CVPixelBufferCreate(
+        kCFAllocatorDefault,
+        width,
+        height,
+        kCVPixelFormatType_32BGRA,
+        nil,
+        &pixelBuffer
+    ) == kCVReturnSuccess, let pixelBuffer else { return nil }
 
-        var formatDescription: CMVideoFormatDescription?
-        guard CMVideoFormatDescriptionCreateForImageBuffer(
-            allocator: kCFAllocatorDefault,
-            imageBuffer: pixelBuffer,
-            formatDescriptionOut: &formatDescription
-        ) == noErr, let formatDescription else { return nil }
+    var formatDescription: CMVideoFormatDescription?
+    guard CMVideoFormatDescriptionCreateForImageBuffer(
+        allocator: kCFAllocatorDefault,
+        imageBuffer: pixelBuffer,
+        formatDescriptionOut: &formatDescription
+    ) == noErr, let formatDescription else { return nil }
 
-        var timing = CMSampleTimingInfo(
-            duration: CMTime(value: 1, timescale: 30),
-            presentationTimeStamp: .zero,
-            decodeTimeStamp: .invalid
-        )
-        var sampleBuffer: CMSampleBuffer?
-        guard CMSampleBufferCreateReadyWithImageBuffer(
-            allocator: kCFAllocatorDefault,
-            imageBuffer: pixelBuffer,
-            formatDescription: formatDescription,
-            sampleTiming: &timing,
-            sampleBufferOut: &sampleBuffer
-        ) == noErr, let sampleBuffer else { return nil }
-        return sampleBuffer
-    }
+    var timing = CMSampleTimingInfo(
+        duration: CMTime(value: 1, timescale: 30),
+        presentationTimeStamp: .zero,
+        decodeTimeStamp: .invalid
+    )
+    var sampleBuffer: CMSampleBuffer?
+    guard CMSampleBufferCreateReadyWithImageBuffer(
+        allocator: kCFAllocatorDefault,
+        imageBuffer: pixelBuffer,
+        formatDescription: formatDescription,
+        sampleTiming: &timing,
+        sampleBufferOut: &sampleBuffer
+    ) == noErr, let sampleBuffer else { return nil }
+    return sampleBuffer
 }

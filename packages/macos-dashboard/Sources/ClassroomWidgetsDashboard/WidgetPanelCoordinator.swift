@@ -403,16 +403,10 @@ final class WidgetPanelCoordinator: NSObject {
         "widgetPanelFrameV1.\(widgetID)"
     }
 
-    private func intersectionArea(_ first: NSRect, _ second: NSRect) -> CGFloat {
-        let intersection = first.intersection(second)
-        guard !intersection.isNull else { return 0 }
-        return intersection.width * intersection.height
-    }
-
     private func screen(containingMostOf frame: NSRect) -> NSScreen? {
-        NSScreen.screens.max {
-            intersectionArea($0.frame, frame) < intersectionArea($1.frame, frame)
-        }.flatMap { intersectionArea($0.frame, frame) > 0 ? $0 : nil }
+        NSScreen.screens
+            .max { $0.frame.intersection(frame).area < $1.frame.intersection(frame).area }
+            .flatMap { $0.frame.intersection(frame).area > 0 ? $0 : nil }
     }
 
     // MARK: Benchmark hooks for PerfScenario
@@ -433,16 +427,6 @@ final class WidgetPanelCoordinator: NSObject {
 
     private func clampedFrame(_ frame: NSRect, on screen: NSScreen?) -> NSRect {
         guard let screen else { return frame }
-        let visibleFrame = screen.visibleFrame.insetBy(dx: 12, dy: 12)
-        let size = NSSize(
-            width: min(frame.width, visibleFrame.width),
-            height: min(frame.height, visibleFrame.height)
-        )
-        return NSRect(
-            x: min(max(frame.origin.x, visibleFrame.minX), visibleFrame.maxX - size.width),
-            y: min(max(frame.origin.y, visibleFrame.minY), visibleFrame.maxY - size.height),
-            width: size.width,
-            height: size.height
-        )
+        return frame.clamped(to: screen.visibleFrame.insetBy(dx: 12, dy: 12))
     }
 }

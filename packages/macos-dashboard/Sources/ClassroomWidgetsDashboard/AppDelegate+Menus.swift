@@ -196,10 +196,10 @@ extension AppDelegate {
     }
 
     private func applySettingsShortcut(to item: NSMenuItem) {
-        let keyCode = shortcutKeyCode()
-        guard let equivalent = DashboardShortcutFormatter.keyEquivalent(for: keyCode) else { return }
+        let settings = persistedSettingsShortcut()
+        guard let equivalent = DashboardShortcutFormatter.keyEquivalent(for: settings.keyCode) else { return }
         item.keyEquivalent = equivalent
-        item.keyEquivalentModifierMask = DashboardShortcutFormatter.modifierFlags(from: shortcutModifiers())
+        item.keyEquivalentModifierMask = DashboardShortcutFormatter.modifierFlags(from: settings.modifiers)
     }
 
     private func displayMenuShortcut() -> DashboardShortcut {

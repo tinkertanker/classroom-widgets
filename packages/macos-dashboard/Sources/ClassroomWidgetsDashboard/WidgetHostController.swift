@@ -24,9 +24,6 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     init(websiteDataStore: WKWebsiteDataStore = .default(), panelCoordinator: WidgetPanelCoordinator? = nil) {
         PerfProbe.mark("host.init.begin")
-        let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
-        let appVersionJSON = (try? JSONEncoder().encode(appVersion))
-            .flatMap { String(data: $0, encoding: .utf8) } ?? "\"unknown\""
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = websiteDataStore
         configuration.setURLSchemeHandler(
@@ -36,7 +33,7 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
         DashboardWebKitShared.schemeHandler.prewarmCriticalAssets()
         configuration.userContentController.addUserScript(WKUserScript(
             source: DesktopHostScripts.macosFlag
-                + DesktopHostScripts.macosVersion(version: appVersionJSON)
+                + DesktopHostScripts.macosVersion(version: DashboardWebKitShared.appVersionJSON)
                 + DashboardAudioSettings.script(),
             injectionTime: .atDocumentStart,
             forMainFrameOnly: false
@@ -94,16 +91,7 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     func addWidget(_ widgetType: Int) {
-        webView.callAsyncJavaScript(
-            "return " + DesktopHostScripts.panelHostCall(.addWidget, argument: "widgetType"),
-            arguments: ["widgetType": widgetType],
-            in: nil,
-            in: .page
-        ) { result in
-            if case let .failure(error) = result {
-                DashboardLog.web.error("Unable to add widget: \(error.localizedDescription, privacy: .public)")
-            }
-        }
+        callWidgetHostFunction(.addWidget, widgetType: widgetType, failureMessage: "Unable to add widget")
     }
 
     func showWidget(_ widgetType: Int) {
@@ -118,7 +106,11 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
         callWidgetHostFunction(.toggleWidget, widgetType: widgetType)
     }
 
-    private func callWidgetHostFunction(_ method: DesktopHostScripts.PanelHostMethod, widgetType: Int) {
+    private func callWidgetHostFunction(
+        _ method: DesktopHostScripts.PanelHostMethod,
+        widgetType: Int,
+        failureMessage: String = "Unable to call widget host"
+    ) {
         webView.callAsyncJavaScript(
             "return " + DesktopHostScripts.panelHostCall(method, argument: "widgetType"),
             arguments: ["widgetType": widgetType],
@@ -126,7 +118,7 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
             in: .page
         ) { result in
             if case let .failure(error) = result {
-                DashboardLog.web.error("Unable to call widget host: \(error.localizedDescription, privacy: .public)")
+                DashboardLog.web.error("\(failureMessage, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
         }
     }
@@ -294,18 +286,7 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
         decidePolicyFor navigationAction: WKNavigationAction,
         decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
     ) {
-        guard let url = navigationAction.request.url else {
-            decisionHandler(.allow)
-            return
-        }
-        if url.scheme == dashboardURLScheme || url.scheme == "about" {
-            decisionHandler(.allow)
-            return
-        }
-        decisionHandler(.cancel)
-        if navigationAction.navigationType == .linkActivated {
-            ExternalLinkOpener.open(url)
-        }
+        DashboardNavigationPolicy.decide(navigationAction, decisionHandler: decisionHandler)
     }
 
     func webView(
@@ -314,10 +295,7 @@ final class WidgetHostController: NSObject, WKNavigationDelegate, WKUIDelegate {
         for navigationAction: WKNavigationAction,
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
-        if let url = navigationAction.request.url, url.scheme != dashboardURLScheme {
-            ExternalLinkOpener.open(url)
-        }
-        return nil
+        DashboardNavigationPolicy.openNewWindow(for: navigationAction)
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {

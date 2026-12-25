@@ -59,10 +59,7 @@ final class DisplayCatalog {
 
     private static func systemDisplays() -> [DisplayDescriptor] {
         NSScreen.screens.compactMap { screen in
-            guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
-                return nil
-            }
-            let id = CGDirectDisplayID(number.uint32Value)
+            guard let id = displayID(for: screen) else { return nil }
             guard let uuid = CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue() else { return nil }
             let mirrored = CGDisplayMirrorsDisplay(id)
             return DisplayDescriptor(

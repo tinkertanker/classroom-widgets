@@ -121,14 +121,7 @@ final class DisplayPreviewWindowControllerTests: XCTestCase {
             XCTAssertTrue(disabledItem.target === controller)
             XCTAssertFalse(controller.matchCurrentSourceAspect(animated: false))
 
-            let source = DisplayDescriptor(
-                id: 2,
-                uuid: "DELL-P2217H",
-                name: "DELL P2217H",
-                bounds: CGRect(x: -212, y: -1080, width: 1920, height: 1080),
-                isActive: true,
-                mirrorMasterID: nil
-            )
+            let source = landscape16x9
             controller.setSources([source], selectedID: source.id)
             let enabledMenu = controller.makeControlsMenu()
             enabledMenu.update()
@@ -154,14 +147,7 @@ final class DisplayPreviewWindowControllerTests: XCTestCase {
                 keepOnAllSpaces: true
             )
             guard let panel = controller.window as? NSPanel else { return XCTFail("Expected panel") }
-            let source = DisplayDescriptor(
-                id: 2,
-                uuid: "DELL-P2217H",
-                name: "DELL P2217H",
-                bounds: CGRect(x: -212, y: -1080, width: 1920, height: 1080),
-                isActive: true,
-                mirrorMasterID: nil
-            )
+            let source = landscape16x9
             controller.setSources([source], selectedID: source.id)
 
             XCTAssertTrue(controller.matchCurrentSourceAspect(animated: false))
@@ -293,14 +279,7 @@ final class DisplayPreviewWindowControllerTests: XCTestCase {
                 keepOnAllSpaces: true
             )
             guard let panel = controller.window as? NSPanel else { return XCTFail("Expected panel") }
-            let portrait = DisplayDescriptor(
-                id: 3,
-                uuid: "PORTRAIT-1080",
-                name: "Portrait 1080",
-                bounds: CGRect(x: 1512, y: -800, width: 1080, height: 1920),
-                isActive: true,
-                mirrorMasterID: nil
-            )
+            let portrait = portrait9x16
             controller.setSources([portrait], selectedID: portrait.id)
 
             XCTAssertTrue(controller.matchCurrentSourceAspect(animated: false))

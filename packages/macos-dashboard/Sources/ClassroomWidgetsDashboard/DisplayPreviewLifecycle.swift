@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-enum DisplayPreviewStartTrigger {
+enum DisplayPreviewStartTrigger: String {
     /// A direct power-button press. May request Screen Recording access.
     case explicit
     /// An automatic start from `open()` on a deliberate launch. Preflight only:
@@ -9,14 +9,6 @@ enum DisplayPreviewStartTrigger {
     case launch
     /// An automatic resume after hidden/overlap. Preflight only.
     case visibilityResume
-
-    var logLabel: String {
-        switch self {
-        case .explicit: return "explicit"
-        case .launch: return "launch"
-        case .visibilityResume: return "visibilityResume"
-        }
-    }
 }
 
 enum DisplayPreviewPermissionPolicy {

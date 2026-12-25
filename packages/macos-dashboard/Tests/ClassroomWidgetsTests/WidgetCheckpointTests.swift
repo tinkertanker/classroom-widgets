@@ -132,14 +132,7 @@ final class WidgetCheckpointTests: XCTestCase {
         let panels = WidgetPanelCoordinator()
         let host = WidgetHostController(websiteDataStore: .nonPersistent(), panelCoordinator: panels)
         defer { panels.deactivate(); host.webView.stopLoading() }
-        try await waitUntil { !host.widgetOptions.isEmpty }
-        host.addWidget(2)
-        host.addWidget(12)
-        try await waitUntil { self.panelWebView(title: "List") != nil && self.panelWebView(title: "QR Code") != nil }
-        let list = try XCTUnwrap(panelWebView(title: "List"))
-        let qr = try XCTUnwrap(panelWebView(title: "QR Code"))
-        try await waitUntil { (try? await list.evaluateJavaScript("!!document.querySelector('textarea')")) as? Bool == true }
-        try await waitUntil { (try? await qr.evaluateJavaScript("!!window.classroomWidgetPanel")) as? Bool == true }
+        let (list, qr) = try await openListAndQR(in: host)
         _ = try await list.evaluateJavaScript("window.classroomWidgetPanel.receiveSnapshot = () => {}; true")
         try await type("A", in: list)
         try await waitUntil { try await self.hostContains("A", host: host) }
@@ -235,14 +228,7 @@ final class WidgetCheckpointTests: XCTestCase {
         let panels = WidgetPanelCoordinator()
         let host = WidgetHostController(websiteDataStore: .nonPersistent(), panelCoordinator: panels)
         defer { panels.deactivate(); host.webView.stopLoading() }
-        try await waitUntil { !host.widgetOptions.isEmpty }
-        host.addWidget(2)
-        host.addWidget(12)
-        try await waitUntil { self.panelWebView(title: "List") != nil && self.panelWebView(title: "QR Code") != nil }
-        let list = try XCTUnwrap(panelWebView(title: "List"))
-        let qr = try XCTUnwrap(panelWebView(title: "QR Code"))
-        try await waitUntil { (try? await list.evaluateJavaScript("!!document.querySelector('textarea')")) as? Bool == true }
-        try await waitUntil { (try? await qr.evaluateJavaScript("!!window.classroomWidgetPanel")) as? Bool == true }
+        let (list, qr) = try await openListAndQR(in: host)
 
         // Hold the panel's echo of A so its write stays in flight: the panel
         // drops a queued write whose value matches the echo, so an
@@ -360,16 +346,7 @@ final class WidgetCheckpointTests: XCTestCase {
         let panels = WidgetPanelCoordinator()
         let host = WidgetHostController(websiteDataStore: .nonPersistent(), panelCoordinator: panels)
         defer { panels.deactivate(); host.webView.stopLoading() }
-        try await waitUntil { !host.widgetOptions.isEmpty }
-        print("CHECKPOINT fixture: host loaded")
-        host.addWidget(2) // List
-        host.addWidget(12) // QR Code
-        try await waitUntil { self.panelWebView(title: "List") != nil && self.panelWebView(title: "QR Code") != nil }
-        let list = try XCTUnwrap(panelWebView(title: "List"))
-        let qr = try XCTUnwrap(panelWebView(title: "QR Code"))
-        try await waitUntil { (try? await list.evaluateJavaScript("!!document.querySelector('textarea')")) as? Bool == true }
-        try await waitUntil { (try? await qr.evaluateJavaScript("!!window.classroomWidgetPanel")) as? Bool == true }
-        print("CHECKPOINT fixture: List and QR loaded")
+        let (list, qr) = try await openListAndQR(in: host, logProgress: true)
 
         // Keep A in flight by withholding its acknowledgement. A subsequent real
         // textarea edit queues AB in React, rather than handing native a fake state.
@@ -577,6 +554,22 @@ final class WidgetCheckpointTests: XCTestCase {
             XCTAssertTrue(ready, "A recovered apply must not permanently refuse later quit")
             print("REJECTED-APPLY follow-up quit: ready=\(ready)")
         }
+    }
+
+    /// Adds a List and a QR Code panel and waits until both pages are ready.
+    @MainActor
+    private func openListAndQR(in host: WidgetHostController, logProgress: Bool = false) async throws -> (list: WKWebView, qr: WKWebView) {
+        try await waitUntil { !host.widgetOptions.isEmpty }
+        if logProgress { print("CHECKPOINT fixture: host loaded") }
+        host.addWidget(2) // List
+        host.addWidget(12) // QR Code
+        try await waitUntil { self.panelWebView(title: "List") != nil && self.panelWebView(title: "QR Code") != nil }
+        let list = try XCTUnwrap(panelWebView(title: "List"))
+        let qr = try XCTUnwrap(panelWebView(title: "QR Code"))
+        try await waitUntil { (try? await list.evaluateJavaScript("!!document.querySelector('textarea')")) as? Bool == true }
+        try await waitUntil { (try? await qr.evaluateJavaScript("!!window.classroomWidgetPanel")) as? Bool == true }
+        if logProgress { print("CHECKPOINT fixture: List and QR loaded") }
+        return (list, qr)
     }
 
     @MainActor

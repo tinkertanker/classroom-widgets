@@ -20,13 +20,8 @@ final class DisplayPreviewWindowController: NSWindowController, NSWindowDelegate
     private let layoutButton = NSButton()
     private let menuButton = NSButton()
     private let statusLabel = NonInteractiveStatusLabel(labelWithString: "Choose a display to preview.")
-    private let statusBackdrop = DisplayStatusEffectView()
-    private let chromeBackground = DisplayStatusEffectView()
-    private var compactControls: NSView?
-    private weak var chromeTrackingView: NSView?
-    private var chromeTrackingArea: NSTrackingArea?
-    private var chromeHideGeneration = 0
-    private var chromeVisible = false
+    private let statusBackdrop = NonInteractiveVisualEffectView()
+    private let titlebarChrome = TitlebarChrome()
     private var sources: [DisplayDescriptor] = []
     private var selectedSourceID: CGDirectDisplayID?
     private var unavailableSourceID: CGDirectDisplayID?
@@ -71,10 +66,10 @@ final class DisplayPreviewWindowController: NSWindowController, NSWindowDelegate
             self?.onViewportChanged?()
         }
         addCompactAccessories(to: panel)
-        installChromeTracking(on: panel)
+        titlebarChrome.install(on: panel, trackingOwner: self)
         applyPresentationSettings(backgroundOpacity: backgroundOpacity, keepOnAllSpaces: keepOnAllSpaces)
-        revealChrome()
-        scheduleChromeHide()
+        titlebarChrome.reveal()
+        titlebarChrome.scheduleHide()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -404,7 +399,7 @@ final class DisplayPreviewWindowController: NSWindowController, NSWindowDelegate
         accessory.view = container
         accessory.layoutAttribute = .right
         panel.addTitlebarAccessoryViewController(accessory)
-        compactControls = container
+        titlebarChrome.controls = container
     }
 
     @objc private func showControlsMenu(_ sender: NSButton) {
@@ -562,95 +557,6 @@ final class DisplayPreviewWindowController: NSWindowController, NSWindowDelegate
         menuButton.setAccessibilityHelp("\(source). \(statusText)")
     }
 
-    private func installChromeTracking(on panel: NSPanel) {
-        guard let frameView = panel.contentView?.superview else { return }
-        if let titlebarView = panel.standardWindowButton(.closeButton)?.superview {
-            chromeBackground.material = .headerView
-            // The clear panel has no content beneath its title bar to blend with.
-            chromeBackground.blendingMode = .behindWindow
-            chromeBackground.state = .active
-            chromeBackground.wantsLayer = true
-            chromeBackground.layer?.cornerRadius = 10
-            chromeBackground.layer?.cornerCurve = .continuous
-            chromeBackground.layer?.masksToBounds = true
-            chromeBackground.setAccessibilityElement(false)
-            chromeBackground.frame = titlebarView.bounds
-            chromeBackground.autoresizingMask = [.width, .height]
-            titlebarView.addSubview(chromeBackground, positioned: .below, relativeTo: nil)
-        }
-        chromeTrackingView = frameView
-        updateChromeTrackingArea()
-    }
-
-    private func updateChromeTrackingArea() {
-        guard let frameView = chromeTrackingView else { return }
-        if let chromeTrackingArea { frameView.removeTrackingArea(chromeTrackingArea) }
-        let area = NSTrackingArea(
-            rect: .zero,
-            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-            owner: self,
-            userInfo: nil
-        )
-        frameView.addTrackingArea(area)
-        chromeTrackingArea = area
-    }
-
-    private func revealChrome() {
-        chromeHideGeneration += 1
-        setChromeVisible(true)
-    }
-
-    private func scheduleChromeHide() {
-        chromeHideGeneration += 1
-        let generation = chromeHideGeneration
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            guard let self, self.chromeHideGeneration == generation, !self.pointerIsInPanel else { return }
-            self.setChromeVisible(false)
-        }
-    }
-
-    private var pointerIsInPanel: Bool {
-        guard let panel = window, panel.isVisible else { return false }
-        return panel.frame.contains(NSEvent.mouseLocation)
-    }
-
-    private func setChromeVisible(_ visible: Bool) {
-        guard let panel = window else { return }
-        let effectiveVisibility = visible || NSWorkspace.shared.isVoiceOverEnabled
-        guard chromeVisible != effectiveVisibility else { return }
-        chromeVisible = effectiveVisibility
-        panel.titleVisibility = .hidden
-        panel.titlebarAppearsTransparent = true
-        let views: [NSView] = standardWindowButtons(in: panel).map { $0 as NSView }
-            + [compactControls].compactMap { $0 }
-            + [chromeBackground]
-        views.forEach { $0.isHidden = false }
-        let targetAlpha: CGFloat = effectiveVisibility ? 1 : 0
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            views.forEach { $0.alphaValue = targetAlpha }
-        } else {
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.16
-                views.forEach { $0.animator().alphaValue = targetAlpha }
-            }
-        }
-        guard !effectiveVisibility else { return }
-        let generation = chromeHideGeneration
-        Task { @MainActor [weak self] in
-            if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-                try? await Task.sleep(nanoseconds: 170_000_000)
-            }
-            guard let self, self.chromeHideGeneration == generation, !self.chromeVisible else { return }
-            views.forEach { $0.isHidden = true }
-        }
-    }
-
-    private func standardWindowButtons(in panel: NSWindow) -> [NSButton] {
-        [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton]
-            .compactMap { panel.standardWindowButton($0) }
-    }
-
     private static func screen(containingMostOf frame: NSRect) -> NSScreen? {
         NSScreen.screens
             .max { $0.frame.intersection(frame).area < $1.frame.intersection(frame).area }
@@ -682,9 +588,9 @@ final class DisplayPreviewWindowController: NSWindowController, NSWindowDelegate
         onViewportChanged?()
     }
     func windowDidChangeBackingProperties(_ notification: Notification) { onViewportChanged?() }
-    func windowDidBecomeKey(_ notification: Notification) { revealChrome(); scheduleChromeHide() }
-    override func mouseEntered(with event: NSEvent) { revealChrome() }
-    override func mouseExited(with event: NSEvent) { scheduleChromeHide() }
+    func windowDidBecomeKey(_ notification: Notification) { titlebarChrome.reveal(); titlebarChrome.scheduleHide() }
+    override func mouseEntered(with event: NSEvent) { titlebarChrome.reveal() }
+    override func mouseExited(with event: NSEvent) { titlebarChrome.scheduleHide() }
     func windowDidMiniaturize(_ notification: Notification) { onVisibilityChanged?(false) }
     func windowDidDeminiaturize(_ notification: Notification) { onVisibilityChanged?(true) }
     func windowDidChangeOcclusionState(_ notification: Notification) {
@@ -694,9 +600,5 @@ final class DisplayPreviewWindowController: NSWindowController, NSWindowDelegate
 }
 
 private final class NonInteractiveStatusLabel: NSTextField {
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
-}
-
-private final class DisplayStatusEffectView: NSVisualEffectView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

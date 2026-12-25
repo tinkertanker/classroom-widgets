@@ -45,107 +45,7 @@ extension WidgetPanelController {
         accessory.view = controls
         accessory.layoutAttribute = .right
         panel.addTitlebarAccessoryViewController(accessory)
-        compactControls = controls
-    }
-
-    func installChromeTracking(on panel: NSPanel) {
-        guard let frameView = panel.contentView?.superview else { return }
-        if let titlebarView = panel.standardWindowButton(.closeButton)?.superview {
-            chromeBackground.material = .headerView
-            // The clear panel has no content beneath its title bar to blend with.
-            chromeBackground.blendingMode = .behindWindow
-            chromeBackground.state = .active
-            chromeBackground.wantsLayer = true
-            chromeBackground.layer?.cornerRadius = 10
-            chromeBackground.layer?.cornerCurve = .continuous
-            chromeBackground.layer?.masksToBounds = true
-            chromeBackground.setAccessibilityElement(false)
-            chromeBackground.frame = titlebarView.bounds
-            chromeBackground.autoresizingMask = [.width, .height]
-            titlebarView.addSubview(chromeBackground, positioned: .below, relativeTo: nil)
-        }
-        chromeTrackingView = frameView
-        updateChromeTrackingArea()
-    }
-
-    private func updateChromeTrackingArea() {
-        guard let frameView = chromeTrackingView else { return }
-        if let chromeTrackingArea {
-            frameView.removeTrackingArea(chromeTrackingArea)
-        }
-        let area = NSTrackingArea(
-            rect: .zero,
-            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-            owner: self,
-            userInfo: nil
-        )
-        frameView.addTrackingArea(area)
-        chromeTrackingArea = area
-    }
-
-    func revealChrome() {
-        chromeHideGeneration += 1
-        setChromeVisible(true)
-    }
-
-    func scheduleChromeHide() {
-        chromeHideGeneration += 1
-        let generation = chromeHideGeneration
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            guard let self,
-                  self.chromeHideGeneration == generation,
-                  !self.pointerIsInPanel
-            else { return }
-            self.setChromeVisible(false)
-        }
-    }
-
-    private var pointerIsInPanel: Bool {
-        guard let panel = window, panel.isVisible else { return false }
-        return panel.frame.contains(NSEvent.mouseLocation)
-    }
-
-    private func setChromeVisible(_ visible: Bool) {
-        guard let panel = window else { return }
-        let effectiveVisibility = visible || NSWorkspace.shared.isVoiceOverEnabled
-        guard chromeVisible != effectiveVisibility else { return }
-        chromeVisible = effectiveVisibility
-        setWebChromeVisibility()
-        panel.titleVisibility = .hidden
-        panel.titlebarAppearsTransparent = true
-
-        let views: [NSView] = standardWindowButtons(in: panel).map { $0 as NSView }
-            + [compactControls].compactMap { $0 }
-            + [chromeBackground]
-        views.forEach { $0.isHidden = false }
-        let targetAlpha: CGFloat = effectiveVisibility ? 1 : 0
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            views.forEach { $0.alphaValue = targetAlpha }
-        } else {
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.16
-                views.forEach { $0.animator().alphaValue = targetAlpha }
-            }
-        }
-
-        guard !effectiveVisibility else { return }
-        let generation = chromeHideGeneration
-        Task { @MainActor [weak self] in
-            if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-                try? await Task.sleep(nanoseconds: 170_000_000)
-            }
-            guard let self,
-                  self.chromeHideGeneration == generation,
-                  !self.chromeVisible
-            else { return }
-            views.forEach { $0.isHidden = true }
-        }
-    }
-
-    private func standardWindowButtons(in panel: NSWindow) -> [NSButton] {
-        [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton]
-            .compactMap { panel.standardWindowButton($0) }
+        titlebarChrome.controls = controls
     }
 
     @objc private func showOutputVolumeMenu(_ sender: NSButton) {
@@ -240,5 +140,103 @@ extension WidgetPanelController {
               let layout = WidgetPanelLayout(rawValue: rawLayout)
         else { return }
         onLayoutRequested?(layout)
+    }
+}
+
+/// Title bar chrome shared by widget panels and the Display preview: a header
+/// backdrop behind the window buttons and accessory controls, revealed on
+/// hover and hidden 2 s after the pointer leaves (always shown with VoiceOver).
+/// The tracking area's owner receives the mouse events and forwards them to
+/// `reveal()` and `scheduleHide()`.
+@MainActor
+final class TitlebarChrome {
+    let background = NonInteractiveVisualEffectView()
+    var controls: NSView?
+    var onVisibilityChanged: (@MainActor () -> Void)?
+    private(set) var isVisible = false
+    private weak var window: NSWindow?
+    private var trackingArea: NSTrackingArea?
+    private var hideGeneration = 0
+
+    func install(on panel: NSPanel, trackingOwner: AnyObject) {
+        window = panel
+        guard let frameView = panel.contentView?.superview else { return }
+        if let titlebarView = panel.standardWindowButton(.closeButton)?.superview {
+            background.material = .headerView
+            // The clear panel has no content beneath its title bar to blend with.
+            background.blendingMode = .behindWindow
+            background.state = .active
+            background.wantsLayer = true
+            background.layer?.cornerRadius = 10
+            background.layer?.cornerCurve = .continuous
+            background.layer?.masksToBounds = true
+            background.setAccessibilityElement(false)
+            background.frame = titlebarView.bounds
+            background.autoresizingMask = [.width, .height]
+            titlebarView.addSubview(background, positioned: .below, relativeTo: nil)
+        }
+        if let trackingArea { frameView.removeTrackingArea(trackingArea) }
+        let area = NSTrackingArea(
+            rect: .zero,
+            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            owner: trackingOwner,
+            userInfo: nil
+        )
+        frameView.addTrackingArea(area)
+        trackingArea = area
+    }
+
+    func reveal() {
+        hideGeneration += 1
+        setVisible(true)
+    }
+
+    func scheduleHide() {
+        hideGeneration += 1
+        let generation = hideGeneration
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard let self, self.hideGeneration == generation, !self.pointerIsInPanel else { return }
+            self.setVisible(false)
+        }
+    }
+
+    private var pointerIsInPanel: Bool {
+        guard let panel = window, panel.isVisible else { return false }
+        return panel.frame.contains(NSEvent.mouseLocation)
+    }
+
+    private func setVisible(_ visible: Bool) {
+        guard let panel = window else { return }
+        let effectiveVisibility = visible || NSWorkspace.shared.isVoiceOverEnabled
+        guard isVisible != effectiveVisibility else { return }
+        isVisible = effectiveVisibility
+        onVisibilityChanged?()
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+
+        let buttons = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton]
+            .compactMap { panel.standardWindowButton($0) }
+        let views: [NSView] = buttons.map { $0 as NSView } + [controls].compactMap { $0 } + [background]
+        views.forEach { $0.isHidden = false }
+        let targetAlpha: CGFloat = effectiveVisibility ? 1 : 0
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            views.forEach { $0.alphaValue = targetAlpha }
+        } else {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.16
+                views.forEach { $0.animator().alphaValue = targetAlpha }
+            }
+        }
+
+        guard !effectiveVisibility else { return }
+        let generation = hideGeneration
+        Task { @MainActor [weak self] in
+            if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+                try? await Task.sleep(nanoseconds: 170_000_000)
+            }
+            guard let self, self.hideGeneration == generation, !self.isVisible else { return }
+            views.forEach { $0.isHidden = true }
+        }
     }
 }

@@ -69,21 +69,9 @@ struct WidgetLaunchShortcutStore {
     ) -> [Int: WidgetShortcutBinding] {
         moveLegacyDefaultsToMenuOrder(options: options, reserving: additionalShortcuts)
         var bindings = load()
-        var changed = false
-        var reserved = Set(additionalShortcuts.map(\.normalized).filter(\.isAssigned))
-        for binding in bindings.values {
-            if binding.show.isAssigned { reserved.insert(binding.show.normalized) }
-            if binding.dismiss.isAssigned { reserved.insert(binding.dismiss.normalized) }
-        }
-        for option in options.prefix(9) where bindings[option.widgetType] == nil {
-            guard let keyCode = Self.defaultKeyCodes.first(where: {
-                !reserved.contains(DashboardShortcut(keyCode: $0, modifiers: Self.defaultModifiers).normalized)
-            }) else { continue }
-            let shortcut = DashboardShortcut(keyCode: keyCode, modifiers: Self.defaultModifiers)
-            bindings[option.widgetType] = WidgetShortcutBinding(show: shortcut, dismiss: shortcut)
-            reserved.insert(shortcut.normalized)
-            changed = true
-        }
+        let changed = Self.assignDefaults(
+            to: &bindings, widgetTypes: options.map(\.widgetType), onlyUnbound: true, reserving: additionalShortcuts
+        )
         if !options.isEmpty && (!defaults.bool(forKey: Self.initializedKey) || changed) {
             defaults.set(true, forKey: Self.initializedKey)
             save(bindings)
@@ -155,21 +143,37 @@ struct WidgetLaunchShortcutStore {
         let widgetTypes = options.map(\.widgetType)
         var bindings = load()
         for widgetType in widgetTypes { bindings[widgetType] = WidgetShortcutBinding(show: .unassigned, dismiss: .unassigned) }
+        Self.assignDefaults(to: &bindings, widgetTypes: widgetTypes, onlyUnbound: false, reserving: additionalShortcuts)
+        defaults.set(true, forKey: Self.initializedKey)
+        save(bindings)
+    }
+
+    /// Gives each of the first nine widget types (skipping bound ones when
+    /// `onlyUnbound`) the first default shortcut not already in use, and
+    /// returns whether it assigned any.
+    @discardableResult
+    private static func assignDefaults(
+        to bindings: inout [Int: WidgetShortcutBinding],
+        widgetTypes: [Int],
+        onlyUnbound: Bool,
+        reserving additionalShortcuts: [DashboardShortcut]
+    ) -> Bool {
+        var changed = false
         var reserved = Set(additionalShortcuts.map(\.normalized).filter(\.isAssigned))
         for binding in bindings.values {
             if binding.show.isAssigned { reserved.insert(binding.show.normalized) }
             if binding.dismiss.isAssigned { reserved.insert(binding.dismiss.normalized) }
         }
-        for widgetType in widgetTypes.prefix(9) {
-            guard let keyCode = Self.defaultKeyCodes.first(where: {
-                !reserved.contains(DashboardShortcut(keyCode: $0, modifiers: Self.defaultModifiers).normalized)
+        for widgetType in widgetTypes.prefix(9) where !onlyUnbound || bindings[widgetType] == nil {
+            guard let keyCode = defaultKeyCodes.first(where: {
+                !reserved.contains(DashboardShortcut(keyCode: $0, modifiers: defaultModifiers).normalized)
             }) else { continue }
-            let shortcut = DashboardShortcut(keyCode: keyCode, modifiers: Self.defaultModifiers)
+            let shortcut = DashboardShortcut(keyCode: keyCode, modifiers: defaultModifiers)
             bindings[widgetType] = WidgetShortcutBinding(show: shortcut, dismiss: shortcut)
             reserved.insert(shortcut.normalized)
+            changed = true
         }
-        defaults.set(true, forKey: Self.initializedKey)
-        save(bindings)
+        return changed
     }
 
     /// Renumbers a set still on the legacy defaults to follow the current

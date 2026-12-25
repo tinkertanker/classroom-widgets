@@ -552,20 +552,8 @@ extension AppDelegate {
     }
 
 
-    func shortcutKeyCode() -> Int {
-        return defaults.object(forKey: DashboardSettingKeys.settingsShortcutKeyCode) == nil
-            ? DashboardDefaults.settingsShortcutKeyCode
-            : defaults.integer(forKey: DashboardSettingKeys.settingsShortcutKeyCode)
-    }
-
     func persistedSettingsShortcut() -> DashboardShortcut {
-        DashboardShortcut(keyCode: shortcutKeyCode(), modifiers: shortcutModifiers()).normalized
-    }
-
-    func shortcutModifiers() -> Int {
-        return defaults.object(forKey: DashboardSettingKeys.settingsShortcutModifiers) == nil
-            ? DashboardDefaults.shortcutModifiers
-            : defaults.integer(forKey: DashboardSettingKeys.settingsShortcutModifiers)
+        persistedSingleActionShortcut(.settings)
     }
 
     func makeHotKey(_ shortcut: DashboardShortcut, handler: @escaping @MainActor () -> Void) throws -> AnyObject {

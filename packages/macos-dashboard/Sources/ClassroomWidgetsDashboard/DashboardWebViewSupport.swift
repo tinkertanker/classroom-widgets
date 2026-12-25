@@ -23,9 +23,38 @@ enum ExternalLinkOpener {
     }
 }
 
+/// Navigation policy shared by every dashboard web view: dashboard and
+/// about: pages load in place; anything else is cancelled, and link clicks
+/// and new-window requests open in the default browser.
+@MainActor
+enum DashboardNavigationPolicy {
+    static func decide(_ navigationAction: WKNavigationAction, decisionHandler: (WKNavigationActionPolicy) -> Void) {
+        guard let url = navigationAction.request.url,
+              url.scheme != dashboardURLScheme, url.scheme != "about"
+        else {
+            decisionHandler(.allow)
+            return
+        }
+        decisionHandler(.cancel)
+        if navigationAction.navigationType == .linkActivated {
+            ExternalLinkOpener.open(url)
+        }
+    }
+
+    static func openNewWindow(for navigationAction: WKNavigationAction) -> WKWebView? {
+        if let url = navigationAction.request.url, url.scheme != dashboardURLScheme {
+            ExternalLinkOpener.open(url)
+        }
+        return nil
+    }
+}
+
 enum DashboardWebKitShared {
     static let schemeHandler = StaticFileSchemeHandler(webRoot: WebRootResolver.resolve())
     static let panelProcessPool = WKProcessPool()
+    static let appVersionJSON = (try? JSONEncoder().encode(
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
+    )).flatMap { String(data: $0, encoding: .utf8) } ?? "\"unknown\""
 }
 
 enum ClassroomWebViewTuning {

@@ -279,30 +279,29 @@ final class PerfScenario {
         """
 
     private func spin(_ id: String, index: Int) async {
-        let before = PerfProcessSampler.sample()
-        let started = PerfProbe.wallMilliseconds()
-        let frames = await host.perfPanels.perfEvaluate(widgetID: id, script: Self.spinScript)
-        let after = PerfProcessSampler.sample()
-        PerfProbe.mark("scenario.spin", [
-            "index": index,
-            "frames": frames ?? NSNull(),
-            "cpu": PerfProcessSampler.cpuSummary(
-                from: before, to: after, seconds: (PerfProbe.wallMilliseconds() - started) / 1000
-            )
-        ])
+        await markCPU("scenario.spin") {
+            let frames = await host.perfPanels.perfEvaluate(widgetID: id, script: Self.spinScript)
+            return ["index": index, "frames": frames ?? NSNull()]
+        }
     }
 
     private func scroll(_ id: String) async {
+        await markCPU("scenario.scroll") {
+            let frames = await host.perfPanels.perfEvaluate(widgetID: id, script: Self.scrollScript)
+            return ["frames": frames ?? NSNull()]
+        }
+    }
+
+    /// Marks `name` with the fields `work` returns plus the process CPU it used.
+    private func markCPU(_ name: String, during work: () async -> [String: Any]) async {
         let before = PerfProcessSampler.sample()
         let started = PerfProbe.wallMilliseconds()
-        let frames = await host.perfPanels.perfEvaluate(widgetID: id, script: Self.scrollScript)
+        var fields = await work()
         let after = PerfProcessSampler.sample()
-        PerfProbe.mark("scenario.scroll", [
-            "frames": frames ?? NSNull(),
-            "cpu": PerfProcessSampler.cpuSummary(
-                from: before, to: after, seconds: (PerfProbe.wallMilliseconds() - started) / 1000
-            )
-        ])
+        fields["cpu"] = PerfProcessSampler.cpuSummary(
+            from: before, to: after, seconds: (PerfProbe.wallMilliseconds() - started) / 1000
+        )
+        PerfProbe.mark(name, fields)
     }
 
     private static let audioScript = """
@@ -342,16 +341,10 @@ final class PerfScenario {
     }
 
     private func measureCPU(_ label: String, seconds: Double) async {
-        let before = PerfProcessSampler.sample()
-        let started = PerfProbe.wallMilliseconds()
-        await pause(seconds)
-        let after = PerfProcessSampler.sample()
-        PerfProbe.mark("scenario.cpu", [
-            "label": label,
-            "cpu": PerfProcessSampler.cpuSummary(
-                from: before, to: after, seconds: (PerfProbe.wallMilliseconds() - started) / 1000
-            )
-        ])
+        await markCPU("scenario.cpu") {
+            await pause(seconds)
+            return ["label": label]
+        }
     }
 
     private func sampleMemory(_ label: String) {
