@@ -1,5 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useAnimationFrame } from '@shared/hooks/useAnimationFrame';
+import React, { useEffect, useRef, useState } from 'react';
 import { CREATURES, CreatureId } from './creatures';
 
 interface CreatureAnimationProps {
@@ -7,6 +6,11 @@ interface CreatureAnimationProps {
   creature: CreatureId;
   onCreatureClick?: () => void;
 }
+
+// A speedFactor of 1 laps the ring every 3 s.
+const DEGREES_PER_SECOND = 120;
+// Wake just after the runner crosses an arc end so the art is checked past it.
+const ARC_CROSSING_MARGIN_MS = 4;
 
 export const isCreatureOnColoredArc = (angle: number, progress: number): boolean => {
   if (progress === 0) {
@@ -31,45 +35,87 @@ export const isCreatureOnColoredArc = (angle: number, progress: number): boolean
   return angleFromStart <= progress * 360;
 };
 
+/** Milliseconds until the runner next crosses an end of the coloured arc, or null if it never will. */
+export const msUntilArcCrossing = (angle: number, progress: number, speedFactor: number): number | null => {
+  if (progress === 0 || progress >= 0.9999) {
+    return null;
+  }
+
+  // Same position as isCreatureOnColoredArc: degrees from the top, and the
+  // runner moves toward smaller values. On the arc it next leaves past the
+  // top (0°); off the arc it next reaches the far end of the arc.
+  const position = ((angle % 360) + 360) % 360;
+  const arcEnd = progress * 360;
+  const degrees = position <= arcEnd ? position : position - arcEnd;
+  return (degrees / (DEGREES_PER_SECOND * speedFactor)) * 1000 + ARC_CROSSING_MARGIN_MS;
+};
+
+const runnerAngle = (animation: Animation | null): number => {
+  const elapsed = animation?.currentTime;
+  return typeof elapsed === 'number' ? -(elapsed / 1000) * DEGREES_PER_SECOND : 0;
+};
+
 export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
   ({ progress, creature, onCreatureClick }) => {
-    const angleRef = useRef(0);
     const runnerRef = useRef<SVGSVGElement>(null);
-    const progressRef = useRef(progress);
+    const animationRef = useRef<Animation | null>(null);
     const artOnColoredArcRef = useRef(isCreatureOnColoredArc(0, progress));
     const [isOnColoredArc, setIsOnColoredArc] = useState(artOnColoredArcRef.current);
 
     const definition = CREATURES[creature];
-    progressRef.current = progress;
+    const { speedFactor } = definition;
 
-    const updateArtIfNeeded = useCallback((angle: number, nextProgress: number) => {
-      const nextArtOnColoredArc = isCreatureOnColoredArc(angle, nextProgress);
-      if (nextArtOnColoredArc !== artOnColoredArcRef.current) {
-        artOnColoredArcRef.current = nextArtOnColoredArc;
-        setIsOnColoredArc(nextArtOnColoredArc);
+    // The compositor turns the runner, so no script runs per frame. The
+    // animation's current time is where the runner is drawn.
+    useEffect(() => {
+      const runner = runnerRef.current;
+      if (!runner || typeof runner.animate !== 'function') {
+        return;
       }
+
+      const animation = runner.animate(
+        [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-360deg)' }],
+        { duration: (360 / DEGREES_PER_SECOND) * 1000, iterations: Infinity, easing: 'linear' }
+      );
+      animationRef.current = animation;
+      return () => {
+        animation.cancel();
+        animationRef.current = null;
+      };
     }, []);
 
-    useAnimationFrame(
-      (deltaTime) => {
-        // Accumulate per frame so switching to a creature with a different
-        // speedFactor mid-run doesn't make the runner jump.
-        angleRef.current -= (deltaTime / 1000) * 120 * definition.speedFactor;
-        runnerRef.current?.style.setProperty('transform', `rotate(${angleRef.current}deg)`);
-        updateArtIfNeeded(angleRef.current, progressRef.current);
-      }
-    );
-
+    // Changing the playback rate keeps the current position, so switching to
+    // a creature with a different speedFactor mid-run doesn't make the runner jump.
     useEffect(() => {
-      updateArtIfNeeded(angleRef.current, progress);
-    }, [progress, updateArtIfNeeded]);
+      animationRef.current?.updatePlaybackRate(speedFactor);
+    }, [speedFactor]);
+
+    // Swap calm/shocked art when the runner crosses an end of the coloured
+    // arc, waking only at those crossings and when the arc shrinks.
+    useEffect(() => {
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const update = () => {
+        const angle = runnerAngle(animationRef.current);
+        const nextArtOnColoredArc = isCreatureOnColoredArc(angle, progress);
+        // Only set state on a change: the countdown re-plans this every second.
+        if (nextArtOnColoredArc !== artOnColoredArcRef.current) {
+          artOnColoredArcRef.current = nextArtOnColoredArc;
+          setIsOnColoredArc(nextArtOnColoredArc);
+        }
+        const delay = msUntilArcCrossing(angle, progress, speedFactor);
+        if (delay !== null) {
+          timeout = setTimeout(update, delay);
+        }
+      };
+      update();
+      return () => clearTimeout(timeout);
+    }, [progress, speedFactor]);
 
     const StateArt = isOnColoredArc ? definition.Calm : definition.Shocked;
 
     // The runner is its own SVG over the timer face, with the face's viewBox,
-    // and a CSS transform turns it about the centre (50, 50). Changing that
-    // transform each frame needs no layout or repaint, which turning an
-    // element inside the face's SVG did.
+    // and an animated transform turns it about the centre (50, 50), which
+    // needs no layout or repaint, unlike turning an element inside the face's SVG.
     return (
       <svg
         ref={runnerRef}
