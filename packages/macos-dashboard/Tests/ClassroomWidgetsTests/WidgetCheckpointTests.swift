@@ -476,15 +476,15 @@ final class WidgetCheckpointTests: XCTestCase {
                     }; true
                     """)
                 host.reloadWidgets()
-                // Keep the full pause before the editor check below, then wait
-                // for the retry itself as long as a slow runner needs.
-                try await Task.sleep(nanoseconds: 600_000_000)
+                // Wait for the retry as long as a slow runner needs, then keep
+                // the full pause before the editor check below.
                 var retried = false
                 for _ in 0..<600 {
                     retried = (try? await host.webView.evaluateJavaScript("window.inventoryRetryCalls.some(call => call.accepted && call.flush && call.text === 'AB')")) as? Bool == true
                     if retried { break }
                     try await Task.sleep(nanoseconds: 50_000_000)
                 }
+                try await Task.sleep(nanoseconds: 600_000_000)
                 let calls = try await host.webView.evaluateJavaScript("JSON.stringify(window.inventoryRetryCalls)") as? String
                 print("MISSING-INVENTORY retryAccepted=\(retried) calls=\(calls ?? "nil") editorVisible=\(panelWebView(title: "List") != nil)")
                 XCTAssertTrue(retried, "An accepted checkpoint with no acknowledged inventory must allow a later explicit retry")
@@ -611,14 +611,14 @@ final class WidgetCheckpointTests: XCTestCase {
     }
 
     @MainActor
-    private func waitUntil(_ condition: () async throws -> Bool) async throws {
+    private func waitUntil(file: StaticString = #filePath, line: UInt = #line, _ condition: () async throws -> Bool) async throws {
         // Polls stop as soon as the condition holds, so only a slow CI runner
         // waits anywhere near this 30 s limit.
         for _ in 0..<600 {
             if try await condition() { return }
             try await Task.sleep(nanoseconds: 50_000_000)
         }
-        XCTFail("Timed out waiting for the real WebKit fixture")
+        XCTFail("Timed out waiting for the real WebKit fixture", file: file, line: line)
         throw NSError(domain: "WidgetCheckpointTests", code: 1)
     }
 }
