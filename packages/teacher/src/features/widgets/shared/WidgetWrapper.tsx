@@ -109,8 +109,10 @@ const WidgetWrapper: React.FC<WidgetWrapperProps> = ({ widgetId, children }) => 
   const wrapperClasses = clsx(
     'widget-wrapper',
     {
-      // Only apply transitions when NOT dragging - transitions cause input lag during drag
-      'transition-all duration-200': !isBeingDragged && !isResizing,
+      // Only apply transitions when NOT dragging - transitions cause input lag during drag.
+      // Every property but z-index: an animated z-index lets a widget whose
+      // stacking dropped paint over the one just raised until it finishes
+      '[transition:all_200ms_cubic-bezier(0.4,0,0.2,1),z-index_0s]': !isBeingDragged && !isResizing,
       'ring-2 ring-sage-500': isBeingDragged && !isTransparent,
       // No hover scale in the macOS overlay: the scaled rect wouldn't match the
       // interactive/glass regions published to native, leaving the blur edge and
@@ -152,6 +154,7 @@ const WidgetWrapper: React.FC<WidgetWrapperProps> = ({ widgetId, children }) => 
         onResizeStop={handleResizeStop}
         disableDragging={isResizing}
         bounds=".board"
+        enableUserSelectHack={false}
         scale={scale}
         minWidth={config.minSize?.width}
         minHeight={config.minSize?.height}
@@ -180,7 +183,12 @@ const WidgetWrapper: React.FC<WidgetWrapperProps> = ({ widgetId, children }) => 
         }}
       >
         <div
-          className="widget-surface w-full h-full relative"
+          // select-none stops the drag selecting text. It replaces react-draggable's
+          // user-select hack (disabled on the Rnd above), which toggles a class on
+          // <body> at every drag start and stop and so restyles the whole document
+          // twice per click. It sits here, not on the Rnd, because re-resizable
+          // sets an inline user-select on its own element
+          className={clsx('widget-surface w-full h-full relative', isBeingDragged && 'select-none')}
           data-web-chrome-visible={!isDashboardMode ? showTrash && !isBeingDragged : undefined}
           onClick={handleWidgetClick}
         >
