@@ -219,7 +219,6 @@ interface WorkspaceState {
 
   // UI state
   background: string;
-  focusedWidgetId: string | null;
 
   // Toolbar
   toolbar: {
@@ -227,6 +226,8 @@ interface WorkspaceState {
   };
 }
 ```
+
+Transient UI state that should not be persisted, such as `focusedWidgetId`, drag state and server status, lives in a separate store, `src/store/workspaceUiStore.ts`.
 
 **Key Features:**
 - **Persistence**: Auto-saves to localStorage
@@ -708,14 +709,10 @@ All networked widgets use shared components for consistency. The architecture pr
 - `useSocketEvents` - Socket event listener management with cleanup
 
 **Shared Components:**
-- `NetworkedWidgetEmpty` - Empty state before room exists
+- `NetworkedWidgetEmpty` - Empty state before room exists, including the start button's text and disabled state
 - `NetworkedWidgetControlBar` - Play/pause, settings, clear buttons
 - `NetworkedWidgetOverlays` - Paused, reconnecting, disconnected overlays
 - `NetworkedWidgetStats` - Floating statistics display
-
-**Shared Utilities:**
-- `getEmptyStateButtonText()` - Returns button text based on connection state
-- `getEmptyStateDisabled()` - Returns whether button should be disabled
 
 Consistent structure across all networked widgets:
 

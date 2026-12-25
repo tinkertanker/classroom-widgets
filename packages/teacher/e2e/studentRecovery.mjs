@@ -298,8 +298,8 @@ try {
     await delay(500);
     await whileOffline();
     await context.setOffline(false);
-    await until(() => frames.received.some(frame => frame.includes('"questions:stateUpdate"')),
-      'the questions card rereads after the reconnect');
+    await waitUntil(() => frames.received.some(frame => frame.includes('"questions:stateUpdate"')),
+      'the questions card rereads after the reconnect', { interval: 100 });
     await delay(3000);
     const count = (list, pattern) => list.reduce((n, frame) => n + (frame.match(pattern) || []).length, 0);
     return {
