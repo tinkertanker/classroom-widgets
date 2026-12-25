@@ -23,16 +23,6 @@ type DashboardTheme = 'light' | 'dark';
 declare global {
   interface Window {
     classroomDashboard?: DashboardBridge;
-    webkit?: {
-      messageHandlers?: {
-        classroomDashboard?: {
-          postMessage: (message: unknown) => void;
-        };
-        classroomWidgetPanel?: {
-          postMessage: (message: unknown) => void;
-        };
-      };
-    };
   }
 }
 

@@ -9,7 +9,7 @@ import { isNativeDesktop } from '@shared/utils/nativeBridge';
 const CLIENT_ID_KEY = 'cw-usage-client-id';
 const ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 
-function randomId(): string {
+export function randomId(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   // randomUUID needs a secure context; desktop shells may not provide one.
   const bytes = crypto.getRandomValues(new Uint8Array(16));

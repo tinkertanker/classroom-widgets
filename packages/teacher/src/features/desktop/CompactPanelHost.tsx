@@ -13,6 +13,7 @@ import { WidgetType } from '@shared/types';
 import { postNativeMessage } from '@shared/utils/nativeBridge';
 import { useWorkspaceStore, widgetStateEqual } from '../../store/workspaceStore';
 import { widgetRegistry } from '../../services/WidgetRegistry';
+import { randomId } from '../../services/usageTracking';
 import { compactWidgetMenuOptions } from './compactWidgetMenu';
 
 declare global {
@@ -29,12 +30,13 @@ const asJsonValue = (value: unknown): JsonValue | null => {
   return JSON.parse(JSON.stringify(value)) as JsonValue;
 };
 
-const createHostInstanceId = (): string => {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-
-  return `compact-host-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+type WidgetRevisionEntry = {
+  revision: number;
+  signature: string;
+  stateRevision: number;
+  stateSignature: string;
+  stateSource?: unknown;
+  state?: JsonValue | null;
 };
 
 interface CompactPanelHostProps {
@@ -44,15 +46,8 @@ interface CompactPanelHostProps {
 
 const CompactPanelHost = ({ dashboardTheme = 'light', windowMode = 'compact' }: CompactPanelHostProps) => {
   const revisionRef = useRef(0);
-  const widgetRevisionsRef = useRef(new Map<string, {
-    revision: number;
-    signature: string;
-    stateRevision: number;
-    stateSignature: string;
-    stateSource?: unknown;
-    state?: JsonValue | null;
-  }>());
-  const hostInstanceIdRef = useRef(createHostInstanceId());
+  const widgetRevisionsRef = useRef(new Map<string, WidgetRevisionEntry>());
+  const hostInstanceIdRef = useRef(randomId());
   const lastPostedFingerprintRef = useRef<string | null>(null);
   const widgetCreationOrderRef = useRef(new Map<string, number>());
   const nextWidgetCreationOrderRef = useRef(0);
@@ -154,14 +149,7 @@ const CompactPanelHost = ({ dashboardTheme = 'light', windowMode = 'compact' }: 
 
   useEffect(() => {
     const nextRevision = revisionRef.current + 1;
-    const nextWidgetRevisions = new Map<string, {
-      revision: number;
-      signature: string;
-      stateRevision: number;
-      stateSignature: string;
-      stateSource?: unknown;
-      state?: JsonValue | null;
-    }>();
+    const nextWidgetRevisions = new Map<string, WidgetRevisionEntry>();
     const publishedSnapshots = snapshots.map((snapshot) => {
       const metadataSignature = JSON.stringify({
         workspaceId: snapshot.workspaceId,

@@ -8,7 +8,6 @@ import { NetworkedWidgetOverlays, NetworkedWidgetStats, NetworkedWidgetControlBa
 import { useSocketEvents } from '../../session/hooks/useSocketEvents';
 import { getQuestionColor, questionColors } from '@shared/constants/questionColors';
 import type { WidgetProps } from '../shared/widgetProps';
-import { getEmptyStateButtonText, getEmptyStateDisabled } from '../shared/utils/networkedWidgetHelpers';
 import type { QuestionsNewQuestionData } from '@shared/types/socket.types';
 
 interface Question {
@@ -230,20 +229,10 @@ function Questions({ widgetId, savedState, onStateChange }: WidgetProps) {
         icon={FaQuestion}
         title="Questions & Comments"
         description="Collect questions and comments from students in real-time"
-        buttonText={getEmptyStateButtonText({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          isReady: session.isReady,
-          defaultText: "Start Collecting"
-        })}
+        buttonText="Start Collecting"
+        isStarting={isStarting}
+        session={session}
         onStart={handleStart}
-        disabled={getEmptyStateDisabled({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          isReady: session.isReady
-        })}
         error={error || undefined}
       />
     );

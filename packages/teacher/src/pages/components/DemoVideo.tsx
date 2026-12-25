@@ -96,25 +96,21 @@ export const DemoVideo: React.FC = () => {
     togglePlayback();
   };
 
-  const onEnded = () => {
+  // Back to the final-frame overlay, moving focus to Play if it was in the player.
+  // The last <source> failing also lands here: no source could load (offline,
+  // 404), so do not leave the spinner and Pause up.
+  const returnToIdle = () => {
     setBuffering(false);
     const active = document.activeElement;
     if (active && videoRef.current?.parentElement?.contains(active)) {
       focusAfterRenderRef.current = 'play';
     }
-    setFrameHover(false);
     setPlayback('idle');
   };
 
-  // The last <source> failing means no source could load (offline, 404): go back
-  // to the final-frame overlay instead of leaving the spinner and Pause up.
-  const onSourcesFailed = () => {
-    setBuffering(false);
-    const active = document.activeElement;
-    if (active && videoRef.current?.parentElement?.contains(active)) {
-      focusAfterRenderRef.current = 'play';
-    }
-    setPlayback('idle');
+  const onEnded = () => {
+    setFrameHover(false);
+    returnToIdle();
   };
 
   const toggleSound = () => {
@@ -151,7 +147,7 @@ export const DemoVideo: React.FC = () => {
           title="Classroom Widgets demo"
         >
           <source src={WEBM_SRC} type='video/webm; codecs="vp9, opus"' />
-          <source src={MP4_SRC} type="video/mp4" onError={onSourcesFailed} />
+          <source src={MP4_SRC} type="video/mp4" onError={returnToIdle} />
         </video>
 
         {idle ? (

@@ -101,6 +101,7 @@ export interface SessionCreateRoomResponse {
   success: boolean;
   isExisting?: boolean;
   error?: string;
+  roomData?: RoomSnapshot; // Sent for both new and existing rooms
 }
 
 export interface SessionRoomCreatedData {

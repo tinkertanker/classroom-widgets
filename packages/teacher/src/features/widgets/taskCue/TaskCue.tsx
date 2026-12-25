@@ -48,11 +48,8 @@ function TaskCue({ isActive = false, savedState, onStateChange }: TaskCueProps) 
     }, [onStateChange, plaey]);
 
     const handleNextState = useCallback(() => {
-        const index = (selectedIndex + 1) % taskModes.length;
-        setSelectedIndex(index);
-        onStateChange?.({ index });
-        plaey();
-    }, [selectedIndex, taskModes.length, onStateChange, plaey]);
+        handleChangeImage((selectedIndex + 1) % taskModes.length);
+    }, [selectedIndex, taskModes.length, handleChangeImage]);
 
     useEffect(() => {
         if (savedState?.index !== undefined) {

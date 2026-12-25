@@ -3,8 +3,8 @@ import { useSocket } from '../hooks/useSocket';
 import { useWorkspaceStore } from '../store/workspaceStore';
 import { useWorkspaceUiStore } from '../store/workspaceUiStore';
 import { debug } from '@shared/utils/debug';
-import type { SessionCreatedResponse } from '@shared/types/socket.types';
-import type { ActiveRoom, ConnectionPhase, CreateRoomResponse, SessionContextValue } from './session/sessionTypes';
+import type { SessionCreatedResponse, SessionCreateRoomResponse } from '@shared/types/socket.types';
+import type { ActiveRoom, ConnectionPhase, SessionContextValue } from './session/sessionTypes';
 import { readStoredHostToken, writeStoredHostToken, hostTokenForCode } from './session/hostToken';
 import { hmrFallbackSession } from './session/hmrFallbackSession';
 import { useOrphanedRoomCleanup } from './session/useOrphanedRoomCleanup';
@@ -501,64 +501,57 @@ export const SessionProvider: React.FC<SessionProviderProps> = ({ children }) =>
     }
 
     return new Promise((resolve) => {
-      socket.emit('session:createRoom', {
-        sessionCode: currentCode,
-        roomType,
-        widgetId
-      }, (response: CreateRoomResponse) => {
-        if (signal?.aborted) {
-          resolve(false);
-          return;
-        }
-        if (response.success) {
-          rememberRoom(roomType, widgetId, response.roomData);
-          resolve(true);
-        } else {
-          debug.error('[UnifiedSession] Failed to create room:', response.error);
-
-          // Check if the error is because the session doesn't exist
-          if (response.error === 'Session not found' || response.error === 'Invalid session or not host') {
-            debug.info('[UnifiedSession] Session not found, creating new session and retrying...');
-            setError('Session expired. Creating new session...'); // Clear any previous error and show informative message
-
-            // Create a new session and retry
-            createSession({ replace: true }).then(newSessionCode => {
-              if (!socket.connected || sessionCodeRef.current !== newSessionCode) {
-                resolve(false);
-                return;
-              }
-              if (newSessionCode) {
-                const retrySignal = sessionAbortControllerRef.current?.signal;
-                debug.info('[UnifiedSession] New session created, retrying room creation...');
-                setError(null);
-                socket.emit('session:createRoom', {
-                  sessionCode: newSessionCode,
-                  roomType,
-                  widgetId
-                }, (retryResponse: CreateRoomResponse) => {
-                  if (retrySignal?.aborted) {
-                    resolve(false);
-                    return;
-                  }
-                  if (retryResponse.success) {
-                    rememberRoom(roomType, widgetId, retryResponse.roomData);
-                    resolve(true);
-                  } else {
-                    debug.error('[UnifiedSession] Failed to create room even with new session:', retryResponse.error);
-                    setError(retryResponse.error || 'Failed to create room');
-                    resolve(false);
-                  }
-                });
-              } else {
-                debug.error('[UnifiedSession] Failed to create new session');
-                if (!signal?.aborted) setError('Failed to create session. Please refresh the page.');
-                resolve(false);
-              }
-            });
-          } else {
-            setError(response.error || 'Failed to create room');
+      const emitCreateRoom = (code: string, emitSignal: AbortSignal | undefined, onFailure: (error?: string) => void) => {
+        socket.emit('session:createRoom', {
+          sessionCode: code,
+          roomType,
+          widgetId
+        }, (response: SessionCreateRoomResponse) => {
+          if (emitSignal?.aborted) {
             resolve(false);
+            return;
           }
+          if (response.success) {
+            rememberRoom(roomType, widgetId, response.roomData);
+            resolve(true);
+          } else {
+            onFailure(response.error);
+          }
+        });
+      };
+
+      emitCreateRoom(currentCode, signal, (error) => {
+        debug.error('[UnifiedSession] Failed to create room:', error);
+
+        // Check if the error is because the session doesn't exist
+        if (error === 'Session not found' || error === 'Invalid session or not host') {
+          debug.info('[UnifiedSession] Session not found, creating new session and retrying...');
+          setError('Session expired. Creating new session...'); // Clear any previous error and show informative message
+
+          // Create a new session and retry
+          createSession({ replace: true }).then(newSessionCode => {
+            if (!socket.connected || sessionCodeRef.current !== newSessionCode) {
+              resolve(false);
+              return;
+            }
+            if (newSessionCode) {
+              const retrySignal = sessionAbortControllerRef.current?.signal;
+              debug.info('[UnifiedSession] New session created, retrying room creation...');
+              setError(null);
+              emitCreateRoom(newSessionCode, retrySignal, (retryError) => {
+                debug.error('[UnifiedSession] Failed to create room even with new session:', retryError);
+                setError(retryError || 'Failed to create room');
+                resolve(false);
+              });
+            } else {
+              debug.error('[UnifiedSession] Failed to create new session');
+              if (!signal?.aborted) setError('Failed to create session. Please refresh the page.');
+              resolve(false);
+            }
+          });
+        } else {
+          setError(error || 'Failed to create room');
+          resolve(false);
         }
       });
     });

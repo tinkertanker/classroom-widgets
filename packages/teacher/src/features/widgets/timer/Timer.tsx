@@ -16,7 +16,6 @@ import { TimeDisplay } from './components/TimeDisplay';
 import {
   getDefaultTargetSelection,
   getSecondsUntilClockTime,
-  secondsToTimeSegments,
   type ClockTimeSelection
 } from './clockTime';
 import timerEndSound2 from "./timer-end-2.mp3";
@@ -363,40 +362,31 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
 
   const handleSetTargetTime = useCallback(() => {
     const totalSeconds = getSecondsUntilClockTime(targetTime);
-    const { hours, minutes, seconds, hoursText, minutesText, secondsText } = secondsToTimeSegments(totalSeconds);
-
-    const newValues = [hoursText, minutesText, secondsText];
-
-    segmentEditor.setValues(newValues);
-    segmentEditor.setTimeValues([hours, minutes, seconds]);
+    segmentEditor.updateFromTime(totalSeconds);
     resetTimer(totalSeconds);
     setTargetTimeExpanded(false);
     setOpenTargetTimeField(null);
-  }, [targetTime, segmentEditor, resetTimer]);
+  }, [targetTime, segmentEditor.updateFromTime, resetTimer]);
+
+  // The time the hours, minutes and seconds segments show, in seconds
+  const editedSeconds =
+    segmentEditor.timeValues[0] * 3600 +
+    segmentEditor.timeValues[1] * 60 +
+    segmentEditor.timeValues[2];
 
   const handleStart = useCallback(() => {
-    const totalSeconds =
-      segmentEditor.timeValues[0] * 3600 +
-      segmentEditor.timeValues[1] * 60 +
-      segmentEditor.timeValues[2];
-
-    if (totalSeconds > 0) {
-      startTimer(totalSeconds);
+    if (editedSeconds > 0) {
+      startTimer(editedSeconds);
     }
-  }, [segmentEditor.timeValues, startTimer]);
+  }, [editedSeconds, startTimer]);
 
   const handleResume = useCallback(() => {
-    const editedSeconds =
-      segmentEditor.timeValues[0] * 3600 +
-      segmentEditor.timeValues[1] * 60 +
-      segmentEditor.timeValues[2];
-
     if (editedSeconds !== time && editedSeconds > 0) {
       startTimer(editedSeconds, false);
     } else {
       resumeTimer();
     }
-  }, [segmentEditor.timeValues, time, startTimer, resumeTimer]);
+  }, [editedSeconds, time, startTimer, resumeTimer]);
 
   const handleRestart = useCallback(() => {
     restartTimer();
@@ -405,17 +395,13 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
   }, [restartTimer]);
 
   const handleQuickAdd = useCallback((deltaSeconds: number) => {
-    const editedSeconds =
-      segmentEditor.timeValues[0] * 3600 +
-      segmentEditor.timeValues[1] * 60 +
-      segmentEditor.timeValues[2];
     const nextTime = adjustTime(deltaSeconds, editedSeconds);
     if (!isRunning && nextTime !== undefined) {
       // The sum can equal the old countdown value, so its sync effect may not run.
       segmentEditor.updateFromTime(nextTime);
     }
     setQuickAddExpanded(false);
-  }, [adjustTime, isRunning, segmentEditor.timeValues, segmentEditor.updateFromTime]);
+  }, [adjustTime, isRunning, editedSeconds, segmentEditor.updateFromTime]);
 
   const handleTargetTimeToggle = useCallback(() => {
     setTargetTimeExpanded(prev => {

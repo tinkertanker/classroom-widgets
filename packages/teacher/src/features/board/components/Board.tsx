@@ -11,10 +11,16 @@ interface BoardProps {
   stickerMode: boolean;
 }
 
+// Clear focus when clicking anywhere on the board outside a widget
+export const clearFocusOutsideWidget = (e: React.MouseEvent) => {
+  if (!(e.target as HTMLElement).closest('.widget-wrapper')) {
+    useWorkspaceUiStore.getState().setFocusedWidget(null);
+  }
+};
+
 const Board: React.FC<BoardProps> = ({ children, onBoardClick, stickerMode }) => {
   const { scale, background } = useWorkspace();
   const isScene = scenes.some(scene => scene.type === background);
-  const setFocusedWidget = useWorkspaceUiStore((state) => state.setFocusedWidget);
 
   const boardContainerRef = useRef<HTMLDivElement>(null);
 
@@ -26,13 +32,7 @@ const Board: React.FC<BoardProps> = ({ children, onBoardClick, stickerMode }) =>
     <div 
       className="board-scroll-container" 
       ref={boardContainerRef}
-      onClick={(e) => {
-        // Clear focus when clicking anywhere on the canvas (including scroll area)
-        const target = e.target as HTMLElement;
-        if (!target.closest('.widget-wrapper')) {
-          setFocusedWidget(null);
-        }
-      }}
+      onClick={clearFocusOutsideWidget}
     >
       
       {/* Keep the whole landscape in view when the canvas pans or zooms. */}

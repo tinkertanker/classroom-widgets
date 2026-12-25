@@ -1,18 +1,8 @@
 import { BackgroundType, WidgetType, Widget, Position, Size } from '@shared/types';
-import { SavedCollections, SavedRandomiserList, SavedPollQuestion, LayoutFormat } from '@shared/types/storage';
+import { SavedCollections, SavedRandomiserList, SavedPollQuestion, LayoutFormat, StoredBottomBarConfig } from '@shared/types/storage';
 import type { ShortenerSettings } from '@shared/utils/urlShortener';
 
-export interface BottomBarConfig {
-  visibleWidgets: WidgetType[];
-  pinnedWidgets: WidgetType[];
-  showClock: boolean;
-  showConnectionStatus: boolean;
-  voiceControlEnabled?: boolean;  // Alpha feature
-  sceneMotion?: boolean;
-  patternMotion?: boolean;
-  recentWidgets?: WidgetType[];  // Recently launched widget types (most recent first)
-  recentWidgetsLimit?: number;  // Max number of recent widgets to show (default: 5)
-}
+export type BottomBarConfig = StoredBottomBarConfig;
 
 export interface ServerStatus {
   connected: boolean;

@@ -11,31 +11,19 @@ interface UseAudioStreamOptions {
  * Handles permissions, audio context setup, and cleanup
  */
 export function useAudioStream({ isEnabled, onStreamReady }: UseAudioStreamOptions) {
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const mediaStreamRef = useRef<MediaStream | null>(null);
   // Read through a ref so a new callback identity does not re-request the
   // microphone; only enabling or disabling the monitor should do that.
   const onStreamReadyRef = useRef(onStreamReady);
   onStreamReadyRef.current = onStreamReady;
 
   useEffect(() => {
-    if (!isEnabled) {
-      // Clean up when disabled
-      if (mediaStreamRef.current) {
-        mediaStreamRef.current.getTracks().forEach(track => track.stop());
-        mediaStreamRef.current = null;
-      }
-      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close();
-        audioContextRef.current = null;
-      }
-      analyserRef.current = null;
-      return;
-    }
+    // The previous run's cleanup has already released its stream and context
+    if (!isEnabled) return;
 
     let cancelled = false;
     let stopMonitoring: (() => void) | undefined;
+    let mediaStream: MediaStream | null = null;
+    let audioContext: AudioContext | null = null;
 
     const setupAudio = async () => {
       try {
@@ -46,18 +34,17 @@ export function useAudioStream({ isEnabled, onStreamReady }: UseAudioStreamOptio
           return;
         }
 
-        const audioContext = new AudioContext();
-        const source = audioContext.createMediaStreamSource(stream);
-        const analyser = audioContext.createAnalyser();
+        const context = new AudioContext();
+        const source = context.createMediaStreamSource(stream);
+        const analyser = context.createAnalyser();
         analyser.fftSize = 256;
 
         source.connect(analyser);
 
-        audioContextRef.current = audioContext;
-        analyserRef.current = analyser;
-        mediaStreamRef.current = stream;
+        audioContext = context;
+        mediaStream = stream;
 
-        stopMonitoring = onStreamReadyRef.current?.(stream, audioContext, analyser) || undefined;
+        stopMonitoring = onStreamReadyRef.current?.(stream, context, analyser) || undefined;
       } catch (err) {
         console.error('❌ [Volume Monitor] Error accessing the microphone', err);
       }
@@ -70,15 +57,14 @@ export function useAudioStream({ isEnabled, onStreamReady }: UseAudioStreamOptio
       cancelled = true;
       stopMonitoring?.();
       stopMonitoring = undefined;
-      if (mediaStreamRef.current) {
-        mediaStreamRef.current.getTracks().forEach(track => track.stop());
-        mediaStreamRef.current = null;
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
       }
-      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close();
-        audioContextRef.current = null;
+      if (audioContext && audioContext.state !== 'closed') {
+        audioContext.close();
+        audioContext = null;
       }
-      analyserRef.current = null;
     };
   }, [isEnabled]);
 }

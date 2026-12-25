@@ -9,6 +9,15 @@ import { useWorkspaceStore } from '../../../store/workspaceStore';
 const WARNING_THRESHOLD = 15;
 const URGENT_THRESHOLD = 5;
 
+const selectClassName = clsx(
+  'w-16 px-2 py-2 text-lg font-medium text-center rounded-lg appearance-none cursor-pointer',
+  'bg-warm-gray-100 dark:bg-warm-gray-700',
+  'border border-warm-gray-300 dark:border-warm-gray-600',
+  'text-warm-gray-800 dark:text-warm-gray-200',
+  'focus:outline-none focus:ring-2 focus:ring-sage-500',
+  'hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600 transition-colors'
+);
+
 const Clock: React.FC = () => {
   const [time, setTime] = useState(new Date());
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -94,21 +103,17 @@ const Clock: React.FC = () => {
   };
 
   const openDropdown = () => {
-    if (endTime) {
-      const hours = endTime.getHours();
-      setSelectedHour(hours % 12 || 12);
-      setSelectedMinute(endTime.getMinutes());
-      setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
-    } else {
+    let source = endTime;
+    if (!source) {
       // Default to current time + 1 hour (captured once when dropdown opens)
-      const defaultTime = new Date();
-      defaultTime.setHours(defaultTime.getHours() + 1);
-      defaultTime.setMinutes(0);
-      const hours = defaultTime.getHours();
-      setSelectedHour(hours % 12 || 12);
-      setSelectedMinute(0);
-      setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
+      source = new Date();
+      source.setHours(source.getHours() + 1);
+      source.setMinutes(0);
     }
+    const hours = source.getHours();
+    setSelectedHour(hours % 12 || 12);
+    setSelectedMinute(source.getMinutes());
+    setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
 
     setIsDropdownOpen(true);
   };
@@ -308,14 +313,7 @@ const Clock: React.FC = () => {
             <select
               value={selectedHour}
               onChange={(e) => setSelectedHour(parseInt(e.target.value))}
-              className={clsx(
-                'w-16 px-2 py-2 text-lg font-medium text-center rounded-lg appearance-none cursor-pointer',
-                'bg-warm-gray-100 dark:bg-warm-gray-700',
-                'border border-warm-gray-300 dark:border-warm-gray-600',
-                'text-warm-gray-800 dark:text-warm-gray-200',
-                'focus:outline-none focus:ring-2 focus:ring-sage-500',
-                'hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600 transition-colors'
-              )}
+              className={selectClassName}
             >
               {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h) => (
                 <option key={h} value={h}>{h}</option>
@@ -328,14 +326,7 @@ const Clock: React.FC = () => {
             <select
               value={selectedMinute}
               onChange={(e) => setSelectedMinute(parseInt(e.target.value))}
-              className={clsx(
-                'w-16 px-2 py-2 text-lg font-medium text-center rounded-lg appearance-none cursor-pointer',
-                'bg-warm-gray-100 dark:bg-warm-gray-700',
-                'border border-warm-gray-300 dark:border-warm-gray-600',
-                'text-warm-gray-800 dark:text-warm-gray-200',
-                'focus:outline-none focus:ring-2 focus:ring-sage-500',
-                'hover:bg-warm-gray-200 dark:hover:bg-warm-gray-600 transition-colors'
-              )}
+              className={selectClassName}
             >
               {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
                 <option key={m} value={m}>{m.toString().padStart(2, '0')}</option>

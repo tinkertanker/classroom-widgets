@@ -5,6 +5,7 @@ declare global {
     __CLASSROOM_WIDGETS_MACOS__?: boolean;
     __CLASSROOM_WIDGETS_WINDOWS__?: boolean;
     __CLASSROOM_WIDGETS_LINUX__?: boolean;
+    webkit?: { messageHandlers?: WebKitMessageHandlers };
   }
 }
 
@@ -16,7 +17,6 @@ export function isNativeDesktop(): boolean {
 type WebKitMessageHandlers = Partial<Record<NativeMessageHandlerName, { postMessage: (message: unknown) => void }>>;
 
 interface NativeBridgeWindow {
-  webkit?: { messageHandlers?: WebKitMessageHandlers };
   chrome?: { webview?: { postMessage: (message: unknown) => void } };
   classroomNativeBridge?: { postMessage: (message: unknown) => void };
 }
@@ -31,7 +31,7 @@ interface NativeBridgeWindow {
 export function postNativeMessage(handler: NativeMessageHandlerName, message: object): void {
   if (typeof window === 'undefined') return;
   const bridgeWindow = window as NativeBridgeWindow;
-  const webkitHandler = bridgeWindow.webkit?.messageHandlers?.[handler];
+  const webkitHandler = window.webkit?.messageHandlers?.[handler];
   if (webkitHandler) {
     webkitHandler.postMessage(message);
     return;

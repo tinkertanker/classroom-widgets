@@ -7,7 +7,6 @@ import { widgetWrapper, widgetContainer } from '@shared/utils/styles';
 import { NetworkedWidgetControlBar, NetworkedWidgetOverlays, NetworkedWidgetStats } from '../shared/components';
 import { useSocketEvents } from '../../session/hooks/useSocketEvents';
 import type { WidgetProps } from '../shared/widgetProps';
-import { getEmptyStateButtonText, getEmptyStateDisabled } from '../shared/utils/networkedWidgetHelpers';
 import type { RTFeedbackUpdateData } from '@shared/types/socket.types';
 
 interface FeedbackData {
@@ -104,20 +103,10 @@ function RTFeedback({ widgetId, savedState, onStateChange }: WidgetProps) {
         icon={FaGauge}
         title="RT Feedback"
         description="Get real-time feedback on lesson difficulty"
-        buttonText={getEmptyStateButtonText({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          isReady: session.isReady,
-          defaultText: "Start RT Feedback"
-        })}
+        buttonText="Start RT Feedback"
+        isStarting={isStarting}
+        session={session}
         onStart={handleStart}
-        disabled={getEmptyStateDisabled({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          isReady: session.isReady
-        })}
         error={error || undefined}
       />
     );

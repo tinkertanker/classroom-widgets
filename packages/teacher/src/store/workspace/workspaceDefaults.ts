@@ -1,28 +1,5 @@
-import { WidgetType } from '@shared/types';
+import { createDefaultGlobalSettings } from '@shared/types/storage';
 import type { BottomBarConfig } from '../workspaceTypes';
 
-// Default recent widgets shown in toolbar (most recent first)
-const defaultRecentWidgets = [
-  WidgetType.RANDOMISER,
-  WidgetType.TIMER,
-  WidgetType.LIST,
-  WidgetType.TASK_CUE,
-  WidgetType.TRAFFIC_LIGHT
-];
-
-export const defaultBottomBar = {
-  visibleWidgets: [
-    WidgetType.RANDOMISER,
-    WidgetType.TIMER,
-    WidgetType.LIST,
-    WidgetType.TASK_CUE,
-    WidgetType.TRAFFIC_LIGHT,
-    WidgetType.POLL
-  ],
-  pinnedWidgets: [],
-  showClock: true,
-  showConnectionStatus: true,
-  voiceControlEnabled: false,  // Alpha feature - default OFF
-  recentWidgets: defaultRecentWidgets,  // Track recently launched widgets
-  recentWidgetsLimit: 5  // Number of recent widgets to show in toolbar
-} satisfies BottomBarConfig;
+// The same toolbar defaults a fresh V2 store gets, for rehydrate and persist fallbacks
+export const defaultBottomBar: BottomBarConfig = createDefaultGlobalSettings().bottomBar;

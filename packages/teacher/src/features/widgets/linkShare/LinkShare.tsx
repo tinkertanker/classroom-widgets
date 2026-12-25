@@ -9,7 +9,6 @@ import { useTemporaryState } from '@shared/hooks/useTemporaryState';
 import { NetworkedWidgetOverlays, NetworkedWidgetStats, NetworkedWidgetControlBar } from '../shared/components';
 import { useSocketEvents } from '../../session/hooks/useSocketEvents';
 import type { WidgetProps } from '../shared/widgetProps';
-import { getEmptyStateButtonText, getEmptyStateDisabled } from '../shared/utils/networkedWidgetHelpers';
 import { formatSubmissionsAsCsv, formatSubmissionsAsText, getSubmissionsCsvFilename } from './submissionExport';
 import type { LinkShareNewSubmissionData, LinkSubmission } from '@shared/types/socket.types';
 
@@ -255,20 +254,10 @@ function LinkShare({ widgetId, savedState, onStateChange }: WidgetProps) {
         icon={FaInbox}
         title="Drop Box"
         description="Collect links or text from students"
-        buttonText={getEmptyStateButtonText({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          isReady: session.isReady,
-          defaultText: "Start Drop Box"
-        })}
+        buttonText="Start Drop Box"
+        isStarting={isStarting}
+        session={session}
         onStart={handleStart}
-        disabled={getEmptyStateDisabled({
-          isStarting,
-          isRecovering: session.isRecovering,
-          isConnected: session.isConnected,
-          isReady: session.isReady
-        })}
         error={error || undefined}
       />
     );

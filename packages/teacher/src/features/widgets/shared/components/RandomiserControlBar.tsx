@@ -11,7 +11,6 @@ interface RandomiserControlBarProps {
   onRandomise: () => void;
   onRemoveResult: () => void;
   onSettings: () => void;
-  className?: string;
 }
 
 /**
@@ -25,12 +24,11 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
   removedChoices,
   onRandomise,
   onRemoveResult,
-  onSettings,
-  className
+  onSettings
 }) => {
-  if (buttonSettings === 'normal') {
-    return (
-      <WidgetControlBar className={className}>
+  return (
+    <WidgetControlBar>
+      {buttonSettings === 'normal' ? (
         <button
           type="button"
           className={cn(buttons.primary, "px-3 py-1.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5")}
@@ -40,22 +38,7 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
           <FaDice className="text-xs" />
           Randomise!!
         </button>
-
-        <button
-          type="button"
-          className="p-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-700 rounded transition-colors duration-200"
-          onClick={onSettings}
-          title="Settings"
-        >
-          <FaGear className="text-warm-gray-600 dark:text-warm-gray-400 hover:text-warm-gray-700 dark:hover:text-warm-gray-300 text-sm" />
-        </button>
-      </WidgetControlBar>
-    );
-  }
-
-  if (buttonSettings === 'result') {
-    return (
-      <WidgetControlBar className={className}>
+      ) : (
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -76,18 +59,16 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
             Again!
           </button>
         </div>
+      )}
 
-        <button
-          type="button"
-          className="p-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-700 rounded transition-colors duration-200"
-          onClick={onSettings}
-          title="Settings"
-        >
-          <FaGear className="text-warm-gray-600 dark:text-warm-gray-400 hover:text-warm-gray-700 dark:hover:text-warm-gray-300 text-sm" />
-        </button>
-      </WidgetControlBar>
-    );
-  }
-
-  return null;
+      <button
+        type="button"
+        className="p-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-700 rounded transition-colors duration-200"
+        onClick={onSettings}
+        title="Settings"
+      >
+        <FaGear className="text-warm-gray-600 dark:text-warm-gray-400 hover:text-warm-gray-700 dark:hover:text-warm-gray-300 text-sm" />
+      </button>
+    </WidgetControlBar>
+  );
 };

@@ -1,55 +1,39 @@
 import { useState, useCallback, useRef } from 'react';
 
+/** The height of the element given to `ref`, kept current with a ResizeObserver */
+function useObservedHeight() {
+  const [height, setHeight] = useState(0);
+  // Store the ResizeObserver to clean up on node change
+  const observerRef = useRef<ResizeObserver | null>(null);
+
+  const ref = useCallback((node: HTMLElement | null) => {
+    if (observerRef.current) {
+      observerRef.current.disconnect();
+      observerRef.current = null;
+    }
+
+    if (node !== null) {
+      const updateHeight = () => {
+        setHeight(node.getBoundingClientRect().height);
+      };
+
+      updateHeight();
+
+      const resizeObserver = new ResizeObserver(updateHeight);
+      resizeObserver.observe(node);
+      observerRef.current = resizeObserver;
+    }
+  }, []);
+
+  return [height, ref] as const;
+}
+
 /**
  * Hook to manage responsive height calculations with ResizeObserver
  */
 export function useResponsiveHeight() {
-  const [textHeight, setTextHeight] = useState(0);
-  const [boxHeight, setBoxHeight] = useState(0);
-  
-  // Store ResizeObserver instances to clean up on node change
-  const textObserverRef = useRef<ResizeObserver | null>(null);
-  const boxObserverRef = useRef<ResizeObserver | null>(null);
-
-  const textRef = useCallback((node: HTMLElement | null) => {
-    // Clean up previous observer
-    if (textObserverRef.current) {
-      textObserverRef.current.disconnect();
-      textObserverRef.current = null;
-    }
-    
-    if (node !== null) {
-      const updateHeight = () => {
-        setTextHeight(node.getBoundingClientRect().height);
-      };
-      
-      updateHeight();
-      
-      const resizeObserver = new ResizeObserver(updateHeight);
-      resizeObserver.observe(node);
-      textObserverRef.current = resizeObserver;
-    }
-  }, []);
-
-  const boxRef = useCallback((node: HTMLElement | null) => {
-    // Clean up previous observer
-    if (boxObserverRef.current) {
-      boxObserverRef.current.disconnect();
-      boxObserverRef.current = null;
-    }
-    
-    if (node !== null) {
-      const updateHeight = () => {
-        setBoxHeight(node.getBoundingClientRect().height);
-      };
-      
-      updateHeight();
-      
-      const resizeObserver = new ResizeObserver(updateHeight);
-      resizeObserver.observe(node);
-      boxObserverRef.current = resizeObserver;
-    }
-  }, []);
+  const [textHeight, textRef] = useObservedHeight();
+  const [boxHeight, boxRef] = useObservedHeight();
 
   return {
     textHeight,

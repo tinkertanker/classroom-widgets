@@ -14,30 +14,18 @@ function TrafficLight({ savedState, onStateChange }: TrafficLightProps) {
   const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (boxRef.current) {
-      const node = boxRef.current;
-      const resizeObserver = new ResizeObserver(() => {
-        const newHeight = Math.min(
-          Math.round(node.getBoundingClientRect().width / 4.5),
-          Math.round(node.getBoundingClientRect().height * 0.4)
-        );
-        setBoxHeight(newHeight);
-      });
-
-      // Set initial box height
-      const initialHeight = Math.min(
-        Math.round(node.getBoundingClientRect().width / 4.5),
-        Math.round(node.getBoundingClientRect().height * 0.4)
-      );
-      setBoxHeight(initialHeight);
-
-      resizeObserver.observe(node);
-
-      return () => {
-        resizeObserver.disconnect();
-      };
-    }
-  }, []); // Empty dependency array ensures this runs only once when the component mounts
+    const node = boxRef.current;
+    if (!node) return;
+    const measure = () => {
+      const { width, height } = node.getBoundingClientRect();
+      setBoxHeight(Math.min(Math.round(width / 4.5), Math.round(height * 0.4)));
+    };
+    // Measure now so the first paint does not wait for the observer
+    measure();
+    const resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(node);
+    return () => resizeObserver.disconnect();
+  }, []);
 
 
   const handleLightClick = useCallback((color: string) => {
