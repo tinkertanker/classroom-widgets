@@ -50,6 +50,33 @@ existing Chromium executable. Results go to `activity-state.txt` in
 `CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR` (default:
 `classroom-widgets-test-evidence/activity-state` under the system temp directory).
 
+To check how the student app chooses its Socket.IO transport, run:
+
+```bash
+pnpm --filter @classroom-widgets/teacher e2e:student-transport
+```
+
+The student app starts on polling until a WebSocket has worked on that device,
+then starts on WebSocket. If a WebSocket-first attempt does not reach the
+Socket.IO namespace connect within 4 s, the device forgets the WebSocket (an opening
+that fails fast on both transports only moves that socket to polling). It only
+learns it again from an upgrade that finishes within 3 s
+(`packages/student/services/socket.ts`). The check joins a poll on a fresh device
+and again once the WebSocket is remembered. It then makes the WebSocket hang with
+every polling request 1.5 s slow, and checks that the join still lands inside the
+join form's 15 s deadline. A second Join click and a dropped connection must then
+stay on polling, and a vote must land. When the network recovers, the same page
+must learn the WebSocket again and start on it. Last, a remembered device meets a
+WebSocket that sends the Engine.IO handshake and then closes, one that sends it
+and then stalls (with slow polling), and one that is accepted and then closed. Each
+must still join in time and forget the WebSocket. A refused WebSocket whose polling
+fallback also fails must start the next attempt on polling, and a 15 s offline
+outage must not make the device forget its WebSocket. A WebSocket that sends the
+Engine.IO open packet and then an invalid frame (an `error`, not just a close)
+must be forgotten, so the next Join starts on polling. Results (`student-transport.txt`
+and a screenshot per step) go to `CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR` (default:
+`classroom-widgets-test-evidence/student-transport` under the system temp directory).
+
 To check that live-feedback aggregates go only to the teacher, run:
 
 ```bash
