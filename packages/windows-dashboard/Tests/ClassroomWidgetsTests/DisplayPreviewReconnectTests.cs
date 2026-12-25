@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Controls.Primitives;
 using ClassroomWidgets;
 using Xunit;
-using Forms = System.Windows.Forms;
 
 namespace ClassroomWidgetsTests;
 
@@ -125,30 +124,19 @@ public sealed class DisplayPreviewReconnectTests
 
     private static void WithDisplays(Action<DisplayDescriptor, List<DisplayDescriptor>, DashboardSettings, DisplayPreviewCoordinator> body)
     {
-        var realDataDirectory = DashboardSettings.DataDirectory;
-        var testDataDirectory = Path.Combine(Path.GetTempPath(), "ClassroomWidgetsTests", Guid.NewGuid().ToString("N"));
-        DashboardSettings.UseDataDirectory(testDataDirectory);
-        try
+        WpfTestHost.RunWithTempSettings(() =>
         {
-            WpfTestHost.Run(() =>
-            {
-                var host = HostDescriptor();
-                var displays = new List<DisplayDescriptor> { host };
-                var settings = new DashboardSettings { DisplayPreviewFrame = PreviewFrame };
-                // The catalog reads the live list, so tests unplug by editing it.
-                var catalog = new DisplayCatalog(() => displays.ToList());
-                // Seed the two-display state before the coordinator captures it.
-                displays.Add(Externals(host).Left);
-                using var coordinator = new DisplayPreviewCoordinator(settings, catalog);
-                displays.RemoveAt(1);
-                body(host, displays, settings, coordinator);
-            });
-        }
-        finally
-        {
-            DashboardSettings.UseDataDirectory(realDataDirectory);
-            if (Directory.Exists(testDataDirectory)) Directory.Delete(testDataDirectory, recursive: true);
-        }
+            var host = DisplayPreviewCoordinatorTests.HostDescriptor();
+            var displays = new List<DisplayDescriptor> { host };
+            var settings = new DashboardSettings { DisplayPreviewFrame = PreviewFrame };
+            // The catalog reads the live list, so tests unplug by editing it.
+            var catalog = new DisplayCatalog(() => displays.ToList());
+            // Seed the two-display state before the coordinator captures it.
+            displays.Add(Externals(host).Left);
+            using var coordinator = new DisplayPreviewCoordinator(settings, catalog);
+            displays.RemoveAt(1);
+            body(host, displays, settings, coordinator);
+        });
     }
 
     private static (DisplayDescriptor Left, DisplayDescriptor Right) Externals(DisplayDescriptor host)
@@ -158,16 +146,5 @@ public sealed class DisplayPreviewReconnectTests
         return (
             new DisplayDescriptor(@"\\.\CLASSROOM_WIDGETS_TEST_A", "Test display A", first, first, false),
             new DisplayDescriptor(@"\\.\CLASSROOM_WIDGETS_TEST_B", "Test display B", second, second, false));
-    }
-
-    private static DisplayDescriptor HostDescriptor()
-    {
-        var screen = Forms.Screen.PrimaryScreen!;
-        return new DisplayDescriptor(
-            screen.DeviceName,
-            "Main display",
-            new Rect(screen.Bounds.X, screen.Bounds.Y, screen.Bounds.Width, screen.Bounds.Height),
-            new Rect(screen.WorkingArea.X, screen.WorkingArea.Y, screen.WorkingArea.Width, screen.WorkingArea.Height),
-            true);
     }
 }

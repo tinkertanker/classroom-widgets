@@ -172,43 +172,28 @@ public sealed class LauncherWindow
 
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
-        if (!DashboardWebView.IsAllowed(args.Source)) return;
-        JsonDocument document;
-        try
+        using var document = DashboardWebView.ReadMessage(args, "classroomDashboard", out var type);
+        if (document is null) return;
+        var body = document.RootElement;
+        if (!body.TryGetProperty("schemaVersion", out var schemaVersion) || schemaVersion.ValueKind != JsonValueKind.Number || !schemaVersion.TryGetInt32(out var version) || version != 1) return;
+
+        if (type == "desktop-launcher-close")
         {
-            document = JsonDocument.Parse(args.WebMessageAsJson);
-        }
-        catch (JsonException)
-        {
+            Hide();
             return;
         }
-
-        using (document)
+        if (type == "desktop-launcher-add-widget"
+            && body.TryGetProperty("widgetType", out var widgetType)
+            && widgetType.ValueKind == JsonValueKind.Number
+            && widgetType.TryGetInt32(out var value))
         {
-            var body = document.RootElement;
-            if (body.ValueKind != JsonValueKind.Object
-                || !body.TryGetProperty("handler", out var handler) || handler.ValueKind != JsonValueKind.String || handler.GetString() != "classroomDashboard"
-                || !body.TryGetProperty("schemaVersion", out var schemaVersion) || schemaVersion.ValueKind != JsonValueKind.Number || !schemaVersion.TryGetInt32(out var version) || version != 1
-                || !body.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String) return;
-
-            if (type.GetString() == "desktop-launcher-close")
-            {
-                Hide();
-                return;
-            }
-            if (type.GetString() == "desktop-launcher-add-widget"
-                && body.TryGetProperty("widgetType", out var widgetType)
-                && widgetType.ValueKind == JsonValueKind.Number
-                && widgetType.TryGetInt32(out var value))
-            {
-                PerfLog.Mark("launcher.add-widget", widgetType: value);
-                _addWidget(value);
-                return;
-            }
-            if (type.GetString() == "desktop-launcher-open-display-preview")
-            {
-                _openDisplayPreview();
-            }
+            PerfLog.Mark("launcher.add-widget", widgetType: value);
+            _addWidget(value);
+            return;
+        }
+        if (type == "desktop-launcher-open-display-preview")
+        {
+            _openDisplayPreview();
         }
     }
 }

@@ -93,6 +93,37 @@ public static class DashboardWebView
             || uri.Equals(Origin, StringComparison.OrdinalIgnoreCase)
             || uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Parses a web message from the app origin whose body is an object with the
+    /// given string "handler" and a string "type". Null for anything else; the
+    /// caller disposes the document.
+    /// </summary>
+    public static JsonDocument? ReadMessage(CoreWebView2WebMessageReceivedEventArgs args, string handler, out string type)
+    {
+        type = "";
+        if (!IsAllowed(args.Source)) return null;
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(args.WebMessageAsJson);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        var body = document.RootElement;
+        if (body.ValueKind == JsonValueKind.Object
+            && body.TryGetProperty("handler", out var name) && name.ValueKind == JsonValueKind.String && name.GetString() == handler
+            && body.TryGetProperty("type", out var value) && value.ValueKind == JsonValueKind.String)
+        {
+            type = value.GetString()!;
+            return document;
+        }
+        document.Dispose();
+        return null;
+    }
+
     private static void OpenExternally(string uri)
     {
         if (!Uri.TryCreate(uri, UriKind.Absolute, out var parsed)) return;

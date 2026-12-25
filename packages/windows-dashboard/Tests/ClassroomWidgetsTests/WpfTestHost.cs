@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using ClassroomWidgets;
 
 namespace ClassroomWidgetsTests;
 
@@ -39,6 +40,23 @@ internal static class WpfTestHost
         thread.Start();
         thread.Join();
         if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    /// <summary>Like <see cref="Run"/>, with settings redirected to a throwaway directory.</summary>
+    public static void RunWithTempSettings(Action body)
+    {
+        var realDataDirectory = DashboardSettings.DataDirectory;
+        var testDataDirectory = Path.Combine(Path.GetTempPath(), "ClassroomWidgetsTests", Guid.NewGuid().ToString("N"));
+        DashboardSettings.UseDataDirectory(testDataDirectory);
+        try
+        {
+            Run(body);
+        }
+        finally
+        {
+            DashboardSettings.UseDataDirectory(realDataDirectory);
+            if (Directory.Exists(testDataDirectory)) Directory.Delete(testDataDirectory, recursive: true);
+        }
     }
 
     public static void PumpFor(TimeSpan duration)
@@ -105,6 +123,25 @@ internal static class WpfTestHost
         encoder.Frames.Add(BitmapFrame.Create(image));
         using var stream = File.Create(Path.Combine(EvidenceDirectory, name));
         encoder.Save(stream);
+    }
+
+    /// <summary>Saves the window rendered at 2x as evidence.</summary>
+    public static void SaveWindowEvidence(string name, Window window)
+    {
+        window.UpdateLayout();
+        var bitmap = new RenderTargetBitmap((int)window.ActualWidth * 2, (int)window.ActualHeight * 2, 192, 192, PixelFormats.Pbgra32);
+        bitmap.Render(window);
+        SaveEvidence(name, bitmap);
+    }
+
+    public static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            var child = VisualTreeHelper.GetChild(root, index);
+            if (child is T match) yield return match;
+            foreach (var descendant in Descendants<T>(child)) yield return descendant;
+        }
     }
 
     public static void SaveEvidenceText(string name, string text)

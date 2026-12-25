@@ -150,14 +150,11 @@ public sealed class WidgetShortcutManager : IDisposable
     }
 
     public bool IsDisplayShortcutDuplicate(string shortcut) =>
-        DisplayShortcutLogic.IsDuplicate(shortcut,
-            _settings.WidgetShortcuts.Values.Concat(_settings.WidgetDismissShortcuts.Values)
-                .Concat(new[] { _settings.MoveWidgetPreviousShortcut, _settings.MoveWidgetNextShortcut }))
-        || (WidgetShortcutGesture.TryParse(shortcut, out var candidate)
-            && (new[] { _settings.WidgetShortcuts, _settings.WidgetDismissShortcuts }.Any(bindings =>
-                bindings.Any(entry => WidgetShortcutGesture.TryParse(entry.Value, out var existing) && existing == candidate))
-                || new[] { _settings.MoveWidgetPreviousShortcut, _settings.MoveWidgetNextShortcut }
-                    .Any(existing => WidgetShortcutGesture.TryParse(existing, out var move) && move == candidate)));
+        WidgetShortcutGesture.TryParse(shortcut, out var candidate)
+        && _settings.WidgetShortcuts.Values
+            .Concat(_settings.WidgetDismissShortcuts.Values)
+            .Concat(new[] { _settings.MoveWidgetPreviousShortcut, _settings.MoveWidgetNextShortcut })
+            .Any(existing => WidgetShortcutGesture.TryParse(existing, out var assigned) && assigned == candidate);
 
     public bool IsMoveWidgetDuplicate(int widgetType, string shortcut) =>
         WidgetShortcutGesture.TryParse(shortcut, out var candidate)
@@ -296,12 +293,12 @@ public sealed class WidgetShortcutManager : IDisposable
             return 0;
         }
         if (!_host.IsAvailable) return 0;
-        _ = registration.Action switch
+        _ = _host.PerformShortcutAsync(registration.Action switch
         {
-            WidgetShortcutAction.Show => _host.ShowWidgetAsync(registration.WidgetType),
-            WidgetShortcutAction.Dismiss => _host.DismissWidgetAsync(registration.WidgetType),
-            _ => _host.ToggleWidgetAsync(registration.WidgetType)
-        };
+            WidgetShortcutAction.Show => PanelHostMethod.ShowWidget,
+            WidgetShortcutAction.Dismiss => PanelHostMethod.DismissWidget,
+            _ => PanelHostMethod.ToggleWidget
+        }, registration.WidgetType);
         return 0;
     }
 

@@ -124,7 +124,7 @@ public sealed class DisplayShortcutTests
                 Assert.Equal(DisplayShortcutLogic.DefaultShortcut, show.Text);
                 Assert.Equal(DisplayShortcutLogic.DefaultShortcut, dismiss.Text);
                 Assert.True(show.IsReadOnly && dismiss.IsReadOnly);
-                SaveWindow("display-shortcuts-default.png", window);
+                WpfTestHost.SaveWindowEvidence("display-shortcuts-default.png", window);
 
                 Click(Find<Button>(window, "Clear show shortcut for Display"));
                 Click(Find<Button>(window, "Clear dismiss shortcut for Display"));
@@ -137,15 +137,15 @@ public sealed class DisplayShortcutTests
                 saved.ApplyWidgetShortcutDefaults(Array.Empty<CompactWidgetOption>());
                 Assert.Null(saved.DisplayPreviewShortcut);
                 Assert.Null(saved.DisplayPreviewDismissShortcut);
-                SaveWindow("display-shortcuts-cleared.png", window);
+                WpfTestHost.SaveWindowEvidence("display-shortcuts-cleared.png", window);
 
                 // Reset refuses another widget's assignment rather than silently stealing it.
                 settings.WidgetDismissShortcuts[7] = DisplayShortcutLogic.DefaultShortcut;
                 Click(Find<Button>(window, "Reset shortcuts for Display"));
                 Assert.Null(settings.DisplayPreviewShortcut);
                 Assert.Null(settings.DisplayPreviewDismissShortcut);
-                Assert.Contains(Descendants<TextBlock>(window), text => text.Text.StartsWith("Conflict — already assigned", StringComparison.Ordinal));
-                SaveWindow("display-shortcuts-conflict.png", window);
+                Assert.Contains(WpfTestHost.Descendants<TextBlock>(window), text => text.Text.StartsWith("Conflict — already assigned", StringComparison.Ordinal));
+                WpfTestHost.SaveWindowEvidence("display-shortcuts-conflict.png", window);
                 settings.WidgetDismissShortcuts.Clear();
                 Click(Find<Button>(window, "Reset shortcuts for Display"));
                 Assert.Equal(DisplayShortcutLogic.DefaultShortcut, settings.DisplayPreviewShortcut);
@@ -199,17 +199,7 @@ public sealed class DisplayShortcutTests
     }
 
     private static void WithSettings(Action<DashboardSettings> body)
-    {
-        var previous = DashboardSettings.DataDirectory;
-        var directory = Path.Combine(Path.GetTempPath(), "ClassroomWidgetsTests", Guid.NewGuid().ToString("N"));
-        DashboardSettings.UseDataDirectory(directory);
-        try { WpfTestHost.Run(() => body(new DashboardSettings())); }
-        finally
-        {
-            DashboardSettings.UseDataDirectory(previous);
-            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
-        }
-    }
+        => WpfTestHost.RunWithTempSettings(() => body(new DashboardSettings()));
 
     private static void AssertActive(WidgetShortcutManager shortcuts, WidgetShortcutAction action)
         => Assert.Equal(WidgetShortcutStatus.Active, shortcuts.StatusFor(DisplayShortcutLogic.WidgetType, action).Status);
@@ -235,25 +225,7 @@ public sealed class DisplayShortcutTests
     }
 
     private static T Find<T>(DependencyObject root, string name) where T : DependencyObject
-        => Assert.Single(Descendants<T>(root), control => AutomationProperties.GetName(control) == name);
-
-    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
-    {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-        {
-            var child = VisualTreeHelper.GetChild(root, index);
-            if (child is T match) yield return match;
-            foreach (var descendant in Descendants<T>(child)) yield return descendant;
-        }
-    }
-
-    private static void SaveWindow(string name, Window window)
-    {
-        window.UpdateLayout();
-        var bitmap = new RenderTargetBitmap((int)window.ActualWidth * 2, (int)window.ActualHeight * 2, 192, 192, PixelFormats.Pbgra32);
-        bitmap.Render(window);
-        WpfTestHost.SaveEvidence(name, bitmap);
-    }
+        => Assert.Single(WpfTestHost.Descendants<T>(root), control => AutomationProperties.GetName(control) == name);
 
     [DllImport("user32.dll")]
     private static extern void keybd_event(byte virtualKey, byte scanCode, uint flags, nuint extraInfo);

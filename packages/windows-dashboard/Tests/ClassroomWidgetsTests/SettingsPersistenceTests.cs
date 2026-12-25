@@ -77,7 +77,7 @@ public sealed class SettingsPersistenceTests
         }
         finally
         {
-            SaveEvidence("214-kill-while-saving.txt", log.ToString());
+            WpfTestHost.SaveEvidenceText("214-kill-while-saving.txt", log.ToString());
             if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
         }
     }
@@ -135,7 +135,7 @@ public sealed class SettingsPersistenceTests
             Assert.Equal(2, Directory.GetFiles(directory, "settings.corrupt-*.json").Length);
             Assert.Equal(truncated, File.ReadAllBytes(aside));
             Assert.Empty(Directory.GetFiles(directory, "*.tmp"));
-            SaveEvidence("214-corrupt-aside.txt", string.Join(Environment.NewLine, Directory.GetFiles(directory).Select(Path.GetFileName)));
+            WpfTestHost.SaveEvidenceText("214-corrupt-aside.txt", string.Join(Environment.NewLine, Directory.GetFiles(directory).Select(Path.GetFileName)));
         });
     }
 
@@ -163,7 +163,7 @@ public sealed class SettingsPersistenceTests
             original.LinkShortenerDomain = "go.next.edu";
             original.Save();
             Assert.Equal("go.next.edu", DashboardSettings.ReadSettings().LinkShortenerDomain);
-            SaveEvidence("214-unreadable-kept.txt", $"locked during read: defaults loaded, save skipped, settings.json unchanged ({bytes.Length} bytes)");
+            WpfTestHost.SaveEvidenceText("214-unreadable-kept.txt", $"locked during read: defaults loaded, save skipped, settings.json unchanged ({bytes.Length} bytes)");
         });
     }
 
@@ -198,7 +198,7 @@ public sealed class SettingsPersistenceTests
                 var status = shortcuts.StatusFor(DisplayShortcutLogic.WidgetType, WidgetShortcutAction.Show).Status;
                 settings.NotifyChanged();
 
-                SaveEvidence("214-hotkey-conflict.txt", $"re-registrations while held={whileHeld}, after release={afterRelease}, status after release={status}, after a further change={registrations}");
+                WpfTestHost.SaveEvidenceText("214-hotkey-conflict.txt", $"re-registrations while held={whileHeld}, after release={afterRelease}, status after release={status}, after a further change={registrations}");
                 Assert.Equal(0, whileHeld);
                 Assert.Equal(1, afterRelease);
                 Assert.Equal(WidgetShortcutStatus.Active, status);
@@ -253,7 +253,7 @@ public sealed class SettingsPersistenceTests
                 WpfTestHost.PumpUntil(() => changes > 0, TimeSpan.FromSeconds(5), "the settings commit after typing pauses");
                 WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(500));
                 var saved = DashboardSettings.DeserializeSettings(File.ReadAllText(path))!;
-                SaveEvidence("214-typing.txt",
+                WpfTestHost.SaveEvidenceText("214-typing.txt",
                     $"keystrokes={domain.Length + key.Length}, saves and applies={changes}, hotkey re-registrations={registrations}, saved domain={saved.LinkShortenerDomain}");
                 Assert.Equal(1, changes);
                 Assert.Equal(0, registrations);
@@ -290,7 +290,7 @@ public sealed class SettingsPersistenceTests
             var saved = DashboardSettings.DeserializeSettings(File.ReadAllText(path))!.LinkShortenerDomain;
             var changesAtClose = changes;
             WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(500));
-            SaveEvidence("214-close-before-pause.txt", $"saves and applies at close={changesAtClose}, after 500 ms={changes}, saved domain={saved}");
+            WpfTestHost.SaveEvidenceText("214-close-before-pause.txt", $"saves and applies at close={changesAtClose}, after 500 ms={changes}, saved domain={saved}");
             Assert.Equal(1, changesAtClose);
             Assert.Equal("go.closed.edu", saved);
             Assert.Equal(1, changes);
@@ -339,14 +339,6 @@ public sealed class SettingsPersistenceTests
             DashboardSettings.UseDataDirectory(previous);
             Directory.Delete(directory, recursive: true);
         }
-    }
-
-    private static void SaveEvidence(string name, string text)
-    {
-        var evidence = Environment.GetEnvironmentVariable("CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR");
-        if (string.IsNullOrEmpty(evidence)) return;
-        Directory.CreateDirectory(evidence);
-        File.WriteAllText(Path.Combine(evidence, name), text);
     }
 
     [DllImport("user32.dll", SetLastError = true)]

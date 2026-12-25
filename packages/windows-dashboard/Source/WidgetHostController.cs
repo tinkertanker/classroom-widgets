@@ -128,22 +128,11 @@ public sealed class WidgetHostController
         if (!applied) DashboardLog.Warn($"Host refused to add widget type {widgetType}");
     }
 
-    public async Task ShowWidgetAsync(int widgetType)
+    /// <summary>Runs a widget shortcut: ShowWidget, DismissWidget or ToggleWidget.</summary>
+    public async Task PerformShortcutAsync(PanelHostMethod method, int widgetType)
     {
         if (!_initialized || !IsAvailable) return;
-        await CallHostAsync(PanelHostMethod.ShowWidget, widgetType.ToString());
-    }
-
-    public async Task DismissWidgetAsync(int widgetType)
-    {
-        if (!_initialized || !IsAvailable) return;
-        await CallHostAsync(PanelHostMethod.DismissWidget, widgetType.ToString());
-    }
-
-    public async Task ToggleWidgetAsync(int widgetType)
-    {
-        if (!_initialized || !IsAvailable) return;
-        await CallHostAsync(PanelHostMethod.ToggleWidget, widgetType.ToString());
+        await CallHostAsync(method, widgetType.ToString());
     }
 
     public void MoveSelectedWidget(MoveDirection direction) => _coordinator.MoveSelectedPanel(direction);
@@ -248,33 +237,17 @@ public sealed class WidgetHostController
 
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
-        if (!DashboardWebView.IsAllowed(args.Source)) return;
-        JsonDocument document;
-        try
+        using var document = DashboardWebView.ReadMessage(args, "classroomDashboard", out var type);
+        if (document is null || type != "widget-panels-changed") return;
+
+        var inventory = WidgetPanelInventory.FromMessage(document.RootElement);
+        if (inventory is null)
         {
-            document = JsonDocument.Parse(args.WebMessageAsJson);
-        }
-        catch (JsonException)
-        {
+            DashboardLog.Warn("Ignoring malformed widget inventory");
             return;
         }
-
-        using (document)
-        {
-            var body = document.RootElement;
-            if (body.ValueKind != JsonValueKind.Object) return;
-            if (!body.TryGetProperty("handler", out var handler) || handler.ValueKind != JsonValueKind.String || handler.GetString() != "classroomDashboard") return;
-            if (!body.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String || type.GetString() != "widget-panels-changed") return;
-
-            var inventory = WidgetPanelInventory.FromMessage(body);
-            if (inventory is null)
-            {
-                DashboardLog.Warn("Ignoring malformed widget inventory");
-                return;
-            }
-            if (PerfLog.Enabled) PerfLog.Mark("host.inventory", detail: $"widgets={inventory.Widgets.Count};options={inventory.Options?.Count ?? -1}");
-            ReconcileWidgetPanels(inventory);
-        }
+        if (PerfLog.Enabled) PerfLog.Mark("host.inventory", detail: $"widgets={inventory.Widgets.Count};options={inventory.Options?.Count ?? -1}");
+        ReconcileWidgetPanels(inventory);
     }
 
     private void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs args)

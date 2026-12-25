@@ -318,18 +318,7 @@ public sealed class DisplayCaptureSessionTests
     public void BriefCaptureFailuresAreRetriedAndPersistentOnesReported()
     {
         // Failures are logged; keep them out of the developer's real log.
-        var realDataDirectory = DashboardSettings.DataDirectory;
-        var testDataDirectory = Path.Combine(Path.GetTempPath(), "ClassroomWidgetsTests", Guid.NewGuid().ToString("N"));
-        DashboardSettings.UseDataDirectory(testDataDirectory);
-        try
-        {
-            WpfTestHost.Run(RetryScenarios);
-        }
-        finally
-        {
-            DashboardSettings.UseDataDirectory(realDataDirectory);
-            if (Directory.Exists(testDataDirectory)) Directory.Delete(testDataDirectory, recursive: true);
-        }
+        WpfTestHost.RunWithTempSettings(RetryScenarios);
     }
 
     private static void RetryScenarios()

@@ -53,12 +53,7 @@ public sealed class NativeMovementTests
         }
         var output = stdout.GetAwaiter().GetResult() + stderr.GetAwaiter().GetResult();
         Console.WriteLine(output);
-        var evidence = Environment.GetEnvironmentVariable("CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR");
-        if (!string.IsNullOrEmpty(evidence))
-        {
-            Directory.CreateDirectory(evidence);
-            File.WriteAllText(Path.Combine(evidence, $"movement-{scenario}.log"), output);
-        }
+        WpfTestHost.SaveEvidenceText($"movement-{scenario}.log", output);
         Assert.True(process.ExitCode == 0, output);
     }
 
@@ -302,9 +297,9 @@ public sealed class NativeMovementTests
         }
     }
 
-    private static T Field<T>(object owner, string name)
+    internal static T Field<T>(object owner, string name)
         => (T)owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(owner)!;
-    private static List<WidgetPanelWindow> Panels(WidgetHostController host)
+    internal static List<WidgetPanelWindow> Panels(WidgetHostController host)
         => Field<Dictionary<string, WidgetPanelWindow>>(host.Coordinator, "_panels").Values.ToList();
     private static IntPtr Handle(Window window) => new WindowInteropHelper(window).Handle;
     private static string ScreenOf(Window window) => Forms.Screen.FromHandle(Handle(window)).DeviceName;

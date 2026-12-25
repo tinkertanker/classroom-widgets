@@ -74,9 +74,9 @@ public sealed class WebViewRecoveryTests
             Assert.Equal(0.65, ((System.Windows.Media.SolidColorBrush)list.Resources["PanelBackground"]).Opacity);
             panels.Last().Activate();
             Assert.Equal(new System.Windows.Interop.WindowInteropHelper(panels.Last()).Handle, Order()[0]);
-            Complete(host.ToggleWidgetAsync(1));
+            Complete(host.PerformShortcutAsync(PanelHostMethod.ToggleWidget, 1));
             WpfTestHost.PumpUntil(() => !panels[1].IsVisible, TimeSpan.FromSeconds(15), "hidden Timer");
-            Complete(host.ShowWidgetAsync(1));
+            Complete(host.PerformShortcutAsync(PanelHostMethod.ShowWidget, 1));
             WpfTestHost.PumpUntil(() => panels[1].IsVisible, TimeSpan.FromSeconds(15), "unhidden Timer");
             list.Hide();
             host.Coordinator.Activate();
@@ -125,8 +125,7 @@ public sealed class WebViewRecoveryTests
                     overlappedRecovery = Field<bool>(host, "_recoveryInProgress");
                     Log($"D11 BrowserProcessExited during active recovery: {overlappedRecovery}");
                 };
-                var crash = View(host).CoreWebView2.CallDevToolsProtocolMethodAsync("Page.crash", "{}");
-                _ = crash.ContinueWith(task => _ = task.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                CrashRenderer(View(host));
                 WpfTestHost.PumpUntil(() => rendererFailed && Field<bool>(host, "_recoveryInProgress"),
                     TimeSpan.FromSeconds(15), "host collecting checkpoints after renderer failure");
                 Log("D11 browser exit injected while renderer recovery is collecting checkpoints");
@@ -202,21 +201,7 @@ public sealed class WebViewRecoveryTests
             contentProperty.AddValueChanged(hostWindow, replaced);
             try
             {
-                Script(View(list), """
-                    (() => {
-                        const post = window.chrome.webview.postMessage.bind(window.chrome.webview);
-                        window.chrome.webview.postMessage = message => {
-                            if (message.type === 'panel-writes-checkpoint') setTimeout(() => post(message), 600);
-                            else post(message);
-                        };
-                        const take = window.classroomWidgetPanel.takePendingState;
-                        window.classroomWidgetPanel.takePendingState = () => {
-                            const change = take();
-                            window.__consumedEdit = change?.state?.inputs?.[0];
-                            return change;
-                        };
-                    })()
-                    """);
+                Script(View(list), DelayCheckpointAndTrackConsumedEdit);
                 if (duringReplay)
                 {
                     var blockReplay = View(host).CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("""
@@ -244,8 +229,7 @@ public sealed class WebViewRecoveryTests
                 Assert.False(preparation.IsCompleted);
                 if (duringReplay)
                 {
-                    var crash = View(host).CoreWebView2.CallDevToolsProtocolMethodAsync("Page.crash", "{}");
-                    _ = crash.ContinueWith(task => _ = task.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                    CrashRenderer(View(host));
                     WpfTestHost.PumpUntil(() => SafeBool(View(host), "window.__blockedRecoveryWrites > 0"),
                         TimeSpan.FromSeconds(15), "actual renderer recovery replay awaiting an accepted write");
                     Log("replacement initialization: real renderer recovery has ABC replay pending before the second browser failure");
@@ -302,8 +286,7 @@ public sealed class WebViewRecoveryTests
                 failed |= args.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited;
             // Target this page, not an arbitrary renderer PID which may belong
             // to another application. The response can fault when it crashes.
-            var crash = View(launcher).CoreWebView2.CallDevToolsProtocolMethodAsync("Page.crash", "{}");
-            _ = crash.ContinueWith(task => _ = task.Exception, TaskContinuationOptions.OnlyOnFaulted);
+            CrashRenderer(View(launcher));
             WpfTestHost.PumpUntil(() => failed, TimeSpan.FromSeconds(15), "the launcher renderer failure event");
             Log("D12 Page.crash produced RenderProcessExited for the launcher");
             launcher.Hide();
@@ -375,21 +358,7 @@ public sealed class WebViewRecoveryTests
             WpfTestHost.PumpFor(TimeSpan.FromSeconds(7));
             EnterText(View(list), "ABC");
             Assert.Equal("AB", ListState(host));
-            Script(View(list), """
-                (() => {
-                    const post = window.chrome.webview.postMessage.bind(window.chrome.webview);
-                    window.chrome.webview.postMessage = message => {
-                        if (message.type === 'panel-writes-checkpoint') setTimeout(() => post(message), 600);
-                        else post(message);
-                    };
-                    const take = window.classroomWidgetPanel.takePendingState;
-                    window.classroomWidgetPanel.takePendingState = () => {
-                        const change = take();
-                        window.__consumedEdit = change?.state?.inputs?.[0];
-                        return change;
-                    };
-                })()
-                """);
+            Script(View(list), DelayCheckpointAndTrackConsumedEdit);
             var oldInstance = Field<WidgetPanelInventory>(host.Coordinator, "_lastInventory").HostInstanceId;
             var browserId = View(host).CoreWebView2.BrowserProcessId;
             var failedDuringPreparation = false;
@@ -416,8 +385,7 @@ public sealed class WebViewRecoveryTests
             }
             else
             {
-                var crash = View(host).CoreWebView2.CallDevToolsProtocolMethodAsync("Page.crash", "{}");
-                _ = crash.ContinueWith(task => _ = task.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                CrashRenderer(View(host));
             }
             WpfTestHost.PumpUntil(() => failedDuringPreparation, TimeSpan.FromSeconds(15), "actual host failure during preparation");
             Complete(preparation);
@@ -529,6 +497,30 @@ public sealed class WebViewRecoveryTests
         catch (InvalidOperationException) { return null; }
     }
 
+    // Delays the panel's writes checkpoint by 600 ms and records the edit takePendingState consumed.
+    private const string DelayCheckpointAndTrackConsumedEdit = """
+        (() => {
+            const post = window.chrome.webview.postMessage.bind(window.chrome.webview);
+            window.chrome.webview.postMessage = message => {
+                if (message.type === 'panel-writes-checkpoint') setTimeout(() => post(message), 600);
+                else post(message);
+            };
+            const take = window.classroomWidgetPanel.takePendingState;
+            window.classroomWidgetPanel.takePendingState = () => {
+                const change = take();
+                window.__consumedEdit = change?.state?.inputs?.[0];
+                return change;
+            };
+        })()
+        """;
+
+    // The DevTools response can fault when the renderer crashes.
+    private static void CrashRenderer(WebView2 view)
+    {
+        var crash = view.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.crash", "{}");
+        _ = crash.ContinueWith(task => _ = task.Exception, TaskContinuationOptions.OnlyOnFaulted);
+    }
+
     private static JsonElement Script(WebView2 view, string script)
     {
         var task = view.CoreWebView2.ExecuteScriptAsync(script);
@@ -545,10 +537,8 @@ public sealed class WebViewRecoveryTests
 
     private static WebView2 View(object owner) => owner is WidgetPanelWindow panel ? panel.WebView : Field<WebView2>(owner, "_webView");
     private static WidgetPanelDescriptor Descriptor(WidgetPanelWindow panel) => Field<WidgetPanelDescriptor>(panel, "_descriptor");
-    private static List<WidgetPanelWindow> Panels(WidgetHostController host)
-        => Field<Dictionary<string, WidgetPanelWindow>>(host.Coordinator, "_panels").Values.ToList();
-    private static T Field<T>(object owner, string name)
-        => (T)owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(owner)!;
+    private static List<WidgetPanelWindow> Panels(WidgetHostController host) => NativeMovementTests.Panels(host);
+    private static T Field<T>(object owner, string name) => NativeMovementTests.Field<T>(owner, name);
 
     private static void Capture(string name, WebView2 view)
     {
