@@ -35,6 +35,10 @@
 // - Late join snapshots expose feedback aggregates, while teacher state loses
 //   them if the student serializer changes the full serializer by mistake.
 // - An unsupported roomType injects a physical line into the error log.
+// - A host creates a room under a missing or oversized widgetId and every
+//   student is sent it; or the 100-character IDs other handlers accept fail.
+// - Drop Box "Clear all" leaves submissions on the server, where they still
+//   count toward the room's cap; or a student can clear the teacher's box.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { mkdirSync, writeFileSync } = require('node:fs');
@@ -187,6 +191,62 @@ process.on('exit', (status) => {
         assert.ok(!errors.join('\n').includes('\nFORGED_ROOM_RECORD'));
       } finally {
         console.error = originalError;
+      }
+    });
+
+    await check('createRoom refuses a missing or oversized widgetId and tells no student; 100 characters still work', async () => {
+      const session = sessionManager.getSession(otherTeacher.code);
+      for (const widgetId of [undefined, '', 'w'.repeat(101), 'w'.repeat(100_000)]) {
+        const result = await otherTeacher.timeout(3000).emitWithAck('session:createRoom', {
+          sessionCode: otherTeacher.code, roomType: 'poll', widgetId
+        });
+        assert.equal(result.success, false, `widgetId of length ${widgetId?.length} was accepted`);
+      }
+      assert.equal(session.activeRooms.size, 0);
+      await delay(100);
+      assert.equal(mallory.inbox.filter(([event]) => event === 'session:roomCreated').length, 0);
+      const longest = await otherTeacher.timeout(3000).emitWithAck('session:createRoom', {
+        sessionCode: otherTeacher.code, roomType: 'poll', widgetId: 'w'.repeat(100)
+      });
+      assert.equal(longest.success, true, errorOf(longest));
+      await delay(100);
+      assert.equal(mallory.inbox.filter(([event, d]) => event === 'session:roomCreated' && d.widgetId === 'w'.repeat(100)).length, 1);
+    });
+
+    await check('only the host clears the Drop Box, and clearing frees the submission limit', async () => {
+      const linkShare = sessionManager.getSession(code).getRoom('linkShare', 'ls-1');
+      const { LIMITS } = require('../src/config/constants');
+      const student = await join(code, 'Drop Box student');
+      const submit = () => student.timeout(1500).emitWithAck('session:linkShare:submit',
+        { sessionCode: code, widgetId: 'ls-1', content: 'https://example.com/drop' });
+      assert.equal((await submit()).success, true);
+      const before = linkShare.submissions.length;
+      student.emit('session:linkShare:clearAll', { sessionCode: code, widgetId: 'ls-1' });
+      await delay(150);
+      assert.equal(linkShare.submissions.length, before, 'a student cleared the Drop Box');
+      while (linkShare.submissions.length < LIMITS.MAX_SUBMISSIONS_PER_ROOM) linkShare.addSubmission('Filler', 'text', false);
+      try {
+        assert.match(errorOf(await submit()), /full/i);
+        linkShare.submissions.length -= 1;
+        // The teacher is told after any submission the server accepted first,
+        // so a row that arrives after the teacher's own clear is removed too
+        const racer = await join(code, 'Drop Box racer');
+        const accepted = await racer.timeout(1500).emitWithAck('session:linkShare:submit',
+          { sessionCode: code, widgetId: 'ls-1', content: 'Just before the clear' });
+        assert.equal(accepted.success, true);
+        teacher.emit('session:linkShare:clearAll', { sessionCode: code, widgetId: 'ls-1' });
+        await waitFor(teacher, 'linkShare:allCleared', d => d.widgetId === 'ls-1');
+        const index = (match) => teacher.inbox.findIndex(match);
+        const added = index(([e, d]) => e === 'linkShare:submissionAdded' && d.content === 'Just before the clear');
+        const cleared = index(([e, d]) => e === 'linkShare:allCleared' && d.widgetId === 'ls-1');
+        assert.ok(added >= 0 && added < cleared, `submission at ${added}, clear at ${cleared}`);
+        assert.equal(linkShare.submissions.length, 0);
+        assert.equal(received(student, 'linkShare:allCleared', 'ls-1'), 0, 'a student was sent the clear');
+        assert.equal((await submit()).success, true, 'a submission after the clear was refused');
+        assert.equal(linkShare.submissions.length, 1);
+      } finally {
+        // Later checks submit to this room
+        linkShare.submissions.length = Math.min(linkShare.submissions.length, 1);
       }
     });
 

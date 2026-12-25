@@ -3,7 +3,9 @@
 // Starts the real server, teacher app and student app on free ports, starts a
 // Drop Box in the teacher app, joins it from four student pages that submit
 // through the student UI, then copies and downloads the submissions and checks
-// what the teacher gets. From the repository root:
+// what the teacher gets. Then it clears the box, has one more student submit,
+// and reloads the teacher page to check only that submission comes back. From
+// the repository root:
 //
 //   pnpm --filter @classroom-widgets/teacher e2e:dropbox
 //
@@ -15,7 +17,8 @@
 // temp directory's classroom-widgets-test-evidence/dropbox-export):
 // dropbox-export.txt (every step and what it observed), clipboard.txt,
 // download.csv (the downloaded file, byte for byte), and screenshots
-// 1-empty.png, 2-submissions.png and 3-copied.png (failure.png if a step fails).
+// 1-empty.png, 2-submissions.png, 3-copied.png and 4-cleared-after-reload.png
+// (failure.png if a step fails).
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,7 +26,7 @@ import { chromium } from 'playwright-core';
 import { createStepLog, joinAsStudent, newTeacherContext, prepareEvidence, startStack } from './harness.mjs';
 
 const evidence = prepareEvidence('dropbox-export', ['dropbox-export.txt', 'clipboard.txt', 'download.csv',
-  '1-empty.png', '2-submissions.png', '3-copied.png', 'failure.png']);
+  '1-empty.png', '2-submissions.png', '3-copied.png', '4-cleared-after-reload.png', 'failure.png']);
 
 const STUDENTS = [
   { name: 'Ada Lim', content: 'example.com/ada-project', expected: 'https://example.com/ada-project', type: 'Link' },
@@ -137,6 +140,26 @@ try {
     assert.match(submittedAt, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
   });
   step(`PASS Download CSV saved ${download.suggestedFilename()} with a BOM, a header and ${STUDENTS.length} rows that parse back to the submitted values, "=1+1" exported as "'=1+1" (download.csv)`);
+
+  // A reload restores the Drop Box from the server, so cleared submissions
+  // must be gone there too. Only the one made after the clear may come back.
+  const dropBox = teacherPage.locator('.widget-surface', { hasText: 'Drop Box ·' });
+  const countIs = (count) => teacherPage.getByText(`Drop Box · ${count}`).waitFor();
+  await dropBox.hover();
+  teacherPage.once('dialog', (dialog) => dialog.accept());
+  await teacherPage.getByTitle('Clear all').click();
+  await countIs('0 submissions');
+  const lateStudent = await joinAsStudent(browser, studentUrl, code, 'Eve');
+  await lateStudent.getByRole('textbox', { name: 'Share a Link or Text' }).fill('After the clear');
+  await lateStudent.getByRole('button', { name: 'Submit' }).click();
+  await lateStudent.getByText('Submitted successfully!').waitFor();
+  await countIs('1 submission');
+  await teacherPage.reload();
+  await teacherPage.getByText('After the clear', { exact: true }).waitFor();
+  const stats = await teacherPage.getByText(/^Drop Box · \d+ submissions?$/).textContent();
+  assert.equal(stats, 'Drop Box · 1 submission', 'cleared submissions came back after a reload');
+  await teacherPage.screenshot({ path: join(evidence, '4-cleared-after-reload.png') });
+  step('PASS Clear all clears the server: after a reload only the submission made after the clear is back (4-cleared-after-reload.png)');
   step('RESULT: PASS');
 } catch (error) {
   failed = true;

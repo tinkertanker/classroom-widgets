@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Socket } from 'socket.io-client';
 import { getSocket } from './services/socket';
 import { useRoomAnimations } from './hooks/useRoomAnimations';
-import { useSessionRecovery } from './hooks/useSessionRecovery';
 import { useCompactHeader } from './hooks/useCompactHeader';
 import JoinForm from './components/JoinForm';
 import AdminPanel from './components/AdminPanel';
@@ -15,7 +14,6 @@ import {
   type SessionJoinedEvent,
   type SessionRoomCreatedEvent,
   type SessionRoomEvent,
-  type SessionRoomSnapshot,
   type SessionWidgetStateChangedEvent
 } from './utils/joinedRooms';
 
@@ -46,11 +44,16 @@ const App: React.FC = () => {
   });
   const { headerRef, isScrolled } = useCompactHeader();
   const [isConnected, setIsConnected] = useState(false);
+  // Reconnected, waiting for the server to take this student back
+  const [isRecovering, setIsRecovering] = useState(false);
   const [hostConnected, setHostConnected] = useState(true);
   // Why the student was removed from a session; announced and shown in the empty state.
   const [sessionEndMessage, setSessionEndMessage] = useState<string | null>(null);
-  const [primarySocket, setPrimarySocket] = useState<Socket | null>(null);
   const socketRefs = useRef<Map<string, Socket>>(new Map());
+  const joinedRoomsRef = useRef(joinedRooms);
+  useEffect(() => {
+    joinedRoomsRef.current = joinedRooms;
+  }, [joinedRooms]);
 
   useEffect(() => {
     if (studentName) {
@@ -70,40 +73,6 @@ const App: React.FC = () => {
   const toggleDarkMode = () => {
     setIsDarkMode((prev: boolean) => !prev);
   };
-
-  const { isRecovering } = useSessionRecovery({
-    socket: primarySocket,
-    sessionCode: currentSessionCode,
-    isConnected,
-    onSessionRestored: (activeRooms) => {
-      // Rebuild the list from the server's view of the session. Rooms we already show are
-      // updated in place (same identity -> same card id and position, so no duplicate and
-      // no remount) and rooms the server no longer reports are dropped.
-      const restoredRooms: JoinedRoom[] = (activeRooms as SessionRoomSnapshot[]).map((roomData) => createJoinedRoom({
-        code: currentSessionCode,
-        roomType: roomData.roomType,
-        widgetId: roomData.widgetId,
-        data: roomData.room,
-        studentName: studentName,
-        studentId: primarySocket?.id || '',
-        socket: primarySocket!
-      }));
-
-      setJoinedRooms(prev => {
-        const restoredKeys = new Set(restoredRooms.map(roomIdentity));
-        const merged = restoredRooms.reduce((rooms, room) => upsertJoinedRoom(rooms, room), prev);
-        return merged.filter(room => restoredKeys.has(roomIdentity(room)));
-      });
-    },
-    onSessionLost: () => {
-      setSessionEndMessage(SESSION_LOST_MESSAGE);
-      setCurrentSessionCode('');
-      setJoinedRooms([]);
-      setPrimarySocket(null);
-      socketRefs.current.clear();
-    }
-  });
-
 
   useEffect(() => {
     return () => {
@@ -146,43 +115,43 @@ const App: React.FC = () => {
     const sessionId = `${code}-${Date.now()}`;
 
     socketRefs.current.set(sessionId, newSocket);
-    setPrimarySocket(newSocket);
 
     // A rejoin after a reconnect can fail when the session ended while this
     // student was offline; the first join's failure is reported by the form.
     let hasJoined = false;
 
+    // The server forgets a student when their socket drops, so every
+    // connection, first or after a reconnect, joins exactly once
     newSocket.on('connect', () => {
       setIsConnected(true);
+      if (hasJoined) setIsRecovering(true);
       newSocket.emit('session:join', { code, name: name || studentName, studentId: newSocket.id });
     });
 
     newSocket.on('session:joined', (joinData: SessionJoinedEvent) => {
+      setIsRecovering(false);
       if (joinData.success && joinData.activeRooms) {
         setCurrentSessionCode(code);
         setSessionEndMessage(null);
         hasJoined = true;
 
-        joinData.activeRooms.forEach((roomData) => {
-          const newRoom = createJoinedRoom({
-            code,
-            roomType: roomData.roomType,
-            widgetId: roomData.widgetId,
-            data: roomData.room,
-            studentName: name || studentName,
-            studentId: newSocket.id || '',
-            socket: newSocket
-          });
-          const roomId = newRoom.id;
-
-          // Insert (newest first) or refresh - a reconnect replays this event for every
-          // room we already joined, so this must never append blindly
-          setJoinedRooms(prev => upsertJoinedRoom(prev, newRoom));
-
-          // Animate room entry. If the room was already in the list it kept its old id,
-          // so this freshly-generated roomId matches nothing and no card re-animates.
-          animateRoomEnter(roomId);
-        });
+        const rooms = joinData.activeRooms.map((roomData) => createJoinedRoom({
+          code,
+          roomType: roomData.roomType,
+          widgetId: roomData.widgetId,
+          data: roomData.room,
+          studentName: name || studentName,
+          studentId: newSocket.id || '',
+          socket: newSocket
+        }));
+        // Match the server's view: rooms already shown keep their card id and
+        // position, and rooms closed while this student was offline go
+        const keys = new Set(rooms.map(roomIdentity));
+        setJoinedRooms(prev => rooms
+          .reduce((list, room) => upsertJoinedRoom(list, room), prev)
+          .filter(room => keys.has(roomIdentity(room))));
+        // A room already shown kept its old id, so its card does not re-animate
+        rooms.forEach(room => animateRoomEnter(room.id));
       } else {
         // Clean up on failure. The reason reaches the join form through
         // joinOutcome below; throwing here would only be an uncaught error.
@@ -235,20 +204,19 @@ const App: React.FC = () => {
       animateRoomEnter(roomId);
     });
 
+    // Updaters must stay pure (React may run them twice), so the leave
+    // animation starts from the committed list. A room created and closed
+    // before React committed it is not in that list yet: remove it by identity.
     newSocket.on('session:roomClosed', (data: SessionRoomEvent) => {
-      setJoinedRooms(prev => {
-        const roomToRemove = prev.find(r =>
-          r.code === code &&
-          r.type === data.roomType &&
-          r.widgetId === data.widgetId
-        );
-        if (roomToRemove) {
-          animateRoomLeave(roomToRemove.id, () => {
-            setJoinedRooms(rooms => rooms.filter(r => r.id !== roomToRemove.id));
-          });
-        }
-        return prev;
-      });
+      const closes = (r: JoinedRoom) => r.code === code && r.type === data.roomType && r.widgetId === data.widgetId;
+      const roomToRemove = joinedRoomsRef.current.find(closes);
+      if (roomToRemove) {
+        animateRoomLeave(roomToRemove.id, () => {
+          setJoinedRooms(rooms => rooms.filter(r => r.id !== roomToRemove.id));
+        });
+      } else {
+        setJoinedRooms(rooms => rooms.filter(r => !closes(r)));
+      }
     });
 
     newSocket.on('session:widgetStateChanged', (data: SessionWidgetStateChangedEvent) => {
@@ -286,12 +254,7 @@ const App: React.FC = () => {
       setIsConnected(false);
     });
 
-    try {
-      await joinOutcome;
-    } catch (error) {
-      setPrimarySocket(current => (current === newSocket ? null : current));
-      throw error;
-    }
+    await joinOutcome;
   };
 
   const handleLeaveSession = () => {
@@ -307,7 +270,7 @@ const App: React.FC = () => {
 
     setCurrentSessionCode('');
     setIsConnected(false);
-    setPrimarySocket(null);
+    setIsRecovering(false);
   };
 
 

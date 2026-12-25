@@ -276,6 +276,14 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         callback({ success: false, error: 'Session not found' });
         return;
       }
+
+      // The ID keys the room and is sent to every student, so cap it as every
+      // other handler does
+      const widgetValidation = validators.widgetId(widgetId);
+      if (!widgetValidation.valid) {
+        callback({ success: false, error: widgetValidation.error });
+        return;
+      }
       
       const roomId = session._roomKey(roomType, widgetId);
 
