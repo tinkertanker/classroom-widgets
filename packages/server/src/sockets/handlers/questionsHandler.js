@@ -4,7 +4,7 @@ const { validators } = require('../../utils/validation');
 const { logger } = require('../../utils/logger');
 const { createErrorResponse, createSuccessResponse, createRateLimitResponse } = require('../../utils/errors');
 const { eventRateLimiter } = require('../../middleware/socketAuth');
-const { resolveRoom, resolveHostRoom, isHostRejection, resolveParticipantSession, resolveReadableRoom } = require('./resolveHostRoom');
+const { resolveRoom, resolveHostEvent, resolveParticipantSession, resolveReadableRoom } = require('./resolveHostRoom');
 
 /**
  * Handle questions related socket events
@@ -107,26 +107,10 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
 
   // Host marks question as answered
   socket.on(EVENTS.QUESTIONS.MARK_ANSWERED, (data) => {
-    const session = sessionManager.getSession(data.sessionCode || getCurrentSessionCode());
-
-    const guard = resolveHostRoom(session, socket, 'questions', QuestionsRoom, data.widgetId);
-    if (isHostRejection(guard.error)) {
-      logger.warn('questions:markAnswered', 'Unauthorized attempt');
-      return;
-    }
-
-    // Validate widget ID
-    const widgetValidation = validators.widgetId(data.widgetId);
-    if (!widgetValidation.valid) {
-      logger.warn('questions:markAnswered', widgetValidation.error);
-      return;
-    }
-
-    if (!guard.ok) {
-      logger.warn('questions:markAnswered', 'Room not found', { widgetId: data.widgetId });
-      return;
-    }
-    const { room, roomId: questionsRoomId } = guard;
+    const host = resolveHostEvent(sessionManager, socket, getCurrentSessionCode, data, 'questions', QuestionsRoom,
+      { tag: 'questions:markAnswered', notHost: 'Unauthorized attempt' });
+    if (!host) return;
+    const { session, room, roomId: questionsRoomId } = host;
 
     if (room.markAnswered(data.questionId)) {
       io.to(`${session.code}:${questionsRoomId}`).emit(EVENTS.QUESTIONS.QUESTION_ANSWERED, {
@@ -140,26 +124,10 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
 
   // Host deletes a question
   socket.on(EVENTS.QUESTIONS.DELETE, (data) => {
-    const session = sessionManager.getSession(data.sessionCode || getCurrentSessionCode());
-
-    const guard = resolveHostRoom(session, socket, 'questions', QuestionsRoom, data.widgetId);
-    if (isHostRejection(guard.error)) {
-      logger.warn('questions:delete', 'Unauthorized attempt');
-      return;
-    }
-
-    // Validate widget ID
-    const widgetValidation = validators.widgetId(data.widgetId);
-    if (!widgetValidation.valid) {
-      logger.warn('questions:delete', widgetValidation.error);
-      return;
-    }
-
-    if (!guard.ok) {
-      logger.warn('questions:delete', 'Room not found', { widgetId: data.widgetId });
-      return;
-    }
-    const { room, roomId: questionsRoomId } = guard;
+    const host = resolveHostEvent(sessionManager, socket, getCurrentSessionCode, data, 'questions', QuestionsRoom,
+      { tag: 'questions:delete', notHost: 'Unauthorized attempt' });
+    if (!host) return;
+    const { session, room, roomId: questionsRoomId } = host;
 
     if (room.deleteQuestion(data.questionId)) {
       io.to(`${session.code}:${questionsRoomId}`).emit(EVENTS.QUESTIONS.QUESTION_DELETED, {
@@ -173,26 +141,10 @@ module.exports = function questionsHandler(io, socket, sessionManager, getCurren
 
   // Host clears all questions
   socket.on(EVENTS.QUESTIONS.CLEAR_ALL, (data) => {
-    const session = sessionManager.getSession(data.sessionCode || getCurrentSessionCode());
-
-    const guard = resolveHostRoom(session, socket, 'questions', QuestionsRoom, data.widgetId);
-    if (isHostRejection(guard.error)) {
-      logger.warn('questions:clearAll', 'Unauthorized attempt');
-      return;
-    }
-
-    // Validate widget ID
-    const widgetValidation = validators.widgetId(data.widgetId);
-    if (!widgetValidation.valid) {
-      logger.warn('questions:clearAll', widgetValidation.error);
-      return;
-    }
-
-    if (!guard.ok) {
-      logger.warn('questions:clearAll', 'Room not found', { widgetId: data.widgetId });
-      return;
-    }
-    const { room, roomId: questionsRoomId } = guard;
+    const host = resolveHostEvent(sessionManager, socket, getCurrentSessionCode, data, 'questions', QuestionsRoom,
+      { tag: 'questions:clearAll', notHost: 'Unauthorized attempt' });
+    if (!host) return;
+    const { session, room, roomId: questionsRoomId } = host;
 
     room.clearAllQuestions();
 

@@ -4,7 +4,7 @@ const { validators } = require('../../utils/validation');
 const { logger } = require('../../utils/logger');
 const { createErrorResponse, createSuccessResponse, createRateLimitResponse } = require('../../utils/errors');
 const { eventRateLimiter } = require('../../middleware/socketAuth');
-const { resolveRoom, resolveHostRoom, isHostRejection, resolveParticipantSession, resolveReadableRoom } = require('./resolveHostRoom');
+const { resolveRoom, resolveHostEvent, resolveParticipantSession, resolveReadableRoom } = require('./resolveHostRoom');
 
 /**
  * Handle real-time feedback related socket events
@@ -108,25 +108,10 @@ module.exports = function rtFeedbackHandler(io, socket, sessionManager, getCurre
 
   // Handle reset request (host only)
   socket.on(EVENTS.RT_FEEDBACK.RESET, (data) => {
-    const session = sessionManager.getSession(data.sessionCode || getCurrentSessionCode());
-
-    const guard = resolveHostRoom(session, socket, 'rtfeedback', RTFeedbackRoom, data.widgetId);
-    if (isHostRejection(guard.error)) {
-      logger.warn('rtfeedback:reset', 'Unauthorized reset attempt');
-      return;
-    }
-
-    const widgetValidation = validators.widgetId(data.widgetId);
-    if (!widgetValidation.valid) {
-      logger.warn('rtfeedback:reset', widgetValidation.error);
-      return;
-    }
-
-    if (!guard.ok) {
-      logger.warn('rtfeedback:reset', 'Room not found', { widgetId: data.widgetId });
-      return;
-    }
-    const { room } = guard;
+    const host = resolveHostEvent(sessionManager, socket, getCurrentSessionCode, data, 'rtfeedback', RTFeedbackRoom,
+      { tag: 'rtfeedback:reset', notHost: 'Unauthorized reset attempt' });
+    if (!host) return;
+    const { session, room } = host;
 
     room.clearAllFeedback();
 

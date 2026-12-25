@@ -2,19 +2,12 @@ const express = require('express');
 const path = require('path');
 const { ipMissRateLimit } = require('../middleware/rateLimit');
 const { asyncHandler } = require('../middleware/errorHandler');
-const { isValidAdminToken } = require('../utils/adminToken');
+const { isValidAdminToken, bearerToken } = require('../utils/adminToken');
 const { SESSION_COOKIE } = require('../services/adminAuth');
 
 const DASHBOARD_PAGE = path.join(__dirname, '..', 'admin', 'dashboard.html');
 // The app icon, shared with the student app.
 const LOGO = path.join(__dirname, '..', '..', 'public', 'favicon.svg');
-
-const bearerToken = (req) => {
-  const header = req.headers.authorization;
-  return typeof header === 'string' && header.startsWith('Bearer ')
-    ? header.slice('Bearer '.length)
-    : undefined;
-};
 
 // The dashboard only ever posts to its own origin. Refusing other origins
 // stops another site signing an admin in or out behind their back.

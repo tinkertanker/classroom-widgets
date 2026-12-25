@@ -37,22 +37,26 @@ function createMockIO() {
   };
 }
 
+// Restores ADMIN_TOKEN after the test.
+function restoreAdminToken(t) {
+  const previousAdminToken = process.env.ADMIN_TOKEN;
+  t.after(() => {
+    if (previousAdminToken === undefined) {
+      delete process.env.ADMIN_TOKEN;
+    } else {
+      process.env.ADMIN_TOKEN = previousAdminToken;
+    }
+  });
+}
+
 describe('adminHandler: admin:getSessions', () => {
   const SESSION_CODE = 'TEST1';
   let socket;
   let session;
   let sessionManager;
-  let previousAdminToken;
 
   beforeEach((t) => {
-    previousAdminToken = process.env.ADMIN_TOKEN;
-    t.after(() => {
-      if (previousAdminToken === undefined) {
-        delete process.env.ADMIN_TOKEN;
-      } else {
-        process.env.ADMIN_TOKEN = previousAdminToken;
-      }
-    });
+    restoreAdminToken(t);
 
     socket = createMockSocket('admin-1');
     session = new Session(SESSION_CODE);
@@ -108,17 +112,9 @@ describe('adminHandler: admin:getSessions room summaries', () => {
   let socket;
   let session;
   let sessionManager;
-  let previousAdminToken;
 
   beforeEach((t) => {
-    previousAdminToken = process.env.ADMIN_TOKEN;
-    t.after(() => {
-      if (previousAdminToken === undefined) {
-        delete process.env.ADMIN_TOKEN;
-      } else {
-        process.env.ADMIN_TOKEN = previousAdminToken;
-      }
-    });
+    restoreAdminToken(t);
     process.env.ADMIN_TOKEN = ADMIN_TOKEN;
 
     io = createMockIO();

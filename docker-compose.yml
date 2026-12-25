@@ -22,7 +22,7 @@ services:
   backend:
     build:
       context: .
-      dockerfile: packages/server/Dockerfile
+      dockerfile: packages/server/Dockerfile.prod
     ports:
       - "3001:3001"
     environment:

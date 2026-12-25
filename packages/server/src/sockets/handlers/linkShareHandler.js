@@ -4,7 +4,7 @@ const { validators } = require('../../utils/validation');
 const { logger } = require('../../utils/logger');
 const { createErrorResponse, createSuccessResponse, createRateLimitResponse } = require('../../utils/errors');
 const { eventRateLimiter } = require('../../middleware/socketAuth');
-const { resolveRoom, resolveHostRoom, isHostRejection, resolveParticipantSession, resolveReadableRoom } = require('./resolveHostRoom');
+const { resolveRoom, resolveHostEvent, resolveParticipantSession, resolveReadableRoom } = require('./resolveHostRoom');
 
 /**
  * Handle link share related socket events
@@ -60,28 +60,13 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
 
     const isLink = validators.isLink(content, room.acceptMode);
 
-    if (room.acceptMode === 'links') {
-      // Links only mode - must be valid URL
-      const linkValidation = validators.link(content);
-      if (!linkValidation.valid) {
-        respond(createErrorResponse('INVALID_INPUT', linkValidation.error));
-        return;
-      }
-    } else {
-      // All mode - accept links or text (max 280 chars)
-      if (isLink) {
-        const linkValidation = validators.link(content);
-        if (!linkValidation.valid) {
-          respond(createErrorResponse('INVALID_INPUT', linkValidation.error));
-          return;
-        }
-      } else {
-        const textValidation = validators.textSubmission(content);
-        if (!textValidation.valid) {
-          respond(createErrorResponse('INVALID_INPUT', textValidation.error));
-          return;
-        }
-      }
+    // Links-only mode requires a valid URL; 'all' mode also accepts text (max 280 chars)
+    const contentValidation = room.acceptMode === 'links' || isLink
+      ? validators.link(content)
+      : validators.textSubmission(content);
+    if (!contentValidation.valid) {
+      respond(createErrorResponse('INVALID_INPUT', contentValidation.error));
+      return;
     }
 
     // Validate student name if provided
@@ -122,25 +107,10 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
 
   // Handle submission deletion (host only)
   socket.on(EVENTS.LINK_SHARE.DELETE, (data) => {
-    const session = sessionManager.getSession(data.sessionCode || getCurrentSessionCode());
-
-    const guard = resolveHostRoom(session, socket, 'linkShare', LinkShareRoom, data.widgetId);
-    if (isHostRejection(guard.error)) {
-      logger.warn('linkShare:delete', 'Unauthorized delete attempt');
-      return;
-    }
-
-    const widgetValidation = validators.widgetId(data.widgetId);
-    if (!widgetValidation.valid) {
-      logger.warn('linkShare:delete', widgetValidation.error);
-      return;
-    }
-
-    if (!guard.ok) {
-      logger.warn('linkShare:delete', 'Room not found', { widgetId: data.widgetId });
-      return;
-    }
-    const { room, roomId: linkShareRoomId } = guard;
+    const host = resolveHostEvent(sessionManager, socket, getCurrentSessionCode, data, 'linkShare', LinkShareRoom,
+      { tag: 'linkShare:delete', notHost: 'Unauthorized delete attempt' });
+    if (!host) return;
+    const { session, room, roomId: linkShareRoomId } = host;
 
     if (room.deleteSubmission(data.submissionId)) {
       io.to(`${session.code}:${linkShareRoomId}`).emit(EVENTS.LINK_SHARE.SUBMISSION_DELETED, {
@@ -155,26 +125,12 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
   // Host clears every submission. Teachers on older versions never send this
   // and keep clearing only their own screen.
   socket.on(EVENTS.LINK_SHARE.CLEAR_ALL, (data) => {
-    const session = sessionManager.getSession(data?.sessionCode || getCurrentSessionCode());
+    const host = resolveHostEvent(sessionManager, socket, getCurrentSessionCode, data ?? {}, 'linkShare', LinkShareRoom,
+      { tag: 'linkShare:clearAll', notHost: 'Unauthorized attempt' });
+    if (!host) return;
+    const { session, room } = host;
 
-    const guard = resolveHostRoom(session, socket, 'linkShare', LinkShareRoom, data?.widgetId);
-    if (isHostRejection(guard.error)) {
-      logger.warn('linkShare:clearAll', 'Unauthorized attempt');
-      return;
-    }
-
-    const widgetValidation = validators.widgetId(data?.widgetId);
-    if (!widgetValidation.valid) {
-      logger.warn('linkShare:clearAll', widgetValidation.error);
-      return;
-    }
-
-    if (!guard.ok) {
-      logger.warn('linkShare:clearAll', 'Room not found', { widgetId: data?.widgetId });
-      return;
-    }
-
-    guard.room.clearAllSubmissions();
+    room.clearAllSubmissions();
     // Submissions reach only the host, so only the host needs to know. Coming
     // after any submission accepted before the clear, it removes that one too.
     socket.emit(EVENTS.LINK_SHARE.ALL_CLEARED, { widgetId: data.widgetId });
@@ -209,25 +165,10 @@ module.exports = function linkShareHandler(io, socket, sessionManager, getCurren
 
   // Handle accept mode change (host only)
   socket.on(EVENTS.LINK_SHARE.SET_ACCEPT_MODE, (data) => {
-    const session = sessionManager.getSession(data.sessionCode || getCurrentSessionCode());
-
-    const guard = resolveHostRoom(session, socket, 'linkShare', LinkShareRoom, data.widgetId);
-    if (isHostRejection(guard.error)) {
-      logger.warn('linkShare:setAcceptMode', 'Unauthorized attempt');
-      return;
-    }
-
-    const widgetValidation = validators.widgetId(data.widgetId);
-    if (!widgetValidation.valid) {
-      logger.warn('linkShare:setAcceptMode', widgetValidation.error);
-      return;
-    }
-
-    if (!guard.ok) {
-      logger.warn('linkShare:setAcceptMode', 'Room not found', { widgetId: data.widgetId });
-      return;
-    }
-    const { room, roomId: linkShareRoomId } = guard;
+    const host = resolveHostEvent(sessionManager, socket, getCurrentSessionCode, data, 'linkShare', LinkShareRoom,
+      { tag: 'linkShare:setAcceptMode', notHost: 'Unauthorized attempt' });
+    if (!host) return;
+    const { session, room, roomId: linkShareRoomId } = host;
 
     // Validate accept mode
     if (data.acceptMode !== 'links' && data.acceptMode !== 'all') {

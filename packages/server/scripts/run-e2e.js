@@ -2,23 +2,12 @@
 // started in a child process on a free port, so `pnpm test` needs nothing
 // running beforehand. Evidence lands under CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR
 // (or the system temp directory) as the E2E script documents.
-const net = require('node:net');
 const path = require('node:path');
+const freePort = require('../e2e/freePort.cjs');
 const { spawn } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const serverRoot = path.resolve(__dirname, '..');
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const probe = net.createServer();
-    probe.once('error', reject);
-    probe.listen(0, '127.0.0.1', () => {
-      const { port } = probe.address();
-      probe.close(() => resolve(port));
-    });
-  });
-}
 
 async function waitForHealth(url, child) {
   for (let i = 0; i < 100; i++) {

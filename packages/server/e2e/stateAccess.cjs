@@ -41,12 +41,12 @@
 //   count toward the room's cap; or a student can clear the teacher's box.
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const net = require('node:net');
 const { mkdirSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
 const { io: ioClient } = require('socket.io-client');
+const freePort = require('./freePort.cjs');
 
 const evidence = process.env.CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR
   || path.join(tmpdir(), 'classroom-widgets-test-evidence/state-access');
@@ -67,17 +67,6 @@ const READS = [
   ['handout', 'h-1', 'handout:requestState', 'handout:stateUpdate'],
   ['activity', 'act-1', 'activity:requestState', 'activity:stateUpdate']
 ];
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const probe = net.createServer();
-    probe.once('error', reject);
-    probe.listen(0, '127.0.0.1', () => {
-      const { port } = probe.address();
-      probe.close(() => resolve(port));
-    });
-  });
-}
 
 function waitFor(socket, event, predicate = () => true, timeout = 3000) {
   return new Promise((resolve, reject) => {

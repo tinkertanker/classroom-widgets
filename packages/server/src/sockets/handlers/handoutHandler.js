@@ -2,7 +2,7 @@ const { EVENTS } = require('../../config/constants');
 const HandoutRoom = require('../../models/HandoutRoom');
 const { validators } = require('../../utils/validation');
 const { logger } = require('../../utils/logger');
-const { resolveHostRoom, isHostRejection, resolveReadableRoom } = require('./resolveHostRoom');
+const { resolveHostEvent, resolveReadableRoom } = require('./resolveHostRoom');
 
 /**
  * Handle handout related socket events
@@ -11,25 +11,10 @@ module.exports = function handoutHandler(io, socket, sessionManager, getCurrentS
 
   // Host adds item to handout
   socket.on(EVENTS.HANDOUT.ADD, (data) => {
-    const session = sessionManager.getSession(data.sessionCode || getCurrentSessionCode());
-
-    const guard = resolveHostRoom(session, socket, 'handout', HandoutRoom, data.widgetId);
-    if (isHostRejection(guard.error)) {
-      logger.warn('handout:add', 'Unauthorized add attempt');
-      return;
-    }
-
-    const widgetValidation = validators.widgetId(data.widgetId);
-    if (!widgetValidation.valid) {
-      logger.warn('handout:add', widgetValidation.error);
-      return;
-    }
-
-    if (!guard.ok) {
-      logger.warn('handout:add', 'Room not found', { widgetId: data.widgetId });
-      return;
-    }
-    const { room, roomId: handoutRoomId } = guard;
+    const host = resolveHostEvent(sessionManager, socket, getCurrentSessionCode, data, 'handout', HandoutRoom,
+      { tag: 'handout:add', notHost: 'Unauthorized add attempt' });
+    if (!host) return;
+    const { session, room, roomId: handoutRoomId } = host;
 
     if (!data.content || typeof data.content !== 'string') {
       logger.warn('handout:add', 'Invalid content');
@@ -58,25 +43,10 @@ module.exports = function handoutHandler(io, socket, sessionManager, getCurrentS
 
   // Host deletes item from handout
   socket.on(EVENTS.HANDOUT.DELETE, (data) => {
-    const session = sessionManager.getSession(data.sessionCode || getCurrentSessionCode());
-
-    const guard = resolveHostRoom(session, socket, 'handout', HandoutRoom, data.widgetId);
-    if (isHostRejection(guard.error)) {
-      logger.warn('handout:delete', 'Unauthorized delete attempt');
-      return;
-    }
-
-    const widgetValidation = validators.widgetId(data.widgetId);
-    if (!widgetValidation.valid) {
-      logger.warn('handout:delete', widgetValidation.error);
-      return;
-    }
-
-    if (!guard.ok) {
-      logger.warn('handout:delete', 'Room not found', { widgetId: data.widgetId });
-      return;
-    }
-    const { room, roomId: handoutRoomId } = guard;
+    const host = resolveHostEvent(sessionManager, socket, getCurrentSessionCode, data, 'handout', HandoutRoom,
+      { tag: 'handout:delete', notHost: 'Unauthorized delete attempt' });
+    if (!host) return;
+    const { session, room, roomId: handoutRoomId } = host;
 
     if (room.deleteItem(data.itemId)) {
       io.to(`${session.code}:${handoutRoomId}`).emit(EVENTS.HANDOUT.ITEM_DELETED, {

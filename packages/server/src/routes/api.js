@@ -5,7 +5,7 @@ const serverConfig = require('../config/server.config');
 const voiceCommandRoutes = require('./voiceCommand');
 const { createShortenRouter } = require('./shorten');
 const { createDownloadsRouter } = require('./downloads');
-const { isValidAdminToken } = require('../utils/adminToken');
+const { isValidAdminToken, bearerToken } = require('../utils/adminToken');
 
 module.exports = (sessionManager) => {
   const router = express.Router();
@@ -44,11 +44,7 @@ module.exports = (sessionManager) => {
    * requires the ADMIN_TOKEN bearer token.
    */
   router.post('/admin/cleanup', asyncHandler(async (req, res) => {
-    const authHeader = req.headers.authorization;
-    const bearer = typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
-      ? authHeader.slice('Bearer '.length)
-      : undefined;
-    if (!isValidAdminToken(bearer)) {
+    if (!isValidAdminToken(bearerToken(req))) {
       return res.status(401).json({
         success: false,
         error: 'Unauthorized'

@@ -18,4 +18,12 @@ function isValidAdminToken(token) {
   return candidate.length === expected.length && crypto.timingSafeEqual(candidate, expected);
 }
 
-module.exports = { isValidAdminToken };
+// The token from an `Authorization: Bearer <token>` header, if any.
+const bearerToken = (req) => {
+  const header = req.headers.authorization;
+  return typeof header === 'string' && header.startsWith('Bearer ')
+    ? header.slice('Bearer '.length)
+    : undefined;
+};
+
+module.exports = { isValidAdminToken, bearerToken };

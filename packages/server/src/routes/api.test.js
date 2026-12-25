@@ -34,7 +34,8 @@ function createSessionManager() {
   };
 }
 
-test('POST /api/admin/cleanup rejects forged Bearer undefined when ADMIN_TOKEN is unset', async (t) => {
+// Restores ADMIN_TOKEN after the test.
+function restoreAdminToken(t) {
   const previousAdminToken = process.env.ADMIN_TOKEN;
   t.after(() => {
     if (previousAdminToken === undefined) {
@@ -43,7 +44,10 @@ test('POST /api/admin/cleanup rejects forged Bearer undefined when ADMIN_TOKEN i
       process.env.ADMIN_TOKEN = previousAdminToken;
     }
   });
+}
 
+test('POST /api/admin/cleanup rejects forged Bearer undefined when ADMIN_TOKEN is unset', async (t) => {
+  restoreAdminToken(t);
   delete process.env.ADMIN_TOKEN;
   const sessionManager = createSessionManager();
 
@@ -61,15 +65,7 @@ test('POST /api/admin/cleanup rejects forged Bearer undefined when ADMIN_TOKEN i
 });
 
 test('POST /api/admin/cleanup accepts a configured ADMIN_TOKEN', async (t) => {
-  const previousAdminToken = process.env.ADMIN_TOKEN;
-  t.after(() => {
-    if (previousAdminToken === undefined) {
-      delete process.env.ADMIN_TOKEN;
-    } else {
-      process.env.ADMIN_TOKEN = previousAdminToken;
-    }
-  });
-
+  restoreAdminToken(t);
   process.env.ADMIN_TOKEN = 'test-admin-token';
   const sessionManager = createSessionManager();
 
