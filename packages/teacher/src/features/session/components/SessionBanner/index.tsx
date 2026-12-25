@@ -160,7 +160,9 @@ const ActiveSessionBanner: React.FC<ActiveSessionBannerProps> = ({
             recoveryPending
               ? 'text-amber-600 dark:text-amber-400'
               : connected
-              ? 'text-sage-600 dark:text-sage-400 animate-pulse'
+              // Pulse a few times on connecting, then rest: an endless pulse
+              // under the banner's backdrop blur redraws the board every frame.
+              ? 'text-sage-600 dark:text-sage-400 animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_3]'
               : isReconnecting
               ? 'text-amber-600 dark:text-amber-400 animate-pulse'
               : 'text-warm-gray-400 dark:text-warm-gray-500'
