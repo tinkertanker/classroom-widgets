@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { io } from 'socket.io-client';
-import { createStepLog, prepareEvidence, startStack } from './harness.mjs';
+import { createStepLog, prepareEvidence, startStack, waitUntil } from './harness.mjs';
 
 const evidence = prepareEvidence('submission-recovery', ['submission-recovery.txt', 'submission-recovery-video',
   'linkShare-links-rejected.png', 'linkShare-links-acknowledged.png', ...['questions', 'linkShare'].flatMap(kind => [`${kind}.webm`,
@@ -17,17 +17,10 @@ const { step, write } = createStepLog(join(evidence, 'submission-recovery.txt'))
 // (not the teacher); keep its real styles when invoked from the repository root.
 process.chdir(fileURLToPath(new URL('../../student', import.meta.url)));
 let stack, browser, teacher, code;
-const waitUntil = async (predicate, label) => {
-  for (let i = 0; i < 150; i++) {
-    if (await predicate()) return;
-    await new Promise(resolve => setTimeout(resolve, 50));
-  }
-  assert.fail(`Timed out: ${label}`);
-};
 try {
   stack = await startStack();
   teacher = io(stack.serverUrl, { transports: ['websocket'] });
-  await waitUntil(() => teacher.connected, 'teacher connect');
+  await waitUntil(() => teacher.connected, 'Timed out: teacher connect');
   const created = await teacher.timeout(5000).emitWithAck('session:create', {});
   assert.ok(created.success); code = created.code;
   browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
@@ -87,7 +80,7 @@ try {
     const cards = student.locator(`[data-room-type="${kind}"]`);
     const a = cards.nth(0), b = cards.nth(1);
     await b.locator('textarea').waitFor();
-    await waitUntil(() => transport, 'WebSocket upgrade');
+    await waitUntil(() => transport, 'Timed out: WebSocket upgrade');
     // Fill the real class list: short examples cannot expose clipped recovery.
     const limit = kind === 'questions' ? 480 : 260;
     const firstDraft = ('A deliberately submitted. ' + 'A longer classroom question. '.repeat(14)).slice(0, limit);
@@ -101,7 +94,7 @@ try {
       await student.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 25 });
     }
     await a.getByRole('button', { name: 'Submit', exact: true }).click();
-    await waitUntil(async () => (await a.locator('textarea').inputValue()) === '', 'accepted card clears its own draft');
+    await waitUntil(async () => (await a.locator('textarea').inputValue()) === '', 'Timed out: accepted card clears its own draft');
     assert.equal(await a.locator('textarea').inputValue(), '', 'accepted card clears its own draft');
     assert.equal(await b.locator('textarea').inputValue(), unsentDraft, 'another card must retain its unsent draft');
     assert.equal(await b.getByText('✓ Submitted successfully!', { exact: true }).count(), 0, 'unsent card must not claim success');
@@ -115,12 +108,12 @@ try {
     await a.getByRole('button', { name: 'Submit', exact: true }).click();
     await a.locator('form').evaluate(form => { form.requestSubmit(); form.requestSubmit(); });
     await b.getByRole('button', { name: 'Submit', exact: true }).click();
-    await waitUntil(() => held.length === 2, 'two independent replies');
+    await waitUntil(() => held.length === 2, 'Timed out: two independent replies');
     await student.screenshot({ path: join(evidence, `${kind}-sending.png`) });
     const [replyA, replyB] = held;
     held = [];
     transport.send(replyB);
-    await waitUntil(async () => (await b.locator('textarea').inputValue()) === '', 'B accepted independently');
+    await waitUntil(async () => (await b.locator('textarea').inputValue()) === '', 'Timed out: B accepted independently');
     assert.equal(await b.locator('textarea').inputValue(), '');
     assert.equal(await a.locator('textarea').inputValue(), nextDraft);
     await a.getByRole('status').filter({ hasText: /couldn’t confirm/ }).waitFor({ timeout: 15000 });
@@ -154,7 +147,7 @@ try {
     // Exercise the real Socket.IO retention deadline, not a shortened test timer.
     await a.locator('textarea').fill('Keep this draft after callback expiry');
     await a.getByRole('button', { name: 'Submit', exact: true }).click();
-    await waitUntil(() => held.length === 1, 'accepted reply held past callback expiry');
+    await waitUntil(() => held.length === 1, 'Timed out: accepted reply held past callback expiry');
     const expiredReply = held.shift();
     await student.waitForTimeout(61000);
     transport.send(expiredReply);
@@ -174,7 +167,7 @@ try {
     // Hold an actual success, lose the connection, then explicitly abandon it.
     await student.waitForTimeout(5100); // Separate rounds from real per-event budgets.
     await a.getByRole('button', { name: 'Submit', exact: true }).click();
-    await waitUntil(() => held.length === 1, 'accepted reply before disconnect');
+    await waitUntil(() => held.length === 1, 'Timed out: accepted reply before disconnect');
     const oldReply = held.shift();
     await context.setOffline(true);
     await transport.close({ code: 1001, reason: 'E2E connection loss' });
@@ -185,7 +178,7 @@ try {
     assert.equal(await b.getByRole('button', { name: 'Submit', exact: true }).isDisabled(), true);
     await b.locator('form').evaluate(form => form.requestSubmit());
     await context.setOffline(false);
-    await waitUntil(() => joins > joinsBefore, 'real session rejoin');
+    await waitUntil(() => joins > joinsBefore, 'Timed out: real session rejoin');
     await a.getByRole('status').filter({ hasText: 'Connection lost.' }).waitFor({ state: 'hidden' });
     await student.waitForTimeout(200);
     assert.equal(sends, sentBefore, 'no replay after reconnect');
@@ -210,7 +203,7 @@ try {
     setActive(false);
     await student.waitForTimeout(150);
     await a.getByRole('button', { name: 'Submit', exact: true }).click();
-    await waitUntil(() => held.length === 1, 'rejected reply');
+    await waitUntil(() => held.length === 1, 'Timed out: rejected reply');
     transport.send(held.shift());
     await a.getByRole('alert').filter({ hasText: /paused/ }).waitFor();
     assert.equal(await a.locator('textarea').inputValue(), 'Do not erase this newer draft');
@@ -218,7 +211,7 @@ try {
     setActive(true);
     await student.waitForTimeout(150);
     await a.getByRole('button', { name: 'Submit', exact: true }).click();
-    await waitUntil(() => held.length === 1, 'retry accepted');
+    await waitUntil(() => held.length === 1, 'Timed out: retry accepted');
     transport.send(held.shift());
     await a.getByRole('status').filter({ hasText: 'Submitted successfully' }).waitFor();
     await student.waitForTimeout(500);
@@ -229,13 +222,13 @@ try {
     await student.waitForTimeout(5100);
     await a.locator('textarea').fill('Accepted just before card removal');
     await a.getByRole('button', { name: 'Submit', exact: true }).click();
-    await waitUntil(() => held.length === 1, 'reply before unmount');
+    await waitUntil(() => held.length === 1, 'Timed out: reply before unmount');
     const removedReply = held.shift();
     teacher.emit('session:closeRoom', { sessionCode: code, roomType: kind, widgetId: aWidgetId });
-    await waitUntil(async () => (await cards.count()) === 1, 'card unmounted');
+    await waitUntil(async () => (await cards.count()) === 1, 'Timed out: card unmounted');
     assert.ok((await teacher.timeout(5000).emitWithAck('session:createRoom', { sessionCode: code, roomType: kind, widgetId: aWidgetId })).success);
     setActive(true);
-    await waitUntil(async () => (await cards.count()) === 2, 'replacement card mounted');
+    await waitUntil(async () => (await cards.count()) === 2, 'Timed out: replacement card mounted');
     await a.locator('textarea').waitFor();
     await a.locator('textarea').fill('Fresh card must keep this draft');
     transport.send(removedReply);
@@ -265,7 +258,7 @@ try {
       socket.io.engine._pingTimeoutTime = Date.now() - 1;
       form.requestSubmit();
     });
-    await waitUntil(() => joins > joinsBeforeHeartbeat, 'rejoin after expired heartbeat');
+    await waitUntil(() => joins > joinsBeforeHeartbeat, 'Timed out: rejoin after expired heartbeat');
     await student.waitForTimeout(200);
     assert.equal(heartbeatSubmissions, 0, 'expired heartbeat must not replay a submission over either transport');
     assert.equal(preservedPackets, 1, 'cancel only the owned submission, not another consumer’s queued packet');
@@ -280,7 +273,7 @@ try {
       await input.waitFor();
       await input.fill('not a valid link');
       await a.getByRole('button', { name: 'Submit', exact: true }).click();
-      await waitUntil(() => held.length === 1, 'link validation rejection');
+      await waitUntil(() => held.length === 1, 'Timed out: link validation rejection');
       transport.send(held.shift());
       await a.getByRole('alert').waitFor();
       assert.equal(await input.inputValue(), 'not a valid link');
@@ -288,7 +281,7 @@ try {
       await input.fill('');
       await input.pressSequentially('example.com/recovery', { delay: 40 });
       await a.getByRole('button', { name: 'Submit', exact: true }).click();
-      await waitUntil(() => held.length === 1, 'valid link acceptance');
+      await waitUntil(() => held.length === 1, 'Timed out: valid link acceptance');
       transport.send(held.shift());
       await a.getByRole('status').filter({ hasText: 'Submitted successfully' }).waitFor();
       assert.equal(await input.inputValue(), '');

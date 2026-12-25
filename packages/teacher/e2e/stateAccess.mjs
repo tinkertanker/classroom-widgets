@@ -35,12 +35,7 @@ const withTimeout = (promise, what, ms = 10000) => Promise.race([
 
 const evidence = prepareEvidence('state-access-ui', ['state-access-ui.txt', '1-joined.png', '2-after-drop.png',
   '3-after-reload.png', '4-class-questions.png', 'failure.png']);
-const { step, write } = createStepLog(join(evidence, 'state-access-ui.txt'));
-const failures = [];
-async function check(label, run) {
-  try { await run(); step(`PASS ${label}`); }
-  catch (error) { failures.push(label); step(`FAIL ${label}: ${error.message}`); }
-}
+const { step, write, check, failures } = createStepLog(join(evidence, 'state-access-ui.txt'));
 
 const ROOMS = [
   ['poll', 'poll-a'], ['linkShare', 'drop-a'], ['rtfeedback', 'feedback-a'],

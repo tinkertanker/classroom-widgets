@@ -12,24 +12,12 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { io } from 'socket.io-client';
 import { chromium } from 'playwright-core';
-import { createStepLog, prepareEvidence, startStack } from './harness.mjs';
+import { createStepLog, prepareEvidence, startStack, waitUntil } from './harness.mjs';
 
 const evidence = prepareEvidence('student-recovery', ['student-recovery.txt']);
-const { step, write } = createStepLog(join(evidence, 'student-recovery.txt'));
+const { step, write, check, failures } = createStepLog(join(evidence, 'student-recovery.txt'));
 let stack, browser, host;
-const failures = [];
 const latest = new Map();
-async function until(predicate, label) {
-  for (let i = 0; i < 150; i++) {
-    if (await predicate()) return;
-    await delay(100);
-  }
-  assert.fail(label);
-}
-async function check(label, run) {
-  try { await run(); step(`PASS ${label}`); }
-  catch (error) { failures.push(label); step(`FAIL ${label}: ${error.message}`); }
-}
 
 try {
   stack = await startStack();
@@ -93,7 +81,7 @@ try {
   await student.locator('#name').fill('Ada');
   await student.locator('#code').fill(sessionCode);
   await student.getByRole('button', { name: 'Join Session' }).click();
-  await until(async () => await student.getByRole('slider').count() === 2, 'two feedback cards appear');
+  await waitUntil(async () => await student.getByRole('slider').count() === 2, 'two feedback cards appear', { interval: 100 });
   await student.getByPlaceholder('Recovery answer').waitFor();
   step('Student joined with two feedback cards and an editable activity');
   // Cards are newest first: B then A.
@@ -107,17 +95,17 @@ try {
   };
   await submit(1, 1);
   await submit(0, 5);
-  await until(() => latest.get('feedback-a')?.totalResponses === 1 && latest.get('feedback-b')?.totalResponses === 1,
-    'both feedback submissions accepted');
+  await waitUntil(() => latest.get('feedback-a')?.totalResponses === 1 && latest.get('feedback-b')?.totalResponses === 1,
+    'both feedback submissions accepted', { interval: 100 });
   await context.setOffline(true);
   await student.evaluate(() => window.dropTransports());
-  await until(() => latest.get('feedback-a')?.totalResponses === 0 && latest.get('feedback-b')?.totalResponses === 0,
-    'disconnect removes both feedback values and notifies teacher');
+  await waitUntil(() => latest.get('feedback-a')?.totalResponses === 0 && latest.get('feedback-b')?.totalResponses === 0,
+    'disconnect removes both feedback values and notifies teacher', { interval: 100 });
   const joinsBeforeReconnect = joinsSent;
   await context.setOffline(false);
   await check('two feedback cards replay their own confirmed values after reconnect', async () => {
-    await until(() => latest.get('feedback-a')?.totalResponses === 1 && latest.get('feedback-b')?.totalResponses === 1,
-      'both feedback values should be replayed');
+    await waitUntil(() => latest.get('feedback-a')?.totalResponses === 1 && latest.get('feedback-b')?.totalResponses === 1,
+      'both feedback values should be replayed', { interval: 100 });
     assert.deepEqual(latest.get('feedback-a').understanding, [1, 0, 0, 0, 0, 0, 0, 0, 0]);
     assert.deepEqual(latest.get('feedback-b').understanding, [0, 0, 0, 0, 0, 0, 0, 0, 1]);
   });
@@ -129,7 +117,7 @@ try {
   await check('a room the teacher closed while the student was offline is gone after the rejoin', async () => {
     const pollCards = student.locator('[data-room-type="poll"]');
     await room('poll', 'poll-closed-offline');
-    await until(async () => await pollCards.count() === 1, 'poll card appears');
+    await waitUntil(async () => await pollCards.count() === 1, 'poll card appears', { interval: 100 });
     await context.setOffline(true);
     await student.evaluate(() => window.dropTransports());
     await delay(300);
@@ -137,7 +125,7 @@ try {
     await delay(300);
     await context.setOffline(false);
     await student.getByText(`Connected to session ${sessionCode}`).first().waitFor();
-    await until(async () => await pollCards.count() === 0, 'the closed poll card is removed after the rejoin');
+    await waitUntil(async () => await pollCards.count() === 0, 'the closed poll card is removed after the rejoin', { interval: 100 });
   });
 
   await check('a second drop while the rejoin is in flight does not eject the student', async () => {
@@ -158,9 +146,9 @@ try {
     await student.evaluate(() => { window.dropAfterJoin = true; window.dropTransports(); });
     await delay(300);
     await context.setOffline(false);
-    await until(() => joinsSent > joinsBefore, 'the rejoin is sent');
-    await until(async () => pollingJoinLost || !(await student.evaluate(() => window.dropAfterJoin)),
-      'the rejoin was interrupted');
+    await waitUntil(() => joinsSent > joinsBefore, 'the rejoin is sent', { interval: 100 });
+    await waitUntil(async () => pollingJoinLost || !(await student.evaluate(() => window.dropAfterJoin)),
+      'the rejoin was interrupted', { interval: 100 });
     await student.unroute('**/socket.io/**', losePollingJoin);
     await student.evaluate(() => { window.dropAfterJoin = false; });
     await context.setOffline(true);
@@ -168,7 +156,7 @@ try {
     await delay(6500);
     const joinsWhileOffline = joinsSent;
     await context.setOffline(false);
-    await until(() => joinsSent > joinsWhileOffline, 'the next connection joins again');
+    await waitUntil(() => joinsSent > joinsWhileOffline, 'the next connection joins again', { interval: 100 });
     await student.getByText(`Connected to session ${sessionCode}`).first().waitFor();
     assert.equal(await student.getByText("couldn't reconnect").count(), 0);
     assert.equal(await student.getByRole('slider').count(), 2);
@@ -180,9 +168,9 @@ try {
       host.emit('session:closeRoom', { sessionCode, roomType: 'poll', widgetId: `burst-${i}` });
     }
     await host.timeout(5000).emitWithAck('session:createRoom', { sessionCode, roomType: 'poll', widgetId: 'burst-marker' });
-    await until(async () => await polls.count() === 1, 'only the marker poll card remains');
+    await waitUntil(async () => await polls.count() === 1, 'only the marker poll card remains', { interval: 100 });
     host.emit('session:closeRoom', { sessionCode, roomType: 'poll', widgetId: 'burst-marker' });
-    await until(async () => await polls.count() === 0, 'the marker card is removed');
+    await waitUntil(async () => await polls.count() === 0, 'the marker card is removed', { interval: 100 });
   });
 
   await student.getByPlaceholder('Recovery answer').fill('wrong');
@@ -197,8 +185,8 @@ try {
   send('session:rtfeedback:reset', 'feedback-b');
   await context.setOffline(false);
   await check('reconnect clears activity results and reveal after a missed teacher reset', async () => {
-    await until(async () => await student.getByText('Score: 0 / 1', { exact: true }).count() === 0,
-      'stale score should disappear');
+    await waitUntil(async () => await student.getByText('Score: 0 / 1', { exact: true }).count() === 0,
+      'stale score should disappear', { interval: 100 });
     assert.equal(await student.getByText('Correct answer: moon', { exact: true }).count(), 0);
     assert.equal(await student.getByPlaceholder('Recovery answer').isEnabled(), true);
     await student.getByPlaceholder('Recovery answer').fill('moon');
@@ -235,7 +223,7 @@ try {
       const accepted = new Promise(resolve => late.once('session:rtfeedback:submitted', resolve));
       late.emit('session:rtfeedback:submit', { sessionCode, widgetId: 'feedback-a', value: 4 });
       assert.equal((await accepted).success, true);
-      await until(() => latest.get('feedback-a').totalResponses === before + 1, 'fresh value counted');
+      await waitUntil(() => latest.get('feedback-a').totalResponses === before + 1, 'fresh value counted', { interval: 100 });
     } finally { late.disconnect(); }
   });
   await room('poll', 'poll-a');

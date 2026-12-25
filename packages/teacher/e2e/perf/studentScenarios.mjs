@@ -2,8 +2,9 @@
 // student production build (base /student/) served next to its own real
 // server, which already holds a session whose Drop Box and Questions rooms
 // carry a history (older content), the way a lesson looks an hour in.
+import { freePort } from '../harness.mjs';
 import { serveBuild } from './staticServer.mjs';
-import { connect, freePort, hostSession, once, processCpuMs, startServer } from './liveSession.mjs';
+import { connect, hostSession, once, processCpuMs, startServer } from './liveSession.mjs';
 import { cdpMetrics, delta, longTaskStats, measureLoad, openPage, readPerf, reloadWarm, waitForMark } from './scenarios.mjs';
 
 const VIEWPORT = { width: 412, height: 860 };
