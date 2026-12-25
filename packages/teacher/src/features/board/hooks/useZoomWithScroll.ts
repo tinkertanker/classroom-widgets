@@ -70,11 +70,13 @@ export const useZoomWithScroll = (
 
     // Every frame commits the visible scale to the workspace store (so saving
     // and workspace switches always see what is on screen), but widgets read
-    // a scale frozen for the gesture, unless a mouse or pen is already held
-    // (a drag or resize in progress needs the live scale).
+    // a scale frozen for the gesture, unless a drag or resize may be in
+    // progress (a mouse or pen held, or a finger held on a widget), since
+    // react-rnd needs the live scale for it.
     const heldPointers = new Set<number>();
     const freezeWidgetScale = () => {
-      if (heldPointers.size === 0) useWorkspaceUiStore.getState().setFrozenWidgetScale(currentScaleRef.current);
+      if (heldPointers.size > 0 || useWorkspaceUiStore.getState().dragState.isDragging) return;
+      useWorkspaceUiStore.getState().setFrozenWidgetScale(currentScaleRef.current);
     };
     const thawWidgetScale = () => {
       if (useWorkspaceUiStore.getState().frozenWidgetScale !== null) {
@@ -164,7 +166,10 @@ export const useZoomWithScroll = (
 
     // A press must not start a drag or resize with the frozen scale
     const handlePointerDown = (event: PointerEvent) => {
-      if (event.pointerType !== 'touch') heldPointers.add(event.pointerId);
+      // Mouse and pen anywhere, and any finger on a widget, may start a drag or
+      // resize; pinch fingers on the empty board don't block the freeze
+      const onWidget = event.target instanceof Element && event.target.closest('.widget-wrapper') !== null;
+      if (event.pointerType !== 'touch' || onWidget) heldPointers.add(event.pointerId);
       thawWidgetScale();
     };
     const handlePointerUp = (event: PointerEvent) => {
@@ -172,9 +177,12 @@ export const useZoomWithScroll = (
     };
 
     // A workspace switch, create or delete replaces the board: end the
-    // gesture so no pending frame lands in the new workspace
+    // gesture so no pending frame lands in the new workspace. A widget added
+    // or changed without a press (paste, voice, keyboard) must mount and
+    // measure with the live scale, so that thaws the widgets too.
     const unsubscribeWorkspace = useWorkspaceStore.subscribe((state, prev) => {
       if (state.currentWorkspaceId !== prev.currentWorkspaceId) endGestureNow();
+      else if (state.widgets !== prev.widgets) thawWidgetScale();
     });
 
     const handleTouchEnd = (event: TouchEvent) => {

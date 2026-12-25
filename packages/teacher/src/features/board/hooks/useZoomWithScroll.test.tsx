@@ -372,4 +372,34 @@ describe('useZoomWithScroll', () => {
     expect(useWorkspaceStore.getState().scale).toBe(1);
     expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBeNull();
   });
+
+  // A widget added without a press (paste, voice, keyboard) mounts and
+  // measures with the scale it reads, so it must read the live one.
+  it('releases the frozen widget scale when the widget list changes mid-gesture', () => {
+    const { wheel } = installWithManualFrames();
+    wheel(-10);
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBe(1);
+    useWorkspaceStore.setState({ widgets: [...useWorkspaceStore.getState().widgets] });
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBeNull();
+  });
+
+  // A widget drag already under way (one finger on a widget, or react-rnd's
+  // drag state) must keep the live scale when a pinch starts.
+  it('does not freeze while a finger is held on a widget or a drag is in progress', () => {
+    const { board, wheel } = installWithManualFrames();
+    const widget = document.createElement('div');
+    widget.className = 'widget-wrapper';
+    board.appendChild(widget);
+    const press = new Event('pointerdown', { bubbles: true });
+    Object.defineProperties(press, { pointerType: { value: 'touch' }, pointerId: { value: 7 } });
+    widget.dispatchEvent(press);
+    wheel(-10);
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBeNull();
+    pointer('pointerup', 'touch', 7);
+    vi.advanceTimersByTime(100);
+    useWorkspaceUiStore.setState({ dragState: { isDragging: true, draggedWidgetId: 'w', dropTarget: null } });
+    wheel(-10);
+    expect(useWorkspaceUiStore.getState().frozenWidgetScale).toBeNull();
+    useWorkspaceUiStore.setState({ dragState: { isDragging: false, draggedWidgetId: null, dropTarget: null } });
+  });
 });
