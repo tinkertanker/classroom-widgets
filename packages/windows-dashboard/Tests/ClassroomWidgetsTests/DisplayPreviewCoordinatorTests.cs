@@ -30,68 +30,57 @@ public sealed class DisplayPreviewCoordinatorTests
     [Fact]
     public void MenusFollowTheirButtonsWhenWindowMovesAndResizes()
     {
-        var realDataDirectory = DashboardSettings.DataDirectory;
-        var testDataDirectory = Path.Combine(Path.GetTempPath(), "ClassroomWidgetsTests", Guid.NewGuid().ToString("N"));
-        DashboardSettings.UseDataDirectory(testDataDirectory);
-        try
+        WpfTestHost.RunWithTempSettings(() =>
         {
-            WpfTestHost.Run(() =>
+            using var coordinator = new DisplayPreviewCoordinator(new DashboardSettings(), new DisplayCatalog());
+            coordinator.Open();
+            var window = coordinator.Window!;
+            WpfTestHost.PumpUntil(() => window.IsLoaded, Timeout, "Display to open");
+            var sourceButton = WpfTestHost.Descendants<Button>(window).Single(button => Equals(button.Content, "⋯"));
+            var work = HostDescriptor().WorkingArea;
+            var scale = window.DeviceScale;
+            var width = Math.Min(900 * scale, work.Width - 100 * scale);
+            var height = Math.Min(600 * scale, work.Height - 100 * scale);
+            var evidence = new List<string>();
+            foreach (var frame in new[]
             {
-                using var coordinator = new DisplayPreviewCoordinator(new DashboardSettings(), new DisplayCatalog());
-                coordinator.Open();
-                var window = coordinator.Window!;
-                WpfTestHost.PumpUntil(() => window.IsLoaded, Timeout, "Display to open");
-                var sourceButton = Descendants<Button>(window).Single(button => Equals(button.Content, "⋯"));
-                var work = HostDescriptor().WorkingArea;
-                var scale = window.DeviceScale;
-                var width = Math.Min(900 * scale, work.Width - 100 * scale);
-                var height = Math.Min(600 * scale, work.Height - 100 * scale);
-                var evidence = new List<string>();
-                foreach (var frame in new[]
+                new Rect(work.Left + 50 * scale, work.Top + 50 * scale, width, height),
+                new Rect(work.Left + 50 * scale, work.Top + 50 * scale, width * 0.7, height),
+                new Rect(work.Right - width - 8 * scale, work.Top + 50 * scale, width, height)
+            })
+            {
+                Assert.True(window.SetPhysicalBounds(frame));
+                WpfTestHost.PumpFor(Settle);
+                foreach (var button in new[] { sourceButton, window.LayoutButton })
                 {
-                    new Rect(work.Left + 50 * scale, work.Top + 50 * scale, width, height),
-                    new Rect(work.Left + 50 * scale, work.Top + 50 * scale, width * 0.7, height),
-                    new Rect(work.Right - width - 8 * scale, work.Top + 50 * scale, width, height)
-                })
-                {
-                    Assert.True(window.SetPhysicalBounds(frame));
-                    WpfTestHost.PumpFor(Settle);
-                    foreach (var button in new[] { sourceButton, window.LayoutButton })
+                    ContextMenu? menu = null;
+                    try
                     {
-                        ContextMenu? menu = null;
-                        try
+                        button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                        WpfTestHost.PumpUntil(() =>
                         {
-                            button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-                            WpfTestHost.PumpUntil(() =>
-                            {
-                                menu = PresentationSource.CurrentSources.Cast<PresentationSource>()
-                                    .Where(source => source.Dispatcher.CheckAccess() && source.RootVisual is not null)
-                                    .SelectMany(source => Descendants<ContextMenu>(source.RootVisual))
-                                    .FirstOrDefault(candidate => candidate.IsOpen && candidate.IsLoaded);
-                                return menu is { ActualWidth: > 0 };
-                            }, Timeout, "the visible menu");
-                            var popup = Assert.IsType<ContextMenu>(menu);
-                            var bounds = new Rect(popup.PointToScreen(new Point()),
-                                popup.PointToScreen(new Point(popup.ActualWidth, popup.ActualHeight)));
-                            var buttonCenter = button.PointToScreen(new Point(button.ActualWidth / 2, button.ActualHeight / 2));
-                            evidence.Add($"window={window.GetPhysicalBounds()} button={buttonCenter} menu={bounds}");
-                            WpfTestHost.SaveEvidenceText("display-menu-placement.txt", string.Join("\n", evidence));
-                            Assert.InRange(buttonCenter.X, bounds.Left - 2 * scale, bounds.Right + 2 * scale);
-                        }
-                        finally
-                        {
-                            if (menu is not null) menu.IsOpen = false;
-                            WpfTestHost.DoEvents();
-                        }
+                            menu = PresentationSource.CurrentSources.Cast<PresentationSource>()
+                                .Where(source => source.Dispatcher.CheckAccess() && source.RootVisual is not null)
+                                .SelectMany(source => WpfTestHost.Descendants<ContextMenu>(source.RootVisual))
+                                .FirstOrDefault(candidate => candidate.IsOpen && candidate.IsLoaded);
+                            return menu is { ActualWidth: > 0 };
+                        }, Timeout, "the visible menu");
+                        var popup = Assert.IsType<ContextMenu>(menu);
+                        var bounds = new Rect(popup.PointToScreen(new Point()),
+                            popup.PointToScreen(new Point(popup.ActualWidth, popup.ActualHeight)));
+                        var buttonCenter = button.PointToScreen(new Point(button.ActualWidth / 2, button.ActualHeight / 2));
+                        evidence.Add($"window={window.GetPhysicalBounds()} button={buttonCenter} menu={bounds}");
+                        WpfTestHost.SaveEvidenceText("display-menu-placement.txt", string.Join("\n", evidence));
+                        Assert.InRange(buttonCenter.X, bounds.Left - 2 * scale, bounds.Right + 2 * scale);
+                    }
+                    finally
+                    {
+                        if (menu is not null) menu.IsOpen = false;
+                        WpfTestHost.DoEvents();
                     }
                 }
-            });
-        }
-        finally
-        {
-            DashboardSettings.UseDataDirectory(realDataDirectory);
-            if (Directory.Exists(testDataDirectory)) Directory.Delete(testDataDirectory, recursive: true);
-        }
+            }
+        });
     }
 
     // The coordinator persists the preview frame through DashboardSettings.Save, so settings
@@ -99,18 +88,7 @@ public sealed class DisplayPreviewCoordinatorTests
     [Fact]
     public void SourceBoundsChangeIntoOverlapStopsOldCaptureAndResumesCleanly()
     {
-        var realDataDirectory = DashboardSettings.DataDirectory;
-        var testDataDirectory = Path.Combine(Path.GetTempPath(), "ClassroomWidgetsTests", Guid.NewGuid().ToString("N"));
-        DashboardSettings.UseDataDirectory(testDataDirectory);
-        try
-        {
-            WpfTestHost.Run(RunScenario);
-        }
-        finally
-        {
-            DashboardSettings.UseDataDirectory(realDataDirectory);
-            if (Directory.Exists(testDataDirectory)) Directory.Delete(testDataDirectory, recursive: true);
-        }
+        WpfTestHost.RunWithTempSettings(RunScenario);
     }
 
     private static void RunScenario()
@@ -259,85 +237,74 @@ public sealed class DisplayPreviewCoordinatorTests
     [Fact]
     public void LivePreviewCapturesAtItsOwnPixelSize()
     {
-        var realDataDirectory = DashboardSettings.DataDirectory;
-        var testDataDirectory = Path.Combine(Path.GetTempPath(), "ClassroomWidgetsTests", Guid.NewGuid().ToString("N"));
-        DashboardSettings.UseDataDirectory(testDataDirectory);
-        try
+        WpfTestHost.RunWithTempSettings(() =>
         {
-            WpfTestHost.Run(() =>
+            var scale = PrimaryScale();
+            // 640x480 DIP of source, in physical pixels, so the minimum-size preview is
+            // well under half of it at any scaling.
+            var sourceBounds = new Rect(0, 0, Math.Round(640 * scale), Math.Round(480 * scale));
+            var host = HostDescriptor();
+            var catalog = new DisplayCatalog(() => new[]
             {
-                var scale = PrimaryScale();
-                // 640x480 DIP of source, in physical pixels, so the minimum-size preview is
-                // well under half of it at any scaling.
-                var sourceBounds = new Rect(0, 0, Math.Round(640 * scale), Math.Round(480 * scale));
-                var host = HostDescriptor();
-                var catalog = new DisplayCatalog(() => new[]
-                {
-                    host,
-                    new DisplayDescriptor(SourceId, "Test display", sourceBounds, sourceBounds, false)
-                });
-                // The smallest preview, clear of the source region (fits 1024x768 DIP).
-                var frame = new PanelFrame { Left = 680, Top = 400, Width = 320, Height = 282 };
-                var settings = new DashboardSettings { DisplayPreviewSourceId = SourceId, DisplayPreviewFrame = frame };
-                var content = new SyntheticSourceWindow(sourceBounds);
-                using var coordinator = new DisplayPreviewCoordinator(settings, catalog);
-                try
-                {
-                    content.ShowAndWaitUntilOnScreen();
-                    coordinator.Open();
-                    var window = coordinator.Window!;
-                    WpfTestHost.PumpUntil(() => window.IsVisible && window.StatusText.Text == "Click to see display", Timeout, "the preview to open");
-                    Assert.False(DisplayGeometry.Intersects(window.GetPhysicalBounds(), sourceBounds));
-
-                    // The image area is the client area less the 42 DIP control bar.
-                    Assert.True(NativeMethods.GetClientRect(new System.Windows.Interop.WindowInteropHelper(window).Handle, out var client));
-                    var area = new Size(client.Right - client.Left, client.Bottom - client.Top - Math.Round(42 * scale));
-                    var fit = Math.Min(area.Width / sourceBounds.Width, area.Height / sourceBounds.Height);
-                    var expectedWidth = sourceBounds.Width * fit;
-                    var expectedHeight = sourceBounds.Height * fit;
-                    Assert.True(expectedWidth <= sourceBounds.Width / 2, $"the preview ({area}) must be at most half the source ({sourceBounds.Size}) for a scaled capture");
-
-                    ClickPower(window);
-                    WpfTestHost.PumpUntil(
-                        () => window.PreviewImage.Source is System.Windows.Media.Imaging.BitmapSource { PixelWidth: var w, PixelHeight: var h }
-                            && FitsPreview(w, h, expectedWidth, expectedHeight, sourceBounds.Size),
-                        Timeout, $"a frame of about {expectedWidth:0}x{expectedHeight:0} (preview area {area})");
-                    var image = (System.Windows.Media.Imaging.BitmapSource)window.PreviewImage.Source!;
-                    var (width, height) = (image.PixelWidth, image.PixelHeight);
-                    var rendered = WpfTestHost.RenderOverBlack(image, width, height);
-                    WpfTestHost.SaveEvidence("211-coordinator-preview.png", rendered, width, height);
-                    WpfTestHost.SaveEvidence("211-coordinator-window.png", Snapshot(window));
-                    AssertQuadrant(SyntheticSourceWindow.TopLeft, WpfTestHost.PixelAt(rendered, width, width / 4, height / 4));
-                    AssertQuadrant(SyntheticSourceWindow.BottomRight, WpfTestHost.PixelAt(rendered, width, width * 3 / 4, height * 3 / 4));
-
-                    // A non-central click must map to source pixels, not the much smaller
-                    // captured bitmap. Compute the letterboxed image rectangle independently.
-                    var fitDip = Math.Min(window.PreviewSurface.ActualWidth / sourceBounds.Width,
-                        window.PreviewSurface.ActualHeight / sourceBounds.Height);
-                    var drawWidth = sourceBounds.Width * fitDip;
-                    var drawHeight = sourceBounds.Height * fitDip;
-                    var click = new Point((window.PreviewSurface.ActualWidth - drawWidth) / 2 + drawWidth * 0.75,
-                        (window.PreviewSurface.ActualHeight - drawHeight) / 2 + drawHeight * 0.25);
-                    var screenPoint = window.PreviewSurface.PointToScreen(click);
-                    Assert.True(NativeMethods.SetCursorPos((int)screenPoint.X, (int)screenPoint.Y));
-                    WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(100));
-                    ClickPreview(window);
-                    var mapped = CursorPosition();
-                    Assert.InRange(mapped.X, (int)(sourceBounds.Width * 0.75) - 4, (int)(sourceBounds.Width * 0.75) + 4);
-                    Assert.InRange(mapped.Y, (int)(sourceBounds.Height * 0.25) - 4, (int)(sourceBounds.Height * 0.25) + 4);
-                    WpfTestHost.SaveEvidenceText("211-pointer-mapping.txt", $"source={sourceBounds} frame={width}x{height} mapped={mapped}\n");
-                }
-                finally
-                {
-                    content.Close();
-                }
+                host,
+                new DisplayDescriptor(SourceId, "Test display", sourceBounds, sourceBounds, false)
             });
-        }
-        finally
-        {
-            DashboardSettings.UseDataDirectory(realDataDirectory);
-            if (Directory.Exists(testDataDirectory)) Directory.Delete(testDataDirectory, recursive: true);
-        }
+            // The smallest preview, clear of the source region (fits 1024x768 DIP).
+            var frame = new PanelFrame { Left = 680, Top = 400, Width = 320, Height = 282 };
+            var settings = new DashboardSettings { DisplayPreviewSourceId = SourceId, DisplayPreviewFrame = frame };
+            var content = new SyntheticSourceWindow(sourceBounds);
+            using var coordinator = new DisplayPreviewCoordinator(settings, catalog);
+            try
+            {
+                content.ShowAndWaitUntilOnScreen();
+                coordinator.Open();
+                var window = coordinator.Window!;
+                WpfTestHost.PumpUntil(() => window.IsVisible && window.StatusText.Text == "Click to see display", Timeout, "the preview to open");
+                Assert.False(DisplayGeometry.Intersects(window.GetPhysicalBounds(), sourceBounds));
+
+                // The image area is the client area less the 42 DIP control bar.
+                Assert.True(NativeMethods.GetClientRect(new System.Windows.Interop.WindowInteropHelper(window).Handle, out var client));
+                var area = new Size(client.Right - client.Left, client.Bottom - client.Top - Math.Round(42 * scale));
+                var fit = Math.Min(area.Width / sourceBounds.Width, area.Height / sourceBounds.Height);
+                var expectedWidth = sourceBounds.Width * fit;
+                var expectedHeight = sourceBounds.Height * fit;
+                Assert.True(expectedWidth <= sourceBounds.Width / 2, $"the preview ({area}) must be at most half the source ({sourceBounds.Size}) for a scaled capture");
+
+                ClickPower(window);
+                WpfTestHost.PumpUntil(
+                    () => window.PreviewImage.Source is System.Windows.Media.Imaging.BitmapSource { PixelWidth: var w, PixelHeight: var h }
+                        && FitsPreview(w, h, expectedWidth, expectedHeight, sourceBounds.Size),
+                    Timeout, $"a frame of about {expectedWidth:0}x{expectedHeight:0} (preview area {area})");
+                var image = (System.Windows.Media.Imaging.BitmapSource)window.PreviewImage.Source!;
+                var (width, height) = (image.PixelWidth, image.PixelHeight);
+                var rendered = WpfTestHost.RenderOverBlack(image, width, height);
+                WpfTestHost.SaveEvidence("211-coordinator-preview.png", rendered, width, height);
+                WpfTestHost.SaveEvidence("211-coordinator-window.png", Snapshot(window));
+                AssertQuadrant(SyntheticSourceWindow.TopLeft, WpfTestHost.PixelAt(rendered, width, width / 4, height / 4));
+                AssertQuadrant(SyntheticSourceWindow.BottomRight, WpfTestHost.PixelAt(rendered, width, width * 3 / 4, height * 3 / 4));
+
+                // A non-central click must map to source pixels, not the much smaller
+                // captured bitmap. Compute the letterboxed image rectangle independently.
+                var fitDip = Math.Min(window.PreviewSurface.ActualWidth / sourceBounds.Width,
+                    window.PreviewSurface.ActualHeight / sourceBounds.Height);
+                var drawWidth = sourceBounds.Width * fitDip;
+                var drawHeight = sourceBounds.Height * fitDip;
+                var click = new Point((window.PreviewSurface.ActualWidth - drawWidth) / 2 + drawWidth * 0.75,
+                    (window.PreviewSurface.ActualHeight - drawHeight) / 2 + drawHeight * 0.25);
+                var screenPoint = window.PreviewSurface.PointToScreen(click);
+                Assert.True(NativeMethods.SetCursorPos((int)screenPoint.X, (int)screenPoint.Y));
+                WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(100));
+                ClickPreview(window);
+                var mapped = CursorPosition();
+                Assert.InRange(mapped.X, (int)(sourceBounds.Width * 0.75) - 4, (int)(sourceBounds.Width * 0.75) + 4);
+                Assert.InRange(mapped.Y, (int)(sourceBounds.Height * 0.25) - 4, (int)(sourceBounds.Height * 0.25) + 4);
+                WpfTestHost.SaveEvidenceText("211-pointer-mapping.txt", $"source={sourceBounds} frame={width}x{height} mapped={mapped}\n");
+            }
+            finally
+            {
+                content.Close();
+            }
+        });
     }
 
     // Layout menu: each preset must land inside the host monitor's work area (never on the
@@ -347,82 +314,71 @@ public sealed class DisplayPreviewCoordinatorTests
     [Fact]
     public void LayoutPresetsSnapWithinTheHostWorkArea()
     {
-        var realDataDirectory = DashboardSettings.DataDirectory;
-        var testDataDirectory = Path.Combine(Path.GetTempPath(), "ClassroomWidgetsTests", Guid.NewGuid().ToString("N"));
-        DashboardSettings.UseDataDirectory(testDataDirectory);
-        try
+        WpfTestHost.RunWithTempSettings(() =>
         {
-            WpfTestHost.Run(() =>
+            var host = HostDescriptor();
+            // A 16:9 source display to the right of the host, as a second monitor would be.
+            var sourceBounds = new Rect(host.Bounds.Right, host.Bounds.Top, 1920, 1080);
+            var catalog = new DisplayCatalog(() => new[]
             {
-                var host = HostDescriptor();
-                // A 16:9 source display to the right of the host, as a second monitor would be.
-                var sourceBounds = new Rect(host.Bounds.Right, host.Bounds.Top, 1920, 1080);
-                var catalog = new DisplayCatalog(() => new[]
-                {
-                    host,
-                    new DisplayDescriptor(SourceId, "Test display", sourceBounds, sourceBounds, false)
-                });
-                var settings = new DashboardSettings { DisplayPreviewSourceId = SourceId, DisplayPreviewFrame = PreviewFrame };
-                using var coordinator = new DisplayPreviewCoordinator(settings, catalog);
-                coordinator.Open();
-                var window = coordinator.Window!;
-                WpfTestHost.PumpUntil(() => window.IsVisible && window.StatusText.Text == "Click to see display", Timeout, "the preview to open");
-                var work = host.WorkingArea;
-                var margin = 12 * window.DeviceScale;
-                foreach (var preset in Enum.GetValues<WindowSnapPreset>())
-                {
-                    Assert.True(coordinator.SnapTo(preset), preset.ToString());
-                    WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(250));
-                    var bounds = window.GetPhysicalBounds();
-                    var preview = window.PreviewSizePixels;
-                    Assert.True(bounds.Left >= work.Left + margin - 1 && bounds.Top >= work.Top + margin - 1
-                        && bounds.Right <= work.Right - margin + 1 && bounds.Bottom <= work.Bottom - margin + 1,
-                        $"{preset}: {bounds} inside {work} less {margin}");
-                    Assert.False(DisplayGeometry.Intersects(bounds, sourceBounds), preset.ToString());
-                    Assert.True(Math.Abs(preview.Width / preview.Height - 16d / 9d) < 0.02, $"{preset}: preview {preview}");
-                    switch (preset)
-                    {
-                        case WindowSnapPreset.LeftHalf or WindowSnapPreset.TopLeft or WindowSnapPreset.BottomLeft:
-                            Assert.InRange(bounds.Left - (work.Left + margin), -1, 1);
-                            break;
-                        case WindowSnapPreset.RightHalf or WindowSnapPreset.TopRight or WindowSnapPreset.BottomRight:
-                            Assert.InRange(work.Right - margin - bounds.Right, -1, 1);
-                            break;
-                    }
-                    switch (preset)
-                    {
-                        case WindowSnapPreset.TopHalf or WindowSnapPreset.TopLeft or WindowSnapPreset.TopRight:
-                            Assert.InRange(bounds.Top - (work.Top + margin), -1, 1);
-                            break;
-                        case WindowSnapPreset.BottomHalf or WindowSnapPreset.BottomLeft or WindowSnapPreset.BottomRight:
-                            Assert.InRange(work.Bottom - margin - bounds.Bottom, -1, 1);
-                            break;
-                    }
-                    var saved = settings.DisplayPreviewFrame!;
-                    Assert.InRange(saved.Left - window.Left, -0.5, 0.5);
-                    Assert.InRange(saved.Width - window.ActualWidth, -0.5, 0.5);
-                    if (preset is WindowSnapPreset.LeftHalf or WindowSnapPreset.BottomRight or WindowSnapPreset.Fill)
-                    {
-                        WpfTestHost.SaveEvidence($"snap-{preset}.png", Snapshot(window));
-                    }
-                }
-
-                // A maximised window: the restore must not land after the snap and undo it.
-                window.WindowState = WindowState.Maximized;
-                WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(300));
-                Assert.True(coordinator.SnapTo(WindowSnapPreset.LeftHalf));
-                WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(600));
-                Assert.Equal(WindowState.Normal, window.WindowState);
-                var restored = window.GetPhysicalBounds();
-                Assert.InRange(restored.Left - (work.Left + margin), -1, 1);
-                Assert.True(restored.Width < work.Width * 0.6, $"Left Half after maximise: {restored}");
+                host,
+                new DisplayDescriptor(SourceId, "Test display", sourceBounds, sourceBounds, false)
             });
-        }
-        finally
-        {
-            DashboardSettings.UseDataDirectory(realDataDirectory);
-            if (Directory.Exists(testDataDirectory)) Directory.Delete(testDataDirectory, recursive: true);
-        }
+            var settings = new DashboardSettings { DisplayPreviewSourceId = SourceId, DisplayPreviewFrame = PreviewFrame };
+            using var coordinator = new DisplayPreviewCoordinator(settings, catalog);
+            coordinator.Open();
+            var window = coordinator.Window!;
+            WpfTestHost.PumpUntil(() => window.IsVisible && window.StatusText.Text == "Click to see display", Timeout, "the preview to open");
+            var work = host.WorkingArea;
+            var margin = 12 * window.DeviceScale;
+            foreach (var preset in Enum.GetValues<WindowSnapPreset>())
+            {
+                Assert.True(coordinator.SnapTo(preset), preset.ToString());
+                WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(250));
+                var bounds = window.GetPhysicalBounds();
+                var preview = window.PreviewSizePixels;
+                Assert.True(bounds.Left >= work.Left + margin - 1 && bounds.Top >= work.Top + margin - 1
+                    && bounds.Right <= work.Right - margin + 1 && bounds.Bottom <= work.Bottom - margin + 1,
+                    $"{preset}: {bounds} inside {work} less {margin}");
+                Assert.False(DisplayGeometry.Intersects(bounds, sourceBounds), preset.ToString());
+                Assert.True(Math.Abs(preview.Width / preview.Height - 16d / 9d) < 0.02, $"{preset}: preview {preview}");
+                switch (preset)
+                {
+                    case WindowSnapPreset.LeftHalf or WindowSnapPreset.TopLeft or WindowSnapPreset.BottomLeft:
+                        Assert.InRange(bounds.Left - (work.Left + margin), -1, 1);
+                        break;
+                    case WindowSnapPreset.RightHalf or WindowSnapPreset.TopRight or WindowSnapPreset.BottomRight:
+                        Assert.InRange(work.Right - margin - bounds.Right, -1, 1);
+                        break;
+                }
+                switch (preset)
+                {
+                    case WindowSnapPreset.TopHalf or WindowSnapPreset.TopLeft or WindowSnapPreset.TopRight:
+                        Assert.InRange(bounds.Top - (work.Top + margin), -1, 1);
+                        break;
+                    case WindowSnapPreset.BottomHalf or WindowSnapPreset.BottomLeft or WindowSnapPreset.BottomRight:
+                        Assert.InRange(work.Bottom - margin - bounds.Bottom, -1, 1);
+                        break;
+                }
+                var saved = settings.DisplayPreviewFrame!;
+                Assert.InRange(saved.Left - window.Left, -0.5, 0.5);
+                Assert.InRange(saved.Width - window.ActualWidth, -0.5, 0.5);
+                if (preset is WindowSnapPreset.LeftHalf or WindowSnapPreset.BottomRight or WindowSnapPreset.Fill)
+                {
+                    WpfTestHost.SaveEvidence($"snap-{preset}.png", Snapshot(window));
+                }
+            }
+
+            // A maximised window: the restore must not land after the snap and undo it.
+            window.WindowState = WindowState.Maximized;
+            WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(300));
+            Assert.True(coordinator.SnapTo(WindowSnapPreset.LeftHalf));
+            WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(600));
+            Assert.Equal(WindowState.Normal, window.WindowState);
+            var restored = window.GetPhysicalBounds();
+            Assert.InRange(restored.Left - (work.Left + margin), -1, 1);
+            Assert.True(restored.Width < work.Width * 0.6, $"Left Half after maximise: {restored}");
+        });
     }
 
     /// <summary>
@@ -457,17 +413,7 @@ public sealed class DisplayPreviewCoordinatorTests
         Assert.InRange(actual.B, Math.Max(0, expected.B - 3), Math.Min(255, expected.B + 3));
     }
 
-    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
-    {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-        {
-            var child = VisualTreeHelper.GetChild(root, index);
-            if (child is T match) yield return match;
-            foreach (var descendant in Descendants<T>(child)) yield return descendant;
-        }
-    }
-
-    private static DisplayDescriptor HostDescriptor()
+    internal static DisplayDescriptor HostDescriptor()
     {
         var screen = Forms.Screen.PrimaryScreen!;
         return new DisplayDescriptor(

@@ -324,15 +324,8 @@ public partial class SettingsWindow : Window
             return;
         }
         if (!WidgetShortcutGesture.TryFromKey(key, modifiers, out var gesture)) return;
-        if (_shortcuts.IsDuplicate(widgetType, gesture.Display))
-        {
-            var status = _shortcutControls[(widgetType, action)].Status;
-            status.Text = "Conflict — already assigned to another widget";
-            status.Foreground = Brushes.Firebrick;
-            return;
-        }
-        SetShortcut(widgetType, action, gesture.Display);
-        capture.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+        if (SetShortcut(widgetType, action, gesture.Display))
+            capture.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
     }
 
     private string? GetShortcut(int widgetType, WidgetShortcutAction action)
@@ -345,14 +338,14 @@ public partial class SettingsWindow : Window
         return bindings.GetValueOrDefault(widgetType);
     }
 
-    private void SetShortcut(int widgetType, WidgetShortcutAction action, string? shortcut)
+    private bool SetShortcut(int widgetType, WidgetShortcutAction action, string? shortcut)
     {
         if (shortcut is not null && _shortcuts.IsDuplicate(widgetType, shortcut))
         {
             var status = _shortcutControls[(widgetType, action)].Status;
             status.Text = "Conflict — already assigned to another widget";
             status.Foreground = Brushes.Firebrick;
-            return;
+            return false;
         }
         if (widgetType == MoveWidgetShortcutLogic.PreviousWidgetType)
         {
@@ -375,6 +368,7 @@ public partial class SettingsWindow : Window
         _settings.NotifyChanged();
         if (_shortcutControls.TryGetValue((widgetType, action), out var controls)) controls.Capture.Text = shortcut ?? "";
         UpdateShortcutStatuses();
+        return true;
     }
 
     private void UpdateShortcutStatuses()

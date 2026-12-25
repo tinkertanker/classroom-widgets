@@ -54,9 +54,8 @@ public partial class WidgetPanelWindow
             return (null, false);
         }
 
-        using var flushed = JsonDocument.Parse(payload.GetRawText());
         var withFlush = new Dictionary<string, JsonElement>();
-        foreach (var property in flushed.RootElement.EnumerateObject()) withFlush[property.Name] = property.Value.Clone();
+        foreach (var property in payload.EnumerateObject()) withFlush[property.Name] = property.Value.Clone();
         withFlush["flush"] = JsonSerializer.SerializeToElement(true);
         return (new WidgetPanelStateChange(WidgetId, JsonSerializer.SerializeToElement(withFlush)), prepared);
     }
@@ -117,56 +116,41 @@ public partial class WidgetPanelWindow
 
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
-        if (!DashboardWebView.IsAllowed(args.Source)) return;
-        JsonDocument document;
-        try
-        {
-            document = JsonDocument.Parse(args.WebMessageAsJson);
-        }
-        catch (JsonException)
-        {
-            return;
-        }
+        using var document = DashboardWebView.ReadMessage(args, "classroomWidgetPanel", out var type);
+        if (document is null) return;
+        var body = document.RootElement;
+        if (body.TryGetProperty("widgetId", out var requested) && requested.ValueKind == JsonValueKind.String && (!_adopted || requested.GetString() != WidgetId)) return;
 
-        using (document)
+        switch (type)
         {
-            var body = document.RootElement;
-            if (body.ValueKind != JsonValueKind.Object) return;
-            if (!body.TryGetProperty("handler", out var handler) || handler.ValueKind != JsonValueKind.String || handler.GetString() != "classroomWidgetPanel") return;
-            if (!body.TryGetProperty("type", out var typeValue) || typeValue.ValueKind != JsonValueKind.String) return;
-            if (body.TryGetProperty("widgetId", out var requested) && requested.ValueKind == JsonValueKind.String && (!_adopted || requested.GetString() != WidgetId)) return;
-
-            switch (typeValue.GetString())
-            {
-                case "open-settings":
-                    OpenSettingsRequested?.Invoke();
-                    break;
-                case "panel-ready":
-                    PerfMark("panel.ready");
-                    _panelReady = true;
-                    PushSnapshot(force: true);
-                    break;
-                case "panel-state-change":
-                    if (!body.TryGetProperty("baseRevision", out var revision) || revision.ValueKind != JsonValueKind.Number) return;
-                    if (!body.TryGetProperty("state", out _)) return;
-                    PanelStateChanged?.Invoke(new WidgetPanelStateChange(WidgetId, StripFlush(body)));
-                    break;
-                case "randomiser-list-save":
-                    if (!body.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(name.GetString())) return;
-                    if (!body.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() > 10_000) return;
-                    RandomiserListChanged?.Invoke(body.Clone());
-                    break;
-                case "randomiser-list-delete":
-                    if (!body.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String || string.IsNullOrEmpty(id.GetString())) return;
-                    RandomiserListChanged?.Invoke(body.Clone());
-                    break;
-                case "panel-content-ready":
-                    PerfMark("panel.content-ready");
-                    break;
-                case "panel-writes-checkpoint":
-                    _writesCheckpoint?.TrySetResult();
-                    break;
-            }
+            case "open-settings":
+                OpenSettingsRequested?.Invoke();
+                break;
+            case "panel-ready":
+                PerfMark("panel.ready");
+                _panelReady = true;
+                PushSnapshot(force: true);
+                break;
+            case "panel-state-change":
+                if (!body.TryGetProperty("baseRevision", out var revision) || revision.ValueKind != JsonValueKind.Number) return;
+                if (!body.TryGetProperty("state", out _)) return;
+                PanelStateChanged?.Invoke(new WidgetPanelStateChange(WidgetId, StripFlush(body)));
+                break;
+            case "randomiser-list-save":
+                if (!body.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(name.GetString())) return;
+                if (!body.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() > 10_000) return;
+                RandomiserListChanged?.Invoke(body.Clone());
+                break;
+            case "randomiser-list-delete":
+                if (!body.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String || string.IsNullOrEmpty(id.GetString())) return;
+                RandomiserListChanged?.Invoke(body.Clone());
+                break;
+            case "panel-content-ready":
+                PerfMark("panel.content-ready");
+                break;
+            case "panel-writes-checkpoint":
+                _writesCheckpoint?.TrySetResult();
+                break;
         }
     }
 

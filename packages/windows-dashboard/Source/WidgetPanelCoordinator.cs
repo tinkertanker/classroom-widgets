@@ -164,11 +164,7 @@ public sealed class WidgetPanelCoordinator
         var panel = SelectedPanel();
         if (panel is null) return;
         if (!WindowDisplayMovement.Move(panel, direction)) return;
-        if (_layout != WidgetPanelLayout.Freeform)
-        {
-            _layout = WidgetPanelLayout.Freeform;
-            _freeformFrames.Clear();
-        }
+        EnterFreeform();
         Persist(panel.CurrentFrame, panel.WidgetId);
     }
 
@@ -185,15 +181,19 @@ public sealed class WidgetPanelCoordinator
     internal bool SnapPanel(WidgetPanelWindow panel, WindowSnapPreset preset)
     {
         if (panel.SnapFrame(preset, ScreenGeometry.WorkAreaContaining(panel.CurrentFrame)) is not { } frame) return false;
-        if (_layout != WidgetPanelLayout.Freeform)
-        {
-            _layout = WidgetPanelLayout.Freeform;
-            _freeformFrames.Clear();
-        }
+        EnterFreeform();
         panel.SetFrame(frame);
         // ActualWidth/Height lag until the next layout pass, so save the frame that was set.
         Persist(frame, panel.WidgetId);
         return true;
+    }
+
+    // A manual move or snap switches to freeform and forgets the arranged frames.
+    private void EnterFreeform()
+    {
+        if (_layout == WidgetPanelLayout.Freeform) return;
+        _layout = WidgetPanelLayout.Freeform;
+        _freeformFrames.Clear();
     }
 
     private WidgetPanelWindow? SelectedPanel()
@@ -318,11 +318,7 @@ public sealed class WidgetPanelCoordinator
         panel.Activated += (_, _) => _lastActivatedId = panel.WidgetId;
         panel.FrameChanged += (widgetId, frame) =>
         {
-            if (_layout != WidgetPanelLayout.Freeform)
-            {
-                _layout = WidgetPanelLayout.Freeform;
-                _freeformFrames.Clear();
-            }
+            EnterFreeform();
             Persist(frame, widgetId);
         };
 

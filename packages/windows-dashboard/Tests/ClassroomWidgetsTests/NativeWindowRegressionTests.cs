@@ -28,7 +28,7 @@ public sealed class NativeWindowRegressionTests
             WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(200));
             Assert.Same(window, preview.Window);
             Assert.False(IsIconic(handle), "Show must restore the existing Display HWND.");
-            SaveWindow("display-restored.png", window);
+            WpfTestHost.SaveWindowEvidence("display-restored.png", window);
         });
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class NativeWindowRegressionTests
                 WpfTestHost.PumpFor(TimeSpan.FromMilliseconds(200));
                 Assert.Same(window, field.GetValue(tray));
                 Assert.False(IsIconic(handle), "Tray Settings must restore the existing HWND.");
-                SaveWindow("settings-restored.png", window);
+                WpfTestHost.SaveWindowEvidence("settings-restored.png", window);
             }
             finally { window.Close(); }
         });
@@ -67,24 +67,7 @@ public sealed class NativeWindowRegressionTests
             NativeMovementTests.RunScenario(name);
             return;
         }
-        var original = DashboardSettings.DataDirectory;
-        var directory = Path.Combine(Path.GetTempPath(), "ClassroomWidgetsTests", Guid.NewGuid().ToString("N"));
-        DashboardSettings.UseDataDirectory(directory);
-        try { WpfTestHost.Run(() => scenario(new DashboardSettings())); }
-        finally
-        {
-            DashboardSettings.UseDataDirectory(original);
-            if (Directory.Exists(directory)) Directory.Delete(directory, true);
-        }
-    }
-
-    private static void SaveWindow(string name, Window window)
-    {
-        window.UpdateLayout();
-        var bitmap = new RenderTargetBitmap((int)window.ActualWidth * 2, (int)window.ActualHeight * 2,
-            192, 192, PixelFormats.Pbgra32);
-        bitmap.Render(window);
-        WpfTestHost.SaveEvidence(name, bitmap);
+        WpfTestHost.RunWithTempSettings(() => scenario(new DashboardSettings()));
     }
 
     [DllImport("user32.dll")]
