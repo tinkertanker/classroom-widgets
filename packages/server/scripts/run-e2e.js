@@ -39,7 +39,8 @@ function run(file, args, env) {
     // stateAccess starts its own in-process server so it can read room state.
     const stateAccess = await run('e2e/stateAccess.cjs', [], env);
     const voiceLogging = await run('e2e/voiceLogging.cjs', [], env);
-    process.exitCode = identity || stateAccess || voiceLogging;
+    const pollVoteUpdates = await run('e2e/pollVoteUpdates.cjs', [], env);
+    process.exitCode = identity || stateAccess || voiceLogging || pollVoteUpdates;
   } catch (error) {
     console.error(`E2E run failed: ${error.message}`);
     process.exitCode = 1;

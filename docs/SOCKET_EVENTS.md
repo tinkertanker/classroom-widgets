@@ -195,6 +195,11 @@ Rate limit response:
 *   `Student → Server`: `session:poll:vote` with `{ sessionCode, widgetId, optionIndex }`
 *   `Server → Student`: `session:poll:voteConfirmed` with `{ success, widgetId, error? }`
 *   `Server → All`: `poll:voteUpdate` with `{ votes, totalVotes, widgetId }`
+    - Throttled per poll room to one update per 250 ms (`TIME.POLL_VOTE_UPDATE_WINDOW`):
+      the first vote after a quiet window is sent at once, later votes in the window are
+      folded into one update when it ends, carrying the totals at that moment. A vote
+      does not always produce its own update, so clients must treat each one as the
+      full current totals. A reset (below) cancels any queued update.
 
 **State Synchronization**
 

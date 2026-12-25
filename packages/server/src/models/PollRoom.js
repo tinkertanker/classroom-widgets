@@ -13,6 +13,9 @@ class PollRoom extends Room {
     };
     // Track who has voted by socket ID
     this.voters = new Set();
+    // Vote update throttle (see throttleVoteUpdate)
+    this.voteUpdateTimer = null;
+    this.pendingVoteUpdate = null;
   }
 
   getType() {
@@ -39,6 +42,7 @@ class PollRoom extends Room {
     // Initialize or reset vote counts if needed. A new set of options is a new
     // poll, so everyone who voted on the old one may vote again.
     if (shouldResetVotes) {
+      this.cancelVoteUpdate();
       this.voters.clear();
       this.pollData.votes = {};
       if (this.pollData.options) {
@@ -68,6 +72,7 @@ class PollRoom extends Room {
   }
 
   clearVotes() {
+    this.cancelVoteUpdate();
     this.voters.clear();
 
     if (this.pollData.options) {
@@ -78,6 +83,45 @@ class PollRoom extends Room {
     }
     
     this.updateActivity();
+  }
+
+  // Sends now if no update went out in the last window, otherwise once when
+  // the window ends. send reads the totals when it runs, so the last update
+  // of a burst carries the final counts.
+  throttleVoteUpdate(send, windowMs) {
+    if (this.voteUpdateTimer) {
+      this.pendingVoteUpdate = send;
+      return;
+    }
+    send();
+    this.startVoteUpdateWindow(windowMs);
+  }
+
+  startVoteUpdateWindow(windowMs) {
+    this.voteUpdateTimer = setTimeout(() => {
+      const send = this.pendingVoteUpdate;
+      this.voteUpdateTimer = null;
+      this.pendingVoteUpdate = null;
+      if (!send) return;
+      // Runs outside the socket error guards; a throw here would exit the process.
+      try {
+        send();
+      } catch (error) {
+        console.error(`Failed to send poll vote update for ${this.code}:${this.widgetId}:`, error);
+      }
+      this.startVoteUpdateWindow(windowMs);
+    }, windowMs);
+    if (this.voteUpdateTimer.unref) this.voteUpdateTimer.unref();
+  }
+
+  cancelVoteUpdate() {
+    clearTimeout(this.voteUpdateTimer);
+    this.voteUpdateTimer = null;
+    this.pendingVoteUpdate = null;
+  }
+
+  dispose() {
+    this.cancelVoteUpdate();
   }
 
   getResults() {

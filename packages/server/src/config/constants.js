@@ -19,7 +19,12 @@ module.exports = {
     // token stays valid, in case the reply carrying the new one was lost,
     // until the reclaiming socket sends its first host event or this long
     // after the reclaim, whichever comes first.
-    PREVIOUS_HOST_TOKEN_MAX_AGE: 60 * 1000 // 60 seconds
+    PREVIOUS_HOST_TOKEN_MAX_AGE: 60 * 1000, // 60 seconds
+    // A poll room sends at most one poll:voteUpdate per window: the first vote
+    // after a quiet window goes out at once, later ones are folded into one
+    // update at the end of the window. Sending every vote to every member costs
+    // K*(K+1) messages for K votes.
+    POLL_VOTE_UPDATE_WINDOW: 250 // milliseconds
   },
 
   LIMITS: {

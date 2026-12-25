@@ -501,7 +501,7 @@ Teacher → handleStart()
 Student → Vote
   → emit: 'session:poll:vote' { sessionCode, widgetId, optionIndex }
   → Server: Updates votes
-  → Server → All: 'poll:voteUpdate' { votes, totalVotes, widgetId }
+  → Server → All: 'poll:voteUpdate' { votes, totalVotes, widgetId } (at most one per 250 ms per poll)
   → Teacher & Students: Update UI
 ```
 

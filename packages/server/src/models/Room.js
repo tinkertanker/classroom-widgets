@@ -15,6 +15,8 @@ class Room {
     this.isActive = false;
   }
 
+  dispose() {}
+
   updateActivity() {
     this.lastActivity = Date.now();
   }
