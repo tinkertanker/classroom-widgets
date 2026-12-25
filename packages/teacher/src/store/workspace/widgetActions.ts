@@ -83,30 +83,35 @@ export const createWidgetActions = (set: StoreSet, get: StoreGet): Pick<
   },
   bringToFront: (widgetId) => {
     const setFocusedWidget = useWorkspaceUiStore.getState().setFocusedWidget;
-    const state = get();
-    const widgetIndex = state.widgets.findIndex(w => w.id === widgetId);
-    if (widgetIndex === -1) {
+    const { widgets } = get();
+    const index = widgets.findIndex(w => w.id === widgetId);
+    if (index === -1) {
       setFocusedWidget(widgetId);
       return;
     }
-    // Already on top: skip the reorder — this runs on every click inside a
-    // widget. "Last in array" alone isn't enough: persisted workspaces (and
-    // historical addWidget behavior) can hold gapped or out-of-order
-    // zIndexes, so require fully normalized values before skipping
-    if (
-      widgetIndex === state.widgets.length - 1 &&
-      state.widgets.every((w, i) => w.zIndex === i)
-    ) {
+    const target = widgets[index];
+    const others = widgets.filter((_, i) => i !== index);
+    // Stacking must match array order (last in the array on top): the column
+    // layout, voice lookup and the desktop dashboards' inventory read that
+    // order. It does while zIndex strictly increases along the array
+    const othersIncreasing = others.every((w, i) => i === 0 || w.zIndex > others[i - 1].zIndex);
+    const othersMax = others.reduce((max, w) => Math.max(max, w.zIndex), -1);
+    // Already on top: skip the update — this runs on every click inside a widget
+    if (index === widgets.length - 1 && othersIncreasing && target.zIndex > othersMax) {
       setFocusedWidget(widgetId);
       return;
     }
-    const reordered = [...state.widgets];
-    const [moved] = reordered.splice(widgetIndex, 1);
-    reordered.push(moved);
-    // Replace only the widgets whose zIndex actually changed; mutating them
-    // in place would leave subscribers with stale references
-    const widgets = reordered.map((w, i) => (w.zIndex === i ? w : { ...w, zIndex: i }));
-    set({ widgets });
+    // Move the clicked widget to the end as before, but replace only its
+    // object: renumbering every widget above it re-rendered each of them on
+    // every click. Its zIndex grows by one per click, so once that reaches 2n
+    // (or persisted zIndexes are out of order) renumber to the array index
+    const raised = othersMax + 1;
+    const next = othersIncreasing && raised < widgets.length * 2
+      ? [...others, target.zIndex === raised ? target : { ...target, zIndex: raised }]
+      // Replace only the widgets whose zIndex actually changed; mutating them
+      // in place would leave subscribers with stale references
+      : [...others, target].map((w, i) => (w.zIndex === i ? w : { ...w, zIndex: i }));
+    set({ widgets: next });
     setFocusedWidget(widgetId);
   },
   updateWidgetState: (widgetId, state) => {

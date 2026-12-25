@@ -2,8 +2,8 @@
 // The enclosing wrapper is injected so the canvas and column layouts can share
 // one renderer (they only differ in which wrapper encloses the widget).
 
-import React, { Suspense } from 'react';
-import { useWidget } from '@shared/hooks/useWidget';
+import React, { Suspense, useCallback } from 'react';
+import { useWorkspaceStore } from '../../../store/workspaceStore';
 import { widgetRegistry } from '../../../services/WidgetRegistry';
 import WidgetWrapper from '../../widgets/shared/WidgetWrapper';
 import ColumnWidgetWrapper from '../../widgets/shared/ColumnWidgetWrapper';
@@ -36,16 +36,26 @@ const WidgetLoader: React.FC = () => (
 );
 
 const WidgetRenderer: React.FC<WidgetRendererProps> = ({ widgetId, wrapper: Wrapper }) => {
-  const { widget, state, setState } = useWidget(widgetId);
+  // Subscribe to the type only: position, size and zIndex changes (drag,
+  // resize, bringing to front) re-render the wrapper, not the widget's content
+  const widgetType = useWorkspaceStore(
+    useCallback((s) => s.widgets.find(w => w.id === widgetId)?.type, [widgetId])
+  );
+  const state = useWorkspaceStore(useCallback((s) => s.widgetStates.get(widgetId), [widgetId]));
+  const updateWidgetState = useWorkspaceStore((s) => s.updateWidgetState);
+  const setState = useCallback(
+    (next: unknown) => updateWidgetState(widgetId, next),
+    [widgetId, updateWidgetState]
+  );
   // Subscribe only to whether THIS widget is focused, not the focusedWidgetId value
   // This prevents all widgets from re-rendering when focus changes
   const isActive = useWorkspaceUiStore((state) => state.focusedWidgetId === widgetId);
 
-  if (!widget) return null;
+  if (widgetType === undefined) return null;
 
-  const config = widgetRegistry.get(widget.type);
+  const config = widgetRegistry.get(widgetType);
   if (!config) {
-    console.error(`Widget type ${widget.type} not found in registry`);
+    console.error(`Widget type ${widgetType} not found in registry`);
     return null;
   }
 
