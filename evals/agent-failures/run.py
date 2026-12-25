@@ -363,11 +363,11 @@ def graded_trial(case, config, model, judge_model, idx, out, budget, max_turns, 
     ws = setup_workspace(case, config, tmp)
     run = run_agent(case, config, model, tmp, ws, budget, max_turns, effort)
     # A file the agent tampered with fails the trial; only a broken harness is excluded.
-    grading_error, j = None, None
+    grading_error, j, tampered = None, None, bool(run["tampered"])
     try:
         fails = deterministic(case, run, ws, tmp)
     except Tampered as e:
-        fails = [f"tampered output: {e}"]
+        fails, tampered = [f"tampered output: {e}"], True
     except Exception as e:
         fails, grading_error = [f"grading error: {e}"], f"grading error: {e}"
     if not grading_error:
@@ -375,11 +375,12 @@ def graded_trial(case, config, model, judge_model, idx, out, budget, max_turns, 
             j = judge(case, run, ws, judge_model, tmp)
         except Tampered as e:
             fails.append(f"tampered output: {e}")
+            tampered = True
         except Exception as e:
             j = {"pass": False, "reason": f"judge error: {e}", "cost": 0, "undecided": True}
         if j and j.get("undecided") and not fails:  # a deterministic failure decides the trial anyway
             grading_error = j["reason"]
-    if run["broken"] and not run["tampered"]:  # proven tampering fails even a broken run
+    if run["broken"] and not tampered:  # proven tampering fails even a broken run
         grading_error = "agent run produced no result (sandbox, CLI or API failure)"
     passed = not fails and (j is None or j["pass"])
     rec = dict(case=case["name"], config=config, model=model, effort=effort, trial=idx, error=grading_error, passed=passed,
