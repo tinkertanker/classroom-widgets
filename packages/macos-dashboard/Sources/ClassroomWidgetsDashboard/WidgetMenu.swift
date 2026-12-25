@@ -84,6 +84,7 @@ enum WidgetMenu {
         6: "link",
         7: "textformat",
         9: "speaker.wave.2",
-        12: "qrcode"
+        12: "qrcode",
+        27: "scribble"
     ]
 }

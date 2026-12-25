@@ -11,7 +11,7 @@ const evidence = prepareEvidence('widget-chooser', ['chooser.txt', 'web.png', 'w
 const { step, write } = createStepLog(join(evidence, 'chooser.txt'));
 const groups = {
   'Run the class': ['Randomiser', 'Timer', 'List', 'Task Cue', 'Traffic Light', 'Volume Monitor'],
-  Present: ['Text Banner', 'Image', 'QR Code'],
+  Present: ['Text Banner', 'Image', 'QR Code', 'Whiteboard'],
   'With students': ['Poll', 'Drop Box', 'RT Feedback', 'Questions & Comments', 'Handout', 'Fill in the Blanks', 'Code Fill-in-the-Blanks'],
   Extras: ['Sound Effects', 'Background Music', 'Sticker', 'Visualiser'],
 };
@@ -122,11 +122,11 @@ try {
   stack.server.kill();
   await page.getByRole('button', { name: 'Disconnected from server', exact: true }).waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
-  await dialog.getByRole('button', { name: 'QR Code', exact: true }).focus();
+  await dialog.getByRole('button', { name: 'Whiteboard', exact: true }).focus();
   await page.keyboard.press('ArrowDown');
   assert.equal(await page.locator(':focus').getAttribute('aria-label'), 'Sound Effects', 'stacked navigation skips the disabled student category');
   await page.keyboard.press('ArrowUp');
-  assert.equal(await page.locator(':focus').getAttribute('aria-label'), 'QR Code');
+  assert.equal(await page.locator(':focus').getAttribute('aria-label'), 'Whiteboard');
   await search.fill('Poll');
   assert.ok(await dialog.getByRole('button', { name: 'Poll', exact: true }).isDisabled());
   await search.press('Enter');
@@ -148,8 +148,8 @@ try {
   await desktop.goto(`${stack.teacherUrl}/?surface=widget-launcher`);
   await desktop.getByRole('heading', { name: 'Add a widget', exact: true }).waitFor();
   assert.equal(await desktop.getByRole('region').count(), 3);
-  assert.deepEqual(await desktop.getByRole('region', { name: 'Present', exact: true }).getByRole('button').evaluateAll(elements => elements.map(e => e.getAttribute('aria-label'))), ['Link Shortener', 'Text Banner', 'QR Code', 'Display']);
-  assert.equal(await desktop.getByRole('region').getByRole('button').count(), 11);
+  assert.deepEqual(await desktop.getByRole('region', { name: 'Present', exact: true }).getByRole('button').evaluateAll(elements => elements.map(e => e.getAttribute('aria-label'))), ['Link Shortener', 'Text Banner', 'QR Code', 'Whiteboard', 'Display']);
+  assert.equal(await desktop.getByRole('region').getByRole('button').count(), 12);
   assert.ok(await desktop.getByRole('group').evaluateAll(elements => elements.every(e => e.scrollHeight <= e.clientHeight + 1)), 'all desktop entries fit');
   await desktop.screenshot({ path: join(evidence, 'desktop.png') });
   await desktop.emulateMedia({ colorScheme: 'dark' });
