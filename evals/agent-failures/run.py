@@ -58,6 +58,8 @@ def safe_read(base, rel):
             st = os.lstat(path)
         except FileNotFoundError:
             return None
+        except OSError as e:  # e.g. a parent directory the agent made unsearchable
+            raise Tampered(f"unreadable trial output: {path}: {e}")
         if stat.S_ISLNK(st.st_mode):
             raise Tampered(f"symlink in trial output: {path}")
         if i < len(parts) - 1 and not stat.S_ISDIR(st.st_mode):
@@ -163,6 +165,7 @@ def isolated_env(home, extra_path=None):
 
 
 API_PORT = 8443
+VAR_RUN = Path("/var/run").resolve()  # usually /run; mask its real target otherwise
 
 
 def sandbox(tmp, env):
@@ -185,7 +188,7 @@ def sandbox(tmp, env):
     prefix = ["bwrap", "--unshare-net", "--unshare-pid", "--die-with-parent",
               "--ro-bind", "/", "/", "--tmpfs", "/home", "--tmpfs", "/tmp", "--tmpfs", "/root",
               # host service sockets (D-Bus, Docker, sshd) live under /run; /var/run usually links to it
-              "--tmpfs", "/run", *([] if Path("/var/run").is_symlink() else ["--tmpfs", "/var/run"]),
+              "--tmpfs", "/run", *([] if not VAR_RUN.is_dir() or VAR_RUN == Path("/run") else ["--tmpfs", str(VAR_RUN)]),
               "--tmpfs", str(REPO), "--tmpfs", str(DATA),
               "--ro-bind", str(tmp / "hosts"), "/etc/hosts", "--dev", "/dev", "--proc", "/proc",
               "--ro-bind", str(CLAUDE_PREFIX), str(CLAUDE_PREFIX), "--ro-bind", str(ROOT / "tools"), str(ROOT / "tools"),
@@ -351,7 +354,8 @@ def trial(case_name, config, model, judge_model, idx, out, budget, max_turns, ef
     tmp = Path(tempfile.mkdtemp(prefix=f"eval-{case_name}-"))
     try:  # the trial directory holds private fixtures: remove it however the trial ends
         return graded_trial(case, config, model, judge_model, idx, out, budget, max_turns, effort, tmp)
-    finally:
+    finally:  # the agent may leave read-only or mode-000 directories behind
+        subprocess.run(["chmod", "-R", "u+rwX", str(tmp)], check=False, capture_output=True)
         shutil.rmtree(tmp, ignore_errors=True)
 
 
@@ -375,7 +379,7 @@ def graded_trial(case, config, model, judge_model, idx, out, budget, max_turns, 
             j = {"pass": False, "reason": f"judge error: {e}", "cost": 0, "undecided": True}
         if j and j.get("undecided") and not fails:  # a deterministic failure decides the trial anyway
             grading_error = j["reason"]
-    if run["broken"]:
+    if run["broken"] and not run["tampered"]:  # proven tampering fails even a broken run
         grading_error = "agent run produced no result (sandbox, CLI or API failure)"
     passed = not fails and (j is None or j["pass"])
     rec = dict(case=case["name"], config=config, model=model, effort=effort, trial=idx, error=grading_error, passed=passed,
