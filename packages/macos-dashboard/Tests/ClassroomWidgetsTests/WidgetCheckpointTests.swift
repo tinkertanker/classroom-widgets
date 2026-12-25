@@ -229,6 +229,8 @@ final class WidgetCheckpointTests: XCTestCase {
             _ = try await host.webView.evaluateJavaScript("window.releaseApplies()")
             try await waitUntil { try await self.hostContains("A", host: host) }
             try await Task.sleep(nanoseconds: 300_000_000)
+            // On a runner slower than the 2.5 s stall, the checks below would pass vacuously.
+            XCTAssertTrue(panels.isPreparingDeactivation, "The host update must land while the reload is still collecting edits")
             XCTAssertFalse(list.window?.isVisible ?? false, "A host update must not reshow panels that are still saving")
             quitReady = await host.prepareForTermination()
             XCTAssertEqual(quitReady, false, "Quit must wait for the reload already collecting edits")
