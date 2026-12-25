@@ -30,8 +30,10 @@ The server issues a per-session `hostToken` in the response; the teacher must pr
 **Student Joins Session**
 
 *   `Student → Server`: `session:join` with `{ code, name, studentId }`
-*   `Server → Student`: `session:joined` with `{ success, activeRooms, participantId, error? }`
+*   `Server → Student`: `session:joined` with `{ success: true, activeRooms, participantId }` or `{ success: false, error, message?, retryAfter? }`
 *   `Server → Teacher`: `session:participantUpdate` with `{ count, participants }`
+
+On failure, `error` is a plain string rather than an `ErrorResponse` object. It is usually a human-readable reason, but a full session sends `error: 'SESSION_FULL'` with `message: 'Session has reached maximum participants'`, and a rate-limited join adds `retryAfter` in milliseconds.
 
 Only a successful join establishes the socket's participant session. A rejected
 join preserves its existing membership. Rejoining the same session remains subject
@@ -121,13 +123,13 @@ All socket events are validated server-side. Invalid input returns an error resp
 
 ### Error Response Format
 
-All errors follow a standardized format:
+The student submit events (`session:poll:vote`, `session:linkShare:submit`, `session:rtfeedback:submit`, `session:questions:submit`, `session:activity:submit` and `session:activity:retry`) reply in this format. Some reply through an acknowledgement callback and others through a reply event, such as `session:poll:voteConfirmed` and `session:rtfeedback:submitted`. The session-level replies to `session:create`, `session:createRoom` and `session:join` send `error` as a plain string instead (see above).
 
 ```typescript
 interface ErrorResponse {
   success: false;
   error: {
-    code: string;      // e.g., 'INVALID_SESSION', 'RATE_LIMITED'
+    code: string;      // e.g., 'ROOM_NOT_FOUND', 'RATE_LIMITED'
     message: string;   // Human-readable message
   };
 }
@@ -135,16 +137,18 @@ interface ErrorResponse {
 
 ### Error Codes (`server/src/utils/errors.js`)
 
-| Code | Description |
-|------|-------------|
-| `INVALID_SESSION` | Session not found or expired |
-| `NOT_HOST` | Only the host can perform this action |
-| `NOT_PARTICIPANT` | Must be a session participant |
+| Code | Default message |
+|------|-----------------|
 | `ROOM_NOT_FOUND` | Widget room not found |
+| `ROOM_FULL` | Widget has reached maximum participants |
 | `WIDGET_PAUSED` | Widget is currently paused |
-| `RATE_LIMITED` | Too many requests |
 | `INVALID_INPUT` | Invalid input provided |
-| `SESSION_FULL` | Session at maximum capacity |
+| `RATE_LIMITED` | Too many requests, please slow down |
+| `NOT_PARTICIPANT` | Not a valid participant |
+| `ALREADY_VOTED` | Already voted in this poll |
+| `SUBMISSION_FAILED` | Submission could not be processed |
+| `RETRY_NOT_ALLOWED` | Retrying this activity is not allowed |
+| `INTERNAL_ERROR` | An internal error occurred |
 
 ## Rate Limiting
 
@@ -166,10 +170,11 @@ Rate limit response:
   success: false,
   error: {
     code: 'RATE_LIMITED',
-    message: 'Too many requests. Please wait before trying again.',
+    message: 'Too many requests, please slow down',
     retryAfter: 1500  // milliseconds
   }
 }
+```
 
 ## Widget-Specific Events
 
