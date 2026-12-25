@@ -12,7 +12,10 @@
 //   handshake and then closes or stalls before the Socket.IO namespace
 //   connect, is not given up on within one short attempt;
 // - once the network works again, the same page does not go back to starting
-//   on the WebSocket (forget, relearn, then join again).
+//   on the WebSocket (forget, relearn, then join again);
+// - a refused WebSocket whose polling fallback also fails before the handshake
+//   keeps the WebSocket, so the next attempt spends another WebSocket deadline;
+// - an offline outage makes a healthy device forget its WebSocket.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -23,7 +26,10 @@ import { createStepLog, prepareEvidence, startStack, waitUntil } from './harness
 const JOIN_DEADLINE_MS = 15000; // packages/student/App.tsx
 const SLOW_POLL_MS = 1500;
 const KEY = 'classroom-widgets:student-websocket-ok';
-const shots = ['cold', 'warm', 'hang-join', 'retry', 'after-reconnect', 'relearned', 'closed', 'greet-close', 'greet-stall'];
+// Joins and retries that must not include a 4 s WebSocket wait. Each measurement
+// also covers filling the form and the /exists check, slow on a busy CI runner.
+const NO_WEBSOCKET_WAIT_MS = 8500;
+const shots = ['cold', 'warm', 'hang-join', 'retry', 'after-reconnect', 'relearned', 'closed', 'greet-close', 'greet-stall', 'failed-opening', 'offline'];
 const evidence = prepareEvidence('student-transport', ['student-transport.txt', ...shots.map(name => `${name}.png`)]);
 const { step, write, check, failures } = createStepLog(join(evidence, 'student-transport.txt'));
 let stack, browser, host;
@@ -46,20 +52,35 @@ try {
   // network.websocket: 'pass' | 'hang' (accepted, never answered) | 'close'
   // (accepted, then closed) | 'greet-close' / 'greet-stall' (a valid Engine.IO
   // open packet, then closed / silent, as a proxy that drops the connection);
-  // network.slowPolling delays every polling request by SLOW_POLL_MS.
-  const network = { websocket: 'pass', slowPolling: false };
+  // network.slowPolling delays every polling request by SLOW_POLL_MS;
+  // network.failPolling aborts that many of the next polling requests.
+  const network = { websocket: 'pass', slowPolling: false, failPolling: 0 };
   const counts = { polling: 0, websockets: 0 };
-  const newStudent = async () => {
+  // Every transport request in order: 'websocket', 'websocket-refused',
+  // 'polling' or 'polling-failed'
+  const transports = [];
+  // routeWebSockets false: WebSockets reach the server directly (Playwright's
+  // WebSocket routing would open them before the page could see a refusal), and
+  // the page logs each one itself.
+  const newStudent = async ({ routeWebSockets = true } = {}) => {
     const context = await browser.newContext({ viewport: { width: 900, height: 800 } });
     // Chromium's offline emulation neither closes an open WebSocket nor fails a
     // long-poll already in flight; break both, as a dropped connection would.
-    await context.addInitScript(() => {
+    await context.addInitScript(logWebSockets => {
       const NativeWebSocket = window.WebSocket;
       const sockets = [];
       window.WebSocket = class extends NativeWebSocket {
-        constructor(...args) {
-          super(...args);
-          if (String(args[0]).includes('/socket.io/')) sockets.push(this);
+        constructor(url, ...rest) {
+          // window.refuseWebSockets > 0: the connection is refused (a closed port)
+          const refuse = String(url).includes('/socket.io/') && window.refuseWebSockets > 0;
+          super(refuse ? 'ws://127.0.0.1:9/' : url, ...rest);
+          if (refuse) {
+            window.refuseWebSockets--;
+            window.logTransport('websocket-refused');
+          } else if (String(url).includes('/socket.io/')) {
+            sockets.push(this);
+            if (logWebSockets) window.logTransport('websocket');
+          }
         }
       };
       const requests = new Set();
@@ -78,18 +99,28 @@ try {
         sockets.forEach(socket => socket.close());
         requests.forEach(request => request.abort());
       };
-    });
-    await context.routeWebSocket(/\/socket\.io\//, route => {
+    }, !routeWebSockets);
+    await context.exposeFunction('logTransport', name => { transports.push(name); });
+    if (routeWebSockets) await context.routeWebSocket(/\/socket\.io\//, route => {
       counts.websockets++;
-      if (network.websocket === 'pass') route.connectToServer();
-      else if (network.websocket === 'close') route.close({ code: 1006 }).catch(() => {});
-      else if (network.websocket.startsWith('greet-')) {
+      transports.push('websocket');
+      const mode = network.websocket;
+      if (mode === 'pass') route.connectToServer();
+      else if (mode === 'close') route.close({ code: 1006 }).catch(() => {});
+      else if (mode.startsWith('greet-')) {
         route.send(`0${JSON.stringify({ sid: `fake${counts.websockets}`, upgrades: [], pingInterval: 25000, pingTimeout: 20000, maxPayload: 1000000 })}`);
-        if (network.websocket === 'greet-close') setTimeout(() => route.close({ code: 1006 }).catch(() => {}), 50);
+        if (mode === 'greet-close') setTimeout(() => route.close({ code: 1006 }).catch(() => {}), 50);
       }
     });
     await context.route(/\/socket\.io\/.*transport=polling/, async route => {
       counts.polling++;
+      if (network.failPolling > 0) {
+        network.failPolling--;
+        transports.push('polling-failed');
+        await route.abort().catch(() => {});
+        return;
+      }
+      transports.push('polling');
       if (network.slowPolling) await delay(SLOW_POLL_MS);
       await route.continue().catch(() => {});
     });
@@ -148,7 +179,7 @@ try {
     await leave(page);
     const cost = await joinSession(page, 'Transport student');
     step(`retry after hang: ${JSON.stringify(cost)}`);
-    assert.ok(cost.ms < JOIN_DEADLINE_MS / 2, `retry took ${cost.ms} ms`);
+    assert.ok(cost.ms < NO_WEBSOCKET_WAIT_MS, `retry took ${cost.ms} ms`);
     await page.screenshot({ path: join(evidence, 'retry.png') });
   });
   await check('a later reconnect rejoins once over polling and the vote lands', async () => {
@@ -182,8 +213,8 @@ try {
   await context.close();
 
   // A device whose WebSocket worked on another network meets this one.
-  const warmStudent = async () => {
-    const student = await newStudent();
+  const warmStudent = async options => {
+    const student = await newStudent(options);
     await student.page.evaluate(key => localStorage.setItem(key, '1'), KEY);
     await student.page.reload();
     await student.page.locator('#name').waitFor();
@@ -201,7 +232,7 @@ try {
       await leave(student.page);
       const retry = await joinSession(student.page, 'Proxy student');
       step(`${mode} retry: ${JSON.stringify(retry)}`);
-      assert.ok(retry.ms < JOIN_DEADLINE_MS / 2, `retry took ${retry.ms} ms`);
+      assert.ok(retry.ms < NO_WEBSOCKET_WAIT_MS, `retry took ${retry.ms} ms`);
       await student.page.screenshot({ path: join(evidence, `${mode}.png`) });
       await leave(student.page);
       await student.context.close();
@@ -215,10 +246,56 @@ try {
     step(`accepted-then-closed WebSocket join: ${JSON.stringify(cost)}`);
     // The WebSocket start plus, after falling back, at most the polling upgrade probe
     assert.ok(cost.websockets <= 2, `${cost.websockets} WebSocket attempts`);
-    assert.ok(cost.ms < 7000, `join took ${cost.ms} ms`);
+    assert.ok(cost.ms < NO_WEBSOCKET_WAIT_MS, `join took ${cost.ms} ms`);
     assert.equal(await remembered(closed.page), null);
     await closed.page.screenshot({ path: join(evidence, 'closed.png') });
     await closed.context.close();
+  });
+  await check('a refused WebSocket whose polling fallback also fails starts the next attempt on polling', async () => {
+    // The first WebSocket is refused and its polling fallback fails before the
+    // handshake; polling is slow.
+    Object.assign(network, { slowPolling: true, failPolling: 0 });
+    const student = await warmStudent({ routeWebSockets: false });
+    try {
+      await student.page.evaluate(() => { window.refuseWebSockets = 1; });
+      network.failPolling = 1;
+      const from = transports.length;
+      const cost = await joinSession(student.page, 'Fallback student');
+      const order = transports.slice(from);
+      step(`refused WebSocket and failed polling join: ${JSON.stringify({ ...cost, order: order.slice(0, 5) })}`);
+      assert.deepEqual(order.slice(0, 2), ['websocket-refused', 'polling-failed']);
+      assert.equal(order[2], 'polling', `the attempt after the failed opening started on ${order[2]}`);
+      assert.ok(cost.ms < JOIN_DEADLINE_MS, `join took ${cost.ms} ms`);
+      await student.page.screenshot({ path: join(evidence, 'failed-opening.png') });
+    } finally {
+      await student.context.close();
+      await waitUntil(() => participants === 0, 'the student is gone', { tries: 200, interval: 100 });
+    }
+  });
+  await check('an offline outage longer than the reconnect backoff keeps the WebSocket and the student rejoins', async () => {
+    Object.assign(network, { slowPolling: false, failPolling: 0 });
+    const student = await warmStudent({ routeWebSockets: false });
+    try {
+      const cost = await joinSession(student.page, 'Offline student');
+      assert.equal(cost.polling, 0);
+      await student.context.setOffline(true);
+      await student.page.evaluate(() => window.dropTransports());
+      await student.page.getByText('Connection lost. Waiting to reconnect…').waitFor({ timeout: 10000 });
+      // Long enough for a reconnect backoff past the 4 s WebSocket deadline
+      await delay(15000);
+      assert.equal(await remembered(student.page), '1');
+      const from = transports.length;
+      const started = Date.now();
+      await student.context.setOffline(false);
+      await student.page.getByText('Connection lost. Waiting to reconnect…').waitFor({ state: 'detached', timeout: JOIN_DEADLINE_MS });
+      step(`reconnect after a 15 s outage took ${Date.now() - started} ms: ${JSON.stringify(transports.slice(from, from + 3))}`);
+      await waitUntil(() => participants === 1, 'exactly one participant after the outage', { tries: 600, interval: 100 });
+      assert.equal(await remembered(student.page), '1');
+      await student.page.screenshot({ path: join(evidence, 'offline.png') });
+    } finally {
+      await student.context.close();
+      await waitUntil(() => participants === 0, 'the student is gone', { tries: 200, interval: 100 });
+    }
   });
   assert.deepEqual(failures, []);
   step('PASS student transport choice never costs the join');

@@ -9,7 +9,9 @@ import { io, Socket } from 'socket.io-client';
 // 4 s. If the WebSocket is refused, hangs, closes early or stalls after the
 // Engine.IO handshake, the device forgets it and this socket reconnects on
 // polling with the default 20 s timeout, never falling back to the WebSocket
-// mid-connect. A WebSocket is only learned again from an upgrade that finishes
+// mid-connect. An opening that fails fast on both transports (refused, or the
+// device is offline) only switches this socket to polling: the device keeps
+// the WebSocket, so an outage does not cost a healthy device its preference. A WebSocket is only learned again from an upgrade that finishes
 // within 3 s of the connection opening, so a slow one is not retried on every
 // connect. socket.io-client otherwise reconnects forever (1-5 s backoff).
 const WEBSOCKET_OK_KEY = 'classroom-widgets:student-websocket-ok';
@@ -95,9 +97,22 @@ export const getSocket = (): Socket => {
       learnWebsocket();
     });
   });
-  // Closed before the namespace connect: the WebSocket does not work here.
-  manager.on('close', () => {
-    if (websocketFirst && !namespaceConnected) forgetWebsocket();
+  // An opening that failed before the Engine.IO handshake ends in `error`, not
+  // `close`. A timeout means the WebSocket hangs here.
+  manager.on('error', (error) => {
+    if (!websocketFirst || namespaceConnected) return;
+    if (error.message === 'timeout') {
+      forgetWebsocket();
+    } else {
+      clearTimeout(deadline);
+      useWebsocketFirst(false);
+    }
+  });
+  manager.on('close', (reason) => {
+    // Leave: socket.close() is not a WebSocket failure.
+    if (reason === 'forced close') clearTimeout(deadline);
+    // Closed before the namespace connect: the WebSocket does not work here.
+    else if (websocketFirst && !namespaceConnected) forgetWebsocket();
   });
   socket.on('connect', () => {
     namespaceConnected = true;
