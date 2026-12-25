@@ -1,4 +1,5 @@
 const Room = require('./Room');
+const { LIMITS } = require('../config/constants');
 
 /**
  * Room class to manage real-time understanding feedback sessions
@@ -21,8 +22,7 @@ class RTFeedbackRoom extends Room {
    * Update feedback value for a student
    */
   updateFeedback(studentId, value) {
-    // Clamp value between 1 and 5
-    const clampedValue = Math.max(1, Math.min(5, value));
+    const clampedValue = Math.max(LIMITS.FEEDBACK_MIN_VALUE, Math.min(LIMITS.FEEDBACK_MAX_VALUE, value));
 
     this.removeFromHistogram(this.feedbackData.get(studentId));
     this.addToHistogram(clampedValue);

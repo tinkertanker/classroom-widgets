@@ -160,13 +160,13 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
 
       const { code, studentId } = data;
       let { name } = data;
+      // Missing and whitespace-only names get the same answer; only the first
+      // spends the failed-join budget.
+      const missingCodeOrName = { success: false, error: 'Code and name are required' };
 
       if (!code || !name || typeof code !== 'string' || typeof name !== 'string') {
         eventRateLimiter(socket, JOIN_MISS_EVENT);
-        socket.emit('session:joined', {
-          success: false,
-          error: 'Code and name are required'
-        });
+        socket.emit('session:joined', missingCodeOrName);
         return;
       }
 
@@ -174,10 +174,7 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
       // Truncate rather than reject so well-meaning clients still join.
       name = name.trim().slice(0, LIMITS.MAX_STUDENT_NAME_LENGTH);
       if (!name) {
-        socket.emit('session:joined', {
-          success: false,
-          error: 'Code and name are required'
-        });
+        socket.emit('session:joined', missingCodeOrName);
         return;
       }
       
@@ -234,8 +231,7 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
       session.getActiveRoomEntries().forEach(({ room }) => room.updateActivity());
 
       activeRoomsData.forEach(roomData => {
-        const roomId = roomData.widgetId ? `${roomData.roomType}:${roomData.widgetId}` : roomData.roomType;
-        socket.join(`${code}:${roomId}`);
+        socket.join(`${code}:${session._roomKey(roomData.roomType, roomData.widgetId)}`);
       });
 
       socket.emit('session:joined', {
@@ -281,12 +277,13 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
         return;
       }
       
+      const roomId = session._roomKey(roomType, widgetId);
+
       // Check if room already exists. Rejoining one is not a new room, so it
       // is allowed even when the session is at its room limit.
       const existingRoom = session.getRoom(roomType, widgetId);
       if (existingRoom) {
         existingRoom.updateActivity();
-        const roomId = widgetId ? `${roomType}:${widgetId}` : roomType;
         socket.join(`${session.code}:${roomId}`);
         callback({ 
           success: true, 
@@ -302,7 +299,6 @@ module.exports = function sessionHandler(io, socket, sessionManager, getCurrentS
       }
 
       const room = session.createRoom(roomType, widgetId);
-      const roomId = widgetId ? `${roomType}:${widgetId}` : roomType;
       socket.join(`${session.code}:${roomId}`);
       
       // Make all session participants join the widget room

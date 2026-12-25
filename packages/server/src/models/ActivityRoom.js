@@ -302,12 +302,8 @@ class ActivityRoom extends Room {
 
     switch (mode) {
       case 'whitespace-flexible':
-        // Normalize whitespace: collapse multiple spaces/newlines to single space
-        normalized = normalized.replace(/\s+/g, ' ');
-        return correctAnswers.some(answer => {
-          const normalizedAnswer = answer.trim().replace(/\s+/g, ' ');
-          return normalized === normalizedAnswer;
-        });
+        normalized = collapseWhitespace(userInput);
+        return correctAnswers.some(answer => normalized === collapseWhitespace(answer));
 
       case 'case-insensitive':
         normalized = normalized.toLowerCase();

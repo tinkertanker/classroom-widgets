@@ -4,7 +4,13 @@ const { validators } = require('../../utils/validation');
 const { logger } = require('../../utils/logger');
 const { createErrorResponse, createSuccessResponse, createRateLimitResponse } = require('../../utils/errors');
 const { eventRateLimiter } = require('../../middleware/socketAuth');
-const { resolveRoom, resolveHostRoom, isHostRejection, resolveParticipantSession, resolveReadableRoom } = require('./resolveHostRoom');
+const { resolveRoom, resolveHostEvent, resolveParticipantSession, resolveReadableRoom } = require('./resolveHostRoom');
+
+// The poll state students receive: the poll without its record of who voted.
+const statePayload = (room, widgetId) => {
+  const { votes, ...pollData } = room.pollData;
+  return { pollData, results: room.getResults(), widgetId };
+};
 
 /**
  * Handle poll-related socket events
@@ -18,39 +24,16 @@ module.exports = function pollHandler(io, socket, sessionManager, getCurrentSess
       widgetId: data.widgetId
     });
 
-    const session = sessionManager.getSession(data.sessionCode || getCurrentSessionCode());
-
-    const guard = resolveHostRoom(session, socket, 'poll', PollRoom, data.widgetId);
-    if (isHostRejection(guard.error)) {
-      logger.warn('poll:update', 'Ignoring poll:update - not from host');
-      return;
-    }
-
-    const widgetValidation = validators.widgetId(data.widgetId);
-    if (!widgetValidation.valid) {
-      logger.warn('poll:update', widgetValidation.error);
-      return;
-    }
-
-    if (!guard.ok) {
-      logger.warn('poll:update', 'Poll room not found', { widgetId: data.widgetId });
-      return;
-    }
-    const { room, roomId } = guard;
+    const host = resolveHostEvent(sessionManager, socket, getCurrentSessionCode, data, 'poll', PollRoom,
+      { tag: 'poll:update', notHost: 'Ignoring poll:update - not from host', notFound: 'Poll room not found' });
+    if (!host) return;
+    const { session, room, roomId } = host;
 
     // Use setPollData to ensure proper initialization
     room.setPollData(data.pollData);
 
-    const { votes, ...pollDataWithoutVotes } = room.pollData;
-
-    const updateData = {
-      pollData: pollDataWithoutVotes,
-      results: room.getResults(),
-      widgetId: data.widgetId
-    };
-
     logger.debug('poll:update', 'Broadcasting poll data', { roomId: `${session.code}:${roomId}` });
-    io.to(`${session.code}:${roomId}`).emit(EVENTS.POLL.STATE_UPDATE, updateData);
+    io.to(`${session.code}:${roomId}`).emit(EVENTS.POLL.STATE_UPDATE, statePayload(room, data.widgetId));
 
     session.updateActivity();
   });
@@ -74,15 +57,7 @@ module.exports = function pollHandler(io, socket, sessionManager, getCurrentSess
 
     const { ok, room } = resolveReadableRoom(sessionManager, socket, sessionCode, 'poll', PollRoom, widgetId);
     if (ok) {
-      const { votes, ...pollDataWithoutVotes } = room.pollData;
-
-      const stateData = {
-        pollData: pollDataWithoutVotes,
-        results: room.getResults(),
-        widgetId: widgetId
-      };
-
-      socket.emit(EVENTS.POLL.STATE_UPDATE, stateData);
+      socket.emit(EVENTS.POLL.STATE_UPDATE, statePayload(room, widgetId));
 
       // Also emit the widget's active state
       socket.emit(EVENTS.SESSION.WIDGET_STATE_CHANGED, {

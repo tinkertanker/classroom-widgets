@@ -8,19 +8,22 @@
  * internal room key that `Session` already builds for its own lookups, so
  * handlers stop hand-rolling `roomType:widgetId` strings.
  *
- * It deliberately never logs and never emits. A resolved room is marked as
+ * The resolvers never log and never emit. A resolved room is marked as
  * active, which is what keeps it from idle expiry. Each handler keeps its own
  * rejection shape - some warn and return silently, others answer over a
  * callback or a socket event - and maps the returned `error` onto that shape.
  *
  * The result is a plain value, so a handler may consult the host rejection at
  * one point and the room result at another. Host-only handlers do exactly
- * that: they reject non-hosts first, then validate the widget ID, then act on
- * the resolved room.
+ * that through resolveHostEvent: they reject non-hosts first, then validate
+ * the widget ID, then act on the resolved room, warning and returning
+ * silently at each step.
  */
 
 const { LIMITS } = require('../../config/constants');
 const { STATE_READ_LIMIT } = require('../../middleware/socketAuth');
+const { validators } = require('../../utils/validation');
+const { logger } = require('../../utils/logger');
 
 /**
  * Reasons a room could not be resolved.
@@ -112,6 +115,44 @@ function resolveHostRoom(session, socket, roomType, RoomClass, widgetId) {
   }
 
   return resolveRoom(session, roomType, RoomClass, widgetId);
+}
+
+/**
+ * The shared start of every host-only widget event. Resolves the payload's
+ * session (or the socket's current one) and room, then warns under `tag` and
+ * returns null when the sender is not the host, the widget ID is invalid, or
+ * the room is missing, checked in that order.
+ *
+ * @param {Object} sessionManager
+ * @param {{id: string}} socket
+ * @param {Function} getCurrentSessionCode
+ * @param {{sessionCode?: string, widgetId?: string}} data - Event payload
+ * @param {string} roomType
+ * @param {Function} RoomClass
+ * @param {{tag: string, notHost: string, notFound?: string}} messages - Log tag and warnings
+ * @returns {{session: Object, room: Object, roomId: string}|null}
+ */
+function resolveHostEvent(sessionManager, socket, getCurrentSessionCode, data, roomType, RoomClass,
+  { tag, notHost, notFound = 'Room not found' }) {
+  const session = sessionManager.getSession(data.sessionCode || getCurrentSessionCode());
+
+  const guard = resolveHostRoom(session, socket, roomType, RoomClass, data.widgetId);
+  if (isHostRejection(guard.error)) {
+    logger.warn(tag, notHost);
+    return null;
+  }
+
+  const widgetValidation = validators.widgetId(data.widgetId);
+  if (!widgetValidation.valid) {
+    logger.warn(tag, widgetValidation.error);
+    return null;
+  }
+
+  if (!guard.ok) {
+    logger.warn(tag, notFound, { widgetId: data.widgetId });
+    return null;
+  }
+  return { session, room: guard.room, roomId: guard.roomId };
 }
 
 /**
@@ -222,6 +263,7 @@ module.exports = {
   isHostRejection,
   resolveRoom,
   resolveHostRoom,
+  resolveHostEvent,
   resolveParticipantSession,
   resolveReadableRoom
 };

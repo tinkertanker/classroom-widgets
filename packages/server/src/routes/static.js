@@ -14,9 +14,7 @@ if (serverConfig.IS_PRODUCTION) {
     etag: true,
     lastModified: true,
     setHeaders: (res, filePath) => {
-      // Security headers
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+      // helmet sets the other security headers; this overrides its X-XSS-Protection: 0.
       res.setHeader('X-XSS-Protection', '1; mode=block');
       
       // Cache control for different file types
