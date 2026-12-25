@@ -26,23 +26,8 @@ const PollActivity: React.FC<PollActivityProps> = ({ socket, roomCode, initialPo
 
   const renderContent = () => {
     
-    if (!pollData.question || pollData.options.length === 0) {
-      return (
-        <div className="flex flex-col items-center justify-center py-8">
-          <div className="text-center space-y-2">
-            <h2 className="text-xl font-semibold text-warm-gray-600 dark:text-warm-gray-400 mb-2">
-              Poll Paused
-            </h2>
-            <p className="text-warm-gray-500 text-sm">
-              Waiting for teacher to start the poll...
-            </p>
-          </div>
-        </div>
-      );
-    }
-
-    // Poll is not active and student hasn't voted
-    if (!isActive && selectedOption === null) {
+    // No poll yet, or the poll is paused and the student hasn't voted
+    if (!pollData.question || pollData.options.length === 0 || (!isActive && selectedOption === null)) {
       return (
         <div className="flex flex-col items-center justify-center py-8">
           <div className="text-center space-y-2">

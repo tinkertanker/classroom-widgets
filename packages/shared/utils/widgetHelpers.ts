@@ -54,18 +54,15 @@ export const findAvailablePosition = (
   }
   
   // Collect all existing widgets (check ALL widgets, not just those in viewport)
-  const existingWidgets: Array<{id: string, pos: WidgetPosition, width: number, height: number}> = [];
-  widgetPositions.forEach((pos, id) => {
-    existingWidgets.push({ id, pos, width: pos.width, height: pos.height });
-  });
+  const existingWidgets = Array.from(widgetPositions.values());
   
   // Helper function to check overlap
   const checkOverlap = (x: number, y: number): boolean => {
     for (const widget of existingWidgets) {
-      const overlapsX = x < widget.pos.x + widget.width + padding &&
-                       x + widgetWidth + padding > widget.pos.x;
-      const overlapsY = y < widget.pos.y + widget.height + padding &&
-                       y + widgetHeight + padding > widget.pos.y;
+      const overlapsX = x < widget.x + widget.width + padding &&
+                       x + widgetWidth + padding > widget.x;
+      const overlapsY = y < widget.y + widget.height + padding &&
+                       y + widgetHeight + padding > widget.y;
       
       if (overlapsX && overlapsY) {
         return true;
@@ -80,10 +77,10 @@ export const findAvailablePosition = (
     
     for (const widget of existingWidgets) {
       // Calculate overlap rectangle
-      const overlapLeft = Math.max(x, widget.pos.x);
-      const overlapRight = Math.min(x + widgetWidth, widget.pos.x + widget.width);
-      const overlapTop = Math.max(y, widget.pos.y);
-      const overlapBottom = Math.min(y + widgetHeight, widget.pos.y + widget.height);
+      const overlapLeft = Math.max(x, widget.x);
+      const overlapRight = Math.min(x + widgetWidth, widget.x + widget.width);
+      const overlapTop = Math.max(y, widget.y);
+      const overlapBottom = Math.min(y + widgetHeight, widget.y + widget.height);
       
       // If there's an overlap, calculate the area
       if (overlapLeft < overlapRight && overlapTop < overlapBottom) {
@@ -169,16 +166,16 @@ export const findAvailablePosition = (
     // Try positions around each existing widget
     const positions = [
       // Right of widget
-      { x: widget.pos.x + widget.width + padding, y: widget.pos.y },
+      { x: widget.x + widget.width + padding, y: widget.y },
       // Below widget
-      { x: widget.pos.x, y: widget.pos.y + widget.height + padding },
+      { x: widget.x, y: widget.y + widget.height + padding },
       // Left of widget
-      { x: widget.pos.x - widgetWidth - padding, y: widget.pos.y },
+      { x: widget.x - widgetWidth - padding, y: widget.y },
       // Above widget
-      { x: widget.pos.x, y: widget.pos.y - widgetHeight - padding },
+      { x: widget.x, y: widget.y - widgetHeight - padding },
       // Diagonal positions
-      { x: widget.pos.x + widget.width + padding, y: widget.pos.y + widget.height + padding },
-      { x: widget.pos.x - widgetWidth - padding, y: widget.pos.y - widgetHeight - padding }
+      { x: widget.x + widget.width + padding, y: widget.y + widget.height + padding },
+      { x: widget.x - widgetWidth - padding, y: widget.y - widgetHeight - padding }
     ];
     
     for (const pos of positions) {

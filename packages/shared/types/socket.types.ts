@@ -179,11 +179,6 @@ export interface PollVoteUpdateData {
   widgetId: string;
 }
 
-export interface PollRequestStateData {
-  sessionCode: string;
-  widgetId: string;
-}
-
 // ============================================================================
 // Link Share Widget Events
 // ============================================================================
@@ -232,11 +227,6 @@ export interface LinkShareSubmissionDeletedData {
   widgetId: string;
 }
 
-export interface LinkShareRequestStateData {
-  sessionCode: string;
-  widgetId: string;
-}
-
 export interface LinkShareStateChangedData {
   isActive: boolean;
   widgetId: string;
@@ -278,11 +268,6 @@ export interface RTFeedbackStateUpdateData {
 export interface RTFeedbackUpdateData {
   understanding: number[]; // Response count for each step of the scale
   totalResponses: number;
-  widgetId: string;
-}
-
-export interface SessionRTFeedbackResetData {
-  sessionCode: string;
   widgetId: string;
 }
 
@@ -349,11 +334,6 @@ export interface SessionLinkShareClearAllData {
   widgetId: string;
 }
 
-export interface SessionQuestionsClearAllData {
-  sessionCode: string;
-  widgetId: string;
-}
-
 export interface QuestionsAllClearedData {
   widgetId: string;
   rev?: number;
@@ -394,11 +374,7 @@ export interface SessionHandoutDeleteData {
   itemId: string;
 }
 
-export interface HandoutItemAddedData {
-  id: string;
-  content: string;
-  isLink: boolean;
-  timestamp: number;
+export interface HandoutItemAddedData extends HandoutItem {
   widgetId: string;
 }
 
@@ -410,11 +386,6 @@ export interface HandoutItemDeletedData {
 export interface HandoutStateUpdateData {
   items: HandoutItem[];
   isActive: boolean;
-  widgetId: string;
-}
-
-export interface HandoutRequestStateData {
-  sessionCode: string;
   widgetId: string;
 }
 
@@ -440,11 +411,6 @@ export interface SessionActivityRevealData {
   sessionCode: string;
   widgetId: string;
   reveal: boolean;
-}
-
-export interface SessionActivityResetData {
-  sessionCode: string;
-  widgetId: string;
 }
 
 export interface SessionActivitySubmitData {
@@ -494,11 +460,6 @@ export interface SessionActivitySubmittedResponse {
   error?: string;
 }
 
-export interface SessionActivityRetryData {
-  sessionCode: string;
-  widgetId: string;
-}
-
 export interface SessionActivityRetryResponse {
   success: boolean;
   widgetId?: string;
@@ -512,16 +473,12 @@ export interface ActivityRetryReadyData {
   results: null;
 }
 
-export interface ActivityRequestStateData {
-  sessionCode: string;
-  widgetId: string;
-}
-
 // ============================================================================
 // Generic Widget Events
 // ============================================================================
 
-export interface SessionResetData {
+/** Identifies one widget's room in a session; the payload of most reset and requestState events. */
+export interface WidgetRoomRef {
   sessionCode: string;
   widgetId: string;
 }
@@ -579,16 +536,8 @@ export interface ServerToClientEvents {
   'activity:retryReady': (data: ActivityRetryReadyData) => void;
 }
 
-/** Request state data for RT Feedback */
-export interface RTFeedbackRequestStateData {
-  sessionCode: string;
-  widgetId: string;
-}
-
 /** Request state data for Questions */
-export interface QuestionsRequestStateData {
-  sessionCode: string;
-  widgetId: string;
+export interface QuestionsRequestStateData extends WidgetRoomRef {
   /** The list revision the reader already holds; a match gets `unchanged` */
   sinceRev?: number;
 }
@@ -607,45 +556,45 @@ export interface ClientToServerEvents {
   'session:createRoom': (data: SessionCreateRoomData, callback: (response: SessionCreateRoomResponse) => void) => void;
   'session:closeRoom': (data: SessionCloseRoomData) => void;
   'session:updateWidgetState': (data: SessionUpdateWidgetStateData) => void;
-  'session:reset': (data: SessionResetData) => void;
+  'session:reset': (data: WidgetRoomRef) => void;
   'session:cleanupRooms': (data: SessionCleanupRoomsData) => void;
 
   // Poll events
   'session:poll:update': (data: SessionPollUpdateData) => void;
   'session:poll:vote': (data: SessionPollVoteData, callback: (response: SessionPollVoteConfirmedResponse) => void) => void;
-  'poll:requestState': (data: PollRequestStateData) => void;
+  'poll:requestState': (data: WidgetRoomRef) => void;
 
   // Link Share events
   'session:linkShare:submit': (data: SessionLinkShareSubmitData, callback?: (response: SessionLinkShareSubmittedResponse) => void) => void;
   'session:linkShare:delete': (data: SessionLinkShareDeleteData) => void;
   'session:linkShare:clearAll': (data: SessionLinkShareClearAllData) => void;
   'session:linkShare:setAcceptMode': (data: SessionLinkShareSetAcceptModeData) => void;
-  'linkShare:requestState': (data: LinkShareRequestStateData) => void;
+  'linkShare:requestState': (data: WidgetRoomRef) => void;
 
   // RT Feedback events
   'session:rtfeedback:submit': (data: SessionRTFeedbackSubmitData, callback: (response: SessionRTFeedbackSubmittedResponse) => void) => void;
-  'session:rtfeedback:reset': (data: SessionRTFeedbackResetData) => void;
-  'rtfeedback:requestState': (data: RTFeedbackRequestStateData) => void;
+  'session:rtfeedback:reset': (data: WidgetRoomRef) => void;
+  'rtfeedback:requestState': (data: WidgetRoomRef) => void;
 
   // Questions events
   'session:questions:submit': (data: SessionQuestionsSubmitData, callback?: (response: SessionQuestionsSubmittedResponse) => void) => void;
   'session:questions:markAnswered': (data: SessionQuestionsMarkAnsweredData) => void;
   'session:questions:delete': (data: SessionQuestionsDeleteData) => void;
-  'session:questions:clearAll': (data: SessionQuestionsClearAllData) => void;
+  'session:questions:clearAll': (data: WidgetRoomRef) => void;
   'questions:requestState': (data: QuestionsRequestStateData) => void;
 
   // Handout events
   'session:handout:add': (data: SessionHandoutAddData) => void;
   'session:handout:delete': (data: SessionHandoutDeleteData) => void;
-  'handout:requestState': (data: HandoutRequestStateData) => void;
+  'handout:requestState': (data: WidgetRoomRef) => void;
 
   // Activity events
   'session:activity:update': (data: SessionActivityUpdateData) => void;
   'session:activity:reveal': (data: SessionActivityRevealData) => void;
-  'session:activity:reset': (data: SessionActivityResetData) => void;
+  'session:activity:reset': (data: WidgetRoomRef) => void;
   'session:activity:submit': (data: SessionActivitySubmitData, callback: (response: SessionActivitySubmittedResponse) => void) => void;
-  'session:activity:retry': (data: SessionActivityRetryData, callback: (response: SessionActivityRetryResponse) => void) => void;
-  'activity:requestState': (data: ActivityRequestStateData) => void;
+  'session:activity:retry': (data: WidgetRoomRef, callback: (response: SessionActivityRetryResponse) => void) => void;
+  'activity:requestState': (data: WidgetRoomRef) => void;
 }
 
 // ============================================================================

@@ -16,15 +16,11 @@ export function CodeEditorBlock({ block }: CodeEditorBlockProps) {
     showLineNumbers = true
   } = block.props;
 
-  const { textValue, feedback, correctAnswer } = useActivityTarget(targetId);
-  const { isActive, results, setTextInput, activity } = useActivity();
+  const { textValue, feedback, correctContent } = useActivityTarget(targetId);
+  const { isActive, results, setTextInput } = useActivity();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const isDisabled = !isActive || !!results;
-
-  // Get the correct answer content for display
-  const correctItem = correctAnswer ? activity?.items.find(i => i.id === correctAnswer) : null;
-  const correctContent = correctItem?.content || correctAnswer;
 
   useEffect(() => {
     if (textareaRef.current) {

@@ -168,6 +168,9 @@ export function useActivityTarget(targetId: string) {
   const feedback = getTargetFeedback(targetId);
   const textValue = textInputs[targetId] || '';
   const correctAnswer = correctAnswers?.[targetId];
+  // The revealed answer is an item ID when the answer is an item; show that item's text
+  const correctItem = correctAnswer ? activity?.items.find(i => i.id === correctAnswer) : null;
+  const correctContent = correctItem?.content || correctAnswer;
 
-  return { filled, itemId, item, feedback, textValue, correctAnswer };
+  return { filled, itemId, item, feedback, textValue, correctAnswer, correctItem, correctContent };
 }

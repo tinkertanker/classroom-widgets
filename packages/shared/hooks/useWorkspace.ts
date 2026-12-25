@@ -8,7 +8,6 @@ import { SHORTENER_SETTINGS_CHANGED_EVENT } from '../constants/desktopHostScript
 
 declare global {
   interface Window {
-    __CLASSROOM_WIDGETS_MACOS__?: boolean;
     classroomShortenerSettings?: ShortenerSettings;
   }
 }

@@ -4,7 +4,7 @@ import type { WorkspaceStore } from '../workspaceTypes';
 import { useWorkspaceUiStore } from '../workspaceUiStore';
 import { widgetRegistry } from '../../services/WidgetRegistry';
 import { trackWidgetAdd } from '../../services/usageTracking';
-import { widgetStateEqual } from './widgetStateEqual';
+import { widgetStateEqual } from '@shared/utils/widgetStateEqual';
 
 type StoreSet = StoreApi<WorkspaceStore>['setState'];
 type StoreGet = StoreApi<WorkspaceStore>['getState'];

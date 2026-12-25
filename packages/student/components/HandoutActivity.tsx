@@ -52,20 +52,8 @@ const HandoutActivity: React.FC<HandoutActivityProps> = ({
       }
     };
 
-    const handleStateUpdate = (data: { items?: HandoutItem[]; isActive?: boolean; widgetId?: string }) => {
-      if (data.widgetId === widgetId || (!data.widgetId && !widgetId)) {
-        if (data.items) {
-          setItems(data.items);
-        }
-        if (data.isActive !== undefined) {
-          setIsActive(data.isActive);
-        }
-      }
-    };
-
     socket.on('handout:itemAdded', handleItemAdded);
     socket.on('handout:itemDeleted', handleItemDeleted);
-    socket.on('handout:stateUpdate', handleStateUpdate);
 
     setTimeout(() => {
       socket.emit('handout:requestState', { sessionCode: roomCode, widgetId });
@@ -74,7 +62,6 @@ const HandoutActivity: React.FC<HandoutActivityProps> = ({
     return () => {
       socket.off('handout:itemAdded', handleItemAdded);
       socket.off('handout:itemDeleted', handleItemDeleted);
-      socket.off('handout:stateUpdate', handleStateUpdate);
     };
   }, [socket, roomCode, widgetId]);
 

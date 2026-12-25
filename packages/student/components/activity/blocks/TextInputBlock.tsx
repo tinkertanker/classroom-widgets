@@ -8,14 +8,10 @@ interface TextInputBlockProps {
 
 export function TextInputBlock({ block }: TextInputBlockProps) {
   const { targetId, placeholder = 'Type your answer...', maxLength } = block.props;
-  const { textValue, feedback, correctAnswer } = useActivityTarget(targetId);
-  const { isActive, results, setTextInput, activity } = useActivity();
+  const { textValue, feedback, correctContent } = useActivityTarget(targetId);
+  const { isActive, results, setTextInput } = useActivity();
 
   const isDisabled = !isActive || !!results;
-
-  // The revealed answer is an item ID; show that item's text
-  const correctItem = correctAnswer ? activity?.items.find(i => i.id === correctAnswer) : null;
-  const correctContent = correctItem?.content || correctAnswer;
 
   const getFeedbackStyles = () => {
     if (!feedback) return '';

@@ -1,28 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-
-/**
- * Structural equality for widget state, which is persisted as JSON and so is
- * built from plain objects, arrays and primitives. Nested widget state (arrays,
- * score objects) is rebuilt on every update, so a one-level comparison reports
- * every logically-unchanged value as changed.
- */
-function deepEqual(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-
-  if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-    return a.every((item, index) => deepEqual(item, b[index]));
-  }
-
-  const objectA = a as Record<string, unknown>;
-  const objectB = b as Record<string, unknown>;
-  const keysA = Object.keys(objectA);
-  if (keysA.length !== Object.keys(objectB).length) return false;
-  return keysA.every(key =>
-    Object.prototype.hasOwnProperty.call(objectB, key) && deepEqual(objectA[key], objectB[key])
-  );
-}
+import { widgetStateEqual } from '../utils/widgetStateEqual';
 
 interface UseWidgetStateOptions<T> {
   initialState: T;
@@ -77,14 +54,14 @@ export function useWidgetState<T>({
   useEffect(() => {
     if (savedState === undefined) return;
     // The parent's value did not actually change, only its reference.
-    if (deepEqual(savedState, seenSavedRef.current)) return;
+    if (widgetStateEqual(savedState, seenSavedRef.current)) return;
     seenSavedRef.current = savedState;
     // The parent is echoing the latest update we handed it.
-    if (deepEqual(savedState, agreedRef.current)) {
+    if (widgetStateEqual(savedState, agreedRef.current)) {
       inFlightRef.current = [];
       return;
     }
-    const echoedIndex = inFlightRef.current.findIndex(pending => deepEqual(pending, savedState));
+    const echoedIndex = inFlightRef.current.findIndex(pending => widgetStateEqual(pending, savedState));
     if (echoedIndex !== -1) {
       // Stale echo of an earlier in-flight write. Keep the newer local value.
       inFlightRef.current = inFlightRef.current.slice(echoedIndex + 1);

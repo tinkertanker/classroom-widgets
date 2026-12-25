@@ -14,6 +14,7 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: ['Poppins', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
+        mono: ['Monaco', 'Menlo', '"Ubuntu Mono"', 'monospace'],
       },
       colors: {
         // Soft cream/off-white colors
