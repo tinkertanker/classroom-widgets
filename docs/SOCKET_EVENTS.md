@@ -123,7 +123,7 @@ All socket events are validated server-side. Invalid input returns an error resp
 
 ### Error Response Format
 
-Widget events that reply through an acknowledgement callback, such as submissions and votes, use this format. The session-level events `session:create` and `session:joined` send `error` as a plain string instead (see above).
+The student submit events (`session:poll:vote`, `session:linkShare:submit`, `session:rtfeedback:submit`, `session:questions:submit`, `session:activity:submit` and `session:activity:retry`) reply in this format. Some reply through an acknowledgement callback and others through a reply event, such as `session:poll:voteConfirmed` and `session:rtfeedback:submitted`. The session-level replies to `session:create`, `session:createRoom` and `session:join` send `error` as a plain string instead (see above).
 
 ```typescript
 interface ErrorResponse {
