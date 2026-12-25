@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useEffect, memo } from 'react';
+import React, { useCallback, useRef, useEffect, useLayoutEffect, memo } from 'react';
 import { Rnd, type RndDragCallback, type RndResizeCallback } from 'react-rnd';
 import { clsx } from 'clsx';
 import { FaXmark } from 'react-icons/fa6';
@@ -83,7 +83,10 @@ const WidgetWrapper: React.FC<WidgetWrapperProps> = ({ widgetId, children }) => 
     move(position);
   }, [dispatchInteraction, resize, move]);
 
-  useEffect(() => {
+  // Layout effect: the press that releases a zoom gesture's frozen scale can
+  // also start a drag, and react-draggable must see the repositioned state
+  // before the first pointer move, not a still-pending passive update
+  useLayoutEffect(() => {
     if (widget && rndRef.current && rndRef.current.updatePosition) {
       // Force position update when scale changes
       rndRef.current.updatePosition({ x: widget.position.x, y: widget.position.y });
