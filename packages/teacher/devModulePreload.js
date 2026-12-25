@@ -21,7 +21,8 @@ const reporter = `(() => {
     const urls = performance.getEntriesByType('resource')
       .filter((e) => ['script', 'link', 'other'].includes(e.initiatorType)
         && e.name.startsWith(location.origin + '/')
-        && e.responseStatus === 200
+        // Safari has no responseStatus; failed requests there report a size of 0.
+        && ('responseStatus' in e ? e.responseStatus === 200 : e.transferSize > 0 || e.decodedBodySize > 0)
         && !/\\.(?:png|jpe?g|webp|gif|svg|ico|woff2?|json|mp4|webmanifest)$/.test(new URL(e.name).pathname))
       .map((e) => e.name.slice(location.origin.length));
     navigator.sendBeacon(${JSON.stringify(REPORT_PATH)}, JSON.stringify({ page, urls }));
@@ -53,8 +54,8 @@ export default function devModulePreload() {
   let file;
   let manifest = {};
   let saveTimer;
-  // Scripts the HTML loads: Vite's client plus the page's module entries.
-  const entries = new Set(['/@vite/client']);
+  // Per page, the scripts its HTML loads: Vite's client plus its module entries.
+  const entries = new Map();
 
   return {
     name: 'dev-module-preload',
@@ -90,7 +91,11 @@ export default function devModulePreload() {
             .filter((url) => typeof url === 'string' && url.startsWith('/') && !url.startsWith('//'))
             .map((url) => url.replace(/([?&])t=\d+(&|$)/, (_m, sep, next) => (next ? sep : ''))))]
             .slice(0, MAX_URLS);
-          manifest[report.page] = await stillImported(server, entries, urls);
+          // Without this server's HTML for the page (it restarted since), the
+          // list cannot be checked, so keep the old one.
+          const pageEntries = entries.get(report.page);
+          if (!pageEntries) return;
+          manifest[report.page] = await stillImported(server, pageEntries, urls);
           clearTimeout(saveTimer);
           saveTimer = setTimeout(() => {
             fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -100,8 +105,9 @@ export default function devModulePreload() {
       });
     },
     async transformIndexHtml(html, ctx) {
-      for (const [, src] of html.matchAll(/<script\b[^>]*\bsrc="(\/[^"]*)"/g)) entries.add(src);
       const page = (ctx.originalUrl ?? ctx.path).split('#')[0];
+      entries.set(page, new Set(['/@vite/client',
+        ...[...html.matchAll(/<script\b[^>]*\bsrc="(\/[^"]*)"/g)].map(([, src]) => src)]));
       const graph = ctx.server?.environments.client.moduleGraph;
       const hrefs = await Promise.all((manifest[page] ?? []).map(async (url) => {
         // Match the URL Vite's import rewriting uses: `?t=<ts>` goes first.
