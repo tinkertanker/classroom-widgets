@@ -82,10 +82,10 @@ describe('useTimerAudio', () => {
   // would end the timer in silence, or ring late once the network returns.
   describe('when the next tune is not playable', () => {
     type Mock = ReturnType<typeof vi.fn>;
-    type State = { readyState: number; networkState: number; error: { code: number } | null; ended?: boolean; ranges?: [number, number][] };
-    const set = (audio: HTMLAudioElement, { ranges = [], ended = false, ...state }: State) => {
+    type State = { readyState: number; networkState: number; error: { code: number } | null; ended?: boolean; seeking?: boolean; ranges?: [number, number][] };
+    const set = (audio: HTMLAudioElement, { ranges = [], ended = false, seeking = false, ...state }: State) => {
       const buffered = { length: ranges.length, start: (i: number) => ranges[i][0], end: (i: number) => ranges[i][1] };
-      for (const [key, value] of Object.entries({ ...state, ended, buffered, duration: 15 })) {
+      for (const [key, value] of Object.entries({ ...state, ended, seeking, buffered, duration: 15 })) {
         Object.defineProperty(audio, key, { configurable: true, value });
       }
     };
@@ -157,6 +157,26 @@ describe('useTimerAudio', () => {
       expect(first.play).toHaveBeenCalledTimes(2);
       expect(slow.play).not.toHaveBeenCalled();
       expect(slow.load).not.toHaveBeenCalled();
+    });
+
+    it('does not fall back to a tune stuck seeking back to its start', async () => {
+      // Pick b, then a, then c.
+      vi.spyOn(Math, 'random').mockReturnValueOnce(0.4).mockReturnValueOnce(0).mockReturnValue(0.7);
+      const { result } = renderHook(() => useTimerAudio({ soundUrls: ['a.mp3', 'b.mp3', 'c.mp3'] }));
+      const [heard, stuck, slow] = audioElements;
+      await end(result);
+      await end(result);
+      buffered(heard);
+      // b's download hung partway. Its rewind to 0 never completes (Firefox),
+      // although its first seconds are still buffered.
+      set(stuck, { readyState: 1, networkState: 2, error: null, seeking: true, ranges: [[0, 6]] });
+      stalled(slow);
+
+      await end(result);
+
+      expect(heard.play).toHaveBeenCalledTimes(2);
+      expect(stuck.play).toHaveBeenCalledTimes(1);
+      expect(slow.play).not.toHaveBeenCalled();
     });
 
     it('plays a tune that was never preloaded rather than replaying one forever', async () => {

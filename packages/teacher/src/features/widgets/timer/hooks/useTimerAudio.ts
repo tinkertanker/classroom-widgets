@@ -24,21 +24,25 @@ function preloadNext(audios: HTMLAudioElement[], last: number): number {
 // Whether a tune can start right away from the beginning, where every play
 // starts. readyState does not tell: it describes the current position, which
 // for a tune that played to its end is the end (Firefox then reports
-// HAVE_CURRENT_DATA), and it dips right after a seek.
+// HAVE_CURRENT_DATA), and it dips right after a seek. A tune still seeking is
+// excluded: in Firefox a rewind to 0 on a tune whose download hung never
+// completes, so its play() would stay pending.
 function bufferedFromStart(audio: HTMLAudioElement): boolean {
-  if (audio.error) return false;
+  if (audio.error || audio.seeking) return false;
   const needed = Math.min(1, audio.duration || 1);
-  for (let i = 0; i < audio.buffered.length; i++) {
-    if (audio.buffered.start(i) <= 0 && audio.buffered.end(i) >= needed) return true;
+  const ranges = audio.buffered;
+  for (let i = 0; i < ranges.length; i++) {
+    if (ranges.start(i) <= 0 && ranges.end(i) >= needed) return true;
   }
   return false;
 }
 
 /**
  * Plays one of the timer's end sounds when time is up. With several sounds, it
- * picks at random but never repeats the previous one. It picks the next sound
- * in advance and preloads only that one, so a board load does not download
- * every tune. If that tune is not playable yet, it plays a buffered one.
+ * picks the next one at random in advance, never the tune it last tried to
+ * play, and preloads only that one, so a board load does not download every
+ * tune. If that tune is not playable yet, it plays a buffered one instead,
+ * preferring one other than the last tune heard; a repeat beats silence.
  */
 export function useTimerAudio({ soundUrls, enabled = true }: UseTimerAudioProps) {
   const audiosRef = useRef<HTMLAudioElement[]>([]);
