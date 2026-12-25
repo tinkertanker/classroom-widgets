@@ -30,8 +30,10 @@ The server issues a per-session `hostToken` in the response; the teacher must pr
 **Student Joins Session**
 
 *   `Student → Server`: `session:join` with `{ code, name, studentId }`
-*   `Server → Student`: `session:joined` with `{ success, activeRooms, participantId, error? }`
+*   `Server → Student`: `session:joined` with `{ success: true, activeRooms, participantId }` or `{ success: false, error, message?, retryAfter? }`
 *   `Server → Teacher`: `session:participantUpdate` with `{ count, participants }`
+
+On failure, `error` is a plain string rather than an `ErrorResponse` object. It is usually a human-readable reason, but a full session sends `error: 'SESSION_FULL'` with `message: 'Session has reached maximum participants'`, and a rate-limited join adds `retryAfter` in milliseconds.
 
 Only a successful join establishes the socket's participant session. A rejected
 join preserves its existing membership. Rejoining the same session remains subject
@@ -121,7 +123,7 @@ All socket events are validated server-side. Invalid input returns an error resp
 
 ### Error Response Format
 
-All errors follow a standardized format:
+Widget events that reply through an acknowledgement callback, such as submissions and votes, use this format. The session-level events `session:create` and `session:joined` send `error` as a plain string instead (see above).
 
 ```typescript
 interface ErrorResponse {
@@ -135,8 +137,8 @@ interface ErrorResponse {
 
 ### Error Codes (`server/src/utils/errors.js`)
 
-| Code | Description |
-|------|-------------|
+| Code | Default message |
+|------|-----------------|
 | `ROOM_NOT_FOUND` | Widget room not found |
 | `ROOM_FULL` | Widget has reached maximum participants |
 | `WIDGET_PAUSED` | Widget is currently paused |
@@ -168,10 +170,11 @@ Rate limit response:
   success: false,
   error: {
     code: 'RATE_LIMITED',
-    message: 'Too many requests. Please wait before trying again.',
+    message: 'Too many requests, please slow down',
     retryAfter: 1500  // milliseconds
   }
 }
+```
 
 ## Widget-Specific Events
 
