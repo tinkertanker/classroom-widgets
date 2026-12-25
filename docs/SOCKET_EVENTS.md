@@ -127,7 +127,7 @@ All errors follow a standardized format:
 interface ErrorResponse {
   success: false;
   error: {
-    code: string;      // e.g., 'INVALID_SESSION', 'RATE_LIMITED'
+    code: string;      // e.g., 'ROOM_NOT_FOUND', 'RATE_LIMITED'
     message: string;   // Human-readable message
   };
 }
@@ -137,14 +137,16 @@ interface ErrorResponse {
 
 | Code | Description |
 |------|-------------|
-| `INVALID_SESSION` | Session not found or expired |
-| `NOT_HOST` | Only the host can perform this action |
-| `NOT_PARTICIPANT` | Must be a session participant |
 | `ROOM_NOT_FOUND` | Widget room not found |
+| `ROOM_FULL` | Widget has reached maximum participants |
 | `WIDGET_PAUSED` | Widget is currently paused |
-| `RATE_LIMITED` | Too many requests |
 | `INVALID_INPUT` | Invalid input provided |
-| `SESSION_FULL` | Session at maximum capacity |
+| `RATE_LIMITED` | Too many requests, please slow down |
+| `NOT_PARTICIPANT` | Not a valid participant |
+| `ALREADY_VOTED` | Already voted in this poll |
+| `SUBMISSION_FAILED` | Submission could not be processed |
+| `RETRY_NOT_ALLOWED` | Retrying this activity is not allowed |
+| `INTERNAL_ERROR` | An internal error occurred |
 
 ## Rate Limiting
 
