@@ -173,6 +173,10 @@ public sealed class WidgetHostController
     public async Task<bool> PrepareForTerminationAsync()
     {
         _coordinator.FlushPersistedFrames();
+        // The app exits even when this returns false, so let a reload or host
+        // recovery that holds panels' collected edits finish applying them.
+        for (var waited = 0; _reloadInProgress && waited < 20_000; waited += 50)
+            await Task.Delay(50);
         if (_hostFailurePending) return false;
         if (!_initialized || _reloadInProgress) return !_initialized;
         IsAvailable = false;

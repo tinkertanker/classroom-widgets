@@ -384,11 +384,11 @@ public sealed class WebViewRecoveryTests
             Log($"slow panel {(terminating ? "quit" : "reload")}: ABC kept");
         });
 
-    // Failure mode: a host inventory published while panels are still handing
-    // over edits clears the reload guard, so a second quit collects nothing and
-    // exits while the first collection still holds the edit.
+    // Failure modes: a host inventory published while panels are still handing
+    // over edits clears the reload guard; a quit pressed during that reload
+    // returns at once, and the app exits before the reload applies the edit.
     [Fact]
-    public void HostUpdateDuringSlowReloadDoesNotStartSecondQuit()
+    public void QuitDuringSlowReloadKeepsCollectedEdit()
         => WithBrowser((host, _) =>
         {
             Add(host, 2);
@@ -423,14 +423,15 @@ public sealed class WebViewRecoveryTests
                 $"reload done={reload.IsCompleted}, reloadInProgress={Field<bool>(host, "_reloadInProgress")}");
             Assert.False(reload.IsCompleted, "The host update must land while the reload is still collecting edits");
             Assert.True(Field<bool>(host, "_reloadInProgress"), "A host update must not end a reload that is still collecting edits");
+            // The app shuts down once this returns, whatever it returns, so it
+            // must not return before the reload has applied ABC.
             var quit = host.PrepareForTerminationAsync();
-            Complete(quit);
-            Log($"host update mid-reload: second quit ready={quit.Result}");
-            Assert.False(quit.Result, "Quit must not proceed while a reload is still collecting edits");
-            Complete(reload);
-            WaitForState(host, "ABC");
-            WaitForListText(View(Panels(host).Single(panel => Descriptor(panel).SnapshotPayload.GetProperty("widgetType").GetInt32() == 2)), "ABC");
-            Log("host update mid-reload: ABC kept in host and rendered List");
+            WpfTestHost.PumpUntil(() => quit.IsCompleted, TimeSpan.FromSeconds(30), "quit preparation");
+            Log($"host update mid-reload: quit ready={quit.Result} after {elapsed.ElapsedMilliseconds} ms, reload done={reload.IsCompleted}");
+            Assert.True(reload.IsCompleted, "Quit must wait for the reload that holds the collected edit");
+            Assert.True(quit.Result, "Quit after the reload finishes must succeed");
+            WaitForHostStorage(host, "ABC");
+            Log("host update mid-reload: ABC kept in host storage at quit");
         });
 
     // A failure must not dispose a panel while another operation is consuming
