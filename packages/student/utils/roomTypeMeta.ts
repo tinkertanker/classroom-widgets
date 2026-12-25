@@ -13,8 +13,8 @@ import type { RoomType as SharedRoomType } from '@shared/types/socket.types';
 /**
  * Every room type the server can create. `satisfies` rejects an entry that is not a shared
  * `RoomType`, and the check below rejects a shared `RoomType` missing from the list; the array
- * stays a runtime value so `isKnownRoomType` can screen out room types from a newer server. `ROOM_TYPE_META` below is a `Record<RoomType, ...>`, so adding a type
- * here forces a table entry.
+ * stays a runtime value so `isKnownRoomType` can screen out room types from a newer server.
+ * `ROOM_TYPE_META` below is a `Record<RoomType, ...>`, so adding a type here forces a table entry.
  */
 export const ROOM_TYPES = ['poll', 'linkShare', 'rtfeedback', 'questions', 'handout', 'activity'] as const satisfies readonly SharedRoomType[];
 

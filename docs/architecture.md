@@ -219,7 +219,6 @@ interface WorkspaceState {
 
   // UI state
   background: string;
-  focusedWidgetId: string | null;
 
   // Toolbar
   toolbar: {
@@ -227,6 +226,8 @@ interface WorkspaceState {
   };
 }
 ```
+
+Transient UI state that should not be persisted, such as `focusedWidgetId`, drag state and server status, lives in a separate store, `src/store/workspaceUiStore.ts`.
 
 **Key Features:**
 - **Persistence**: Auto-saves to localStorage
