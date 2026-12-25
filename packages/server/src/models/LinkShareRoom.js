@@ -50,6 +50,11 @@ class LinkShareRoom extends Room {
     return this._removeFromList(this.submissions, submissionId);
   }
 
+  clearAllSubmissions() {
+    this.submissions = [];
+    this.updateActivity();
+  }
+
   /**
    * Get submission count
    */

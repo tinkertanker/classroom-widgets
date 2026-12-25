@@ -1,9 +1,12 @@
 // Real student UI + server regression for PR #267. Run from the repository:
-// CHROME_BIN=/path/to/chrome pnpm --filter @classroom-widgets/teacher exec node e2e/studentRecovery.mjs
+// CHROME_BIN=/path/to/chrome pnpm --filter @classroom-widgets/teacher e2e:student-recovery
 // Evidence: $CLASSROOM_WIDGETS_TEST_EVIDENCE_DIR/student-recovery.txt.
 // Failure modes: an acknowledgment from another feedback card changes its
 // reset epoch; reconnect resurrects cleared feedback or drops valid feedback;
-// an activity card retains a score/reveal/reset it missed while disconnected.
+// an activity card retains a score/reveal/reset it missed while disconnected;
+// a reconnect sends session:join more than once, a second drop during the
+// rejoin ejects the student, or a card stays for a room the teacher closed
+// (while the student was offline, or straight after creating it).
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -65,10 +68,27 @@ try {
         super(...args);
         if (String(args[0]).includes('/socket.io/')) sockets.push(this);
       }
+      // dropAfterJoin loses the reply to the next join, as a second drop would
+      send(data) {
+        super.send(data);
+        if (window.dropAfterJoin && String(data).includes('"session:join"')) {
+          window.dropAfterJoin = false;
+          this.close();
+        }
+      }
     };
     window.dropTransports = () => sockets.forEach(socket => socket.close());
   });
   const student = await context.newPage();
+  // Every session:join the page sends, over WebSocket or a polling POST
+  let joinsSent = 0;
+  const countJoins = payload => {
+    joinsSent += String(payload).split('\x1e').filter(packet => /^42\d*\["session:join"/.test(packet)).length;
+  };
+  student.on('websocket', ws => ws.on('framesent', ({ payload }) => countJoins(payload)));
+  student.on('request', request => {
+    if (request.url().includes('/socket.io/') && request.method() === 'POST') countJoins(request.postData());
+  });
   await student.goto(stack.studentUrl);
   await student.locator('#name').fill('Ada');
   await student.locator('#code').fill(sessionCode);
@@ -93,12 +113,76 @@ try {
   await student.evaluate(() => window.dropTransports());
   await until(() => latest.get('feedback-a')?.totalResponses === 0 && latest.get('feedback-b')?.totalResponses === 0,
     'disconnect removes both feedback values and notifies teacher');
+  const joinsBeforeReconnect = joinsSent;
   await context.setOffline(false);
   await check('two feedback cards replay their own confirmed values after reconnect', async () => {
     await until(() => latest.get('feedback-a')?.totalResponses === 1 && latest.get('feedback-b')?.totalResponses === 1,
       'both feedback values should be replayed');
     assert.deepEqual(latest.get('feedback-a').understanding, [1, 0, 0, 0, 0, 0, 0, 0, 0]);
     assert.deepEqual(latest.get('feedback-b').understanding, [0, 0, 0, 0, 0, 0, 0, 0, 1]);
+  });
+  await check('a reconnect sends session:join once', async () => {
+    await delay(1500);
+    assert.equal(joinsSent - joinsBeforeReconnect, 1);
+    await student.getByText(`Connected to session ${sessionCode}`).first().waitFor();
+  });
+  await check('a room the teacher closed while the student was offline is gone after the rejoin', async () => {
+    const pollCards = student.locator('[data-room-type="poll"]');
+    await room('poll', 'poll-closed-offline');
+    await until(async () => await pollCards.count() === 1, 'poll card appears');
+    await context.setOffline(true);
+    await student.evaluate(() => window.dropTransports());
+    await delay(300);
+    host.emit('session:closeRoom', { sessionCode, roomType: 'poll', widgetId: 'poll-closed-offline' });
+    await delay(300);
+    await context.setOffline(false);
+    await student.getByText(`Connected to session ${sessionCode}`).first().waitFor();
+    await until(async () => await pollCards.count() === 0, 'the closed poll card is removed after the rejoin');
+  });
+
+  await check('a second drop while the rejoin is in flight does not eject the student', async () => {
+    const joinsBefore = joinsSent;
+    // The rejoin may go over WebSocket (cut by dropAfterJoin) or a polling
+    // POST (aborted here); either way it gets no reply
+    let pollingJoinLost = false;
+    const losePollingJoin = route => {
+      const request = route.request();
+      if (!pollingJoinLost && request.method() === 'POST' && /"session:join"/.test(request.postData() || '')) {
+        pollingJoinLost = true;
+        return route.abort('failed');
+      }
+      return route.continue();
+    };
+    await student.route('**/socket.io/**', losePollingJoin);
+    await context.setOffline(true);
+    await student.evaluate(() => { window.dropAfterJoin = true; window.dropTransports(); });
+    await delay(300);
+    await context.setOffline(false);
+    await until(() => joinsSent > joinsBefore, 'the rejoin is sent');
+    await until(async () => pollingJoinLost || !(await student.evaluate(() => window.dropAfterJoin)),
+      'the rejoin was interrupted');
+    await student.unroute('**/socket.io/**', losePollingJoin);
+    await student.evaluate(() => { window.dropAfterJoin = false; });
+    await context.setOffline(true);
+    await student.evaluate(() => window.dropTransports());
+    await delay(6500);
+    const joinsWhileOffline = joinsSent;
+    await context.setOffline(false);
+    await until(() => joinsSent > joinsWhileOffline, 'the next connection joins again');
+    await student.getByText(`Connected to session ${sessionCode}`).first().waitFor();
+    assert.equal(await student.getByText("couldn't reconnect").count(), 0);
+    assert.equal(await student.getByRole('slider').count(), 2);
+  });
+  await check('rooms created and closed back to back leave no card behind', async () => {
+    const polls = student.locator('[data-room-type="poll"]');
+    for (let i = 0; i < 10; i++) {
+      host.emit('session:createRoom', { sessionCode, roomType: 'poll', widgetId: `burst-${i}` }, () => {});
+      host.emit('session:closeRoom', { sessionCode, roomType: 'poll', widgetId: `burst-${i}` });
+    }
+    await host.timeout(5000).emitWithAck('session:createRoom', { sessionCode, roomType: 'poll', widgetId: 'burst-marker' });
+    await until(async () => await polls.count() === 1, 'only the marker poll card remains');
+    host.emit('session:closeRoom', { sessionCode, roomType: 'poll', widgetId: 'burst-marker' });
+    await until(async () => await polls.count() === 0, 'the marker card is removed');
   });
 
   await student.getByPlaceholder('Recovery answer').fill('wrong');
