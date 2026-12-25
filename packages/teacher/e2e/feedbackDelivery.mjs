@@ -163,10 +163,46 @@ try {
   // A value still waiting to be sent when the teacher clears must not come
   // back; afterwards, choosing the value the slider last showed is still sent.
   // Ben's slider shows 3, where the restart above put it.
-  const benSlider = students[1].page.getByRole('slider');
+  // Ben's page holds the slider's 200 ms send timer, so the change is still
+  // pending when the clear reaches him; the timer is released only after.
+  const ben = students[1];
+  const benSlider = ben.page.getByRole('slider');
+  await ben.page.evaluate(() => {
+    const { setTimeout: nativeSet, clearTimeout: nativeClear } = window;
+    const held = new Map();
+    let nextId = -1;
+    window.setTimeout = (fn, ms, ...args) => {
+      if (ms !== 200) return nativeSet(fn, ms, ...args);
+      const id = nextId--;
+      held.set(id, () => fn(...args));
+      return id;
+    };
+    window.clearTimeout = id => (held.delete(id) ? undefined : nativeClear(id));
+    window.heldTimers = () => held.size;
+    window.releaseTimers = () => {
+      window.setTimeout = nativeSet;
+      window.clearTimeout = nativeClear;
+      held.forEach(run => run());
+      held.clear();
+    };
+  });
   await benSlider.focus();
+  await ben.page.keyboard.press('ArrowRight');
+  assert.equal(await benSlider.inputValue(), '3.2');
+  assert.equal(await ben.page.evaluate(() => window.heldTimers()), 1, 'the change is pending');
+  const latestEpoch = () => Math.max(-1, ...ben.events
+    .filter(([event, data]) => event === 'rtfeedback:stateUpdate' && typeof data?.resetEpoch === 'number')
+    .map(([, data]) => data.resetEpoch));
+  const epochBefore = latestEpoch();
   await feedbackSurface.hover();
-  await Promise.all([students[1].page.keyboard.press('ArrowRight'), teacher.getByTitle('Clear all').click()]);
+  await teacher.getByTitle('Clear all').click();
+  await waitUntil(() => latestEpoch() > epochBefore, 'the clear reaches Ben');
+  await waitUntil(() => aggregates().at(-1)?.[1].totalResponses === 0, 'the teacher shows the clear');
+  // The frame arriving does not mean Ben's page has handled it: wait for the
+  // page itself to cancel the pending send before releasing anything
+  await ben.page.waitForFunction(() => window.heldTimers() === 0, null, { timeout: 5000 })
+    .catch(() => assert.fail('the clear did not cancel the pending slider send'));
+  await ben.page.evaluate(() => window.releaseTimers());
   await settlesOn([0, 0, 0, 0, 0, 0, 0, 0, 0], 'a change pending during a clear is dropped');
   step('PASS a slider change pending when the teacher clears is not sent');
   await students[1].page.keyboard.press('ArrowLeft');
