@@ -299,9 +299,9 @@ export const ANIMALS: Record<AnimalName, Animal> = {
       })],
       // Tries very hard to fly.
       [1.45, (t) => add(leap(t, 0.5, 0.3, 0.5), {
-        arms: [0, 0, (0.95 + 0.6 * Math.sin(t * 38)) * swell(t, 0, 1.25)],
+        arms: [0, 0, (0.95 + 0.6 * Math.sin(t * 26)) * swell(t, 0, 1.25)],
         head: [-0.3 * swell(t, 0.1, 1.1), 0, 0],
-        squash: 0.08 * swell(t, 0, 0.45) + 0.03 * Math.sin(t * 38) * swell(t, 0, 0.5),
+        squash: 0.08 * swell(t, 0, 0.45) + 0.03 * Math.sin(t * 26) * swell(t, 0, 0.5),
         blink: swell(t, 0.98, 1.25)
       })]
     ]
