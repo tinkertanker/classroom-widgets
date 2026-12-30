@@ -161,12 +161,14 @@ export const ANIMALS: Record<AnimalName, Animal> = {
     smiles: [[0.085, 1.11, 0.085, 0.014], [-0.085, 1.11, 0.085, 0.014]],
     pivots: { head: [0, 0.85, 0], ear: [0.5, 1.6, 0], arm: [0.32, 0.74, 0.08], tail: [0, 0.32, -0.3], eyes: [0, 1.37, 0.5] },
     moves: [
-      [1.45, (t) => add(leap(t, 0.0, 0.26, 0.4), leap(t, 0.5, 0.3, 0.55), {
+      // One bound, then a tilted head and a wagging tail. Quick repeated hops
+      // would make the same spot on the board flicker.
+      [1.45, (t) => add(leap(t, 0, 0.42, 0.7), {
         tail: [0, 0, Math.sin(t * 27) * 0.75 * swell(t, 0, 1.45)],
-        head: [0, 0, 0.3 * swell(t, 0.05, 0.5) - 0.3 * swell(t, 0.55, 1.1)],
-        ears: [0, 0, -0.75 * swell(t, 0.15, 0.5) - 0.95 * swell(t, 0.65, 1.02) + 0.2 * wobble(t, 1.0, 18, 6)],
-        arms: [-1.0 * swell(t, 0.13, 0.5) - 1.0 * swell(t, 0.63, 1.05), 0, 0],
-        blink: swell(t, 1.05, 1.3)
+        head: [0.12 * wobble(t, 0.6, 15, 6), 0, 0.2 * swell(t, 0.05, 0.6) - 0.34 * ease(t, 0.72, 0.9) * (1 - ease(t, 1.2, 1.42))],
+        ears: [0, 0, -1.05 * swell(t, 0.17, 0.66) + 0.25 * wobble(t, 0.62, 17, 5)],
+        arms: [-1.2 * swell(t, 0.13, 0.68), 0, 0],
+        blink: swell(t, 1.0, 1.18)
       })],
       // A play bow and two silent barks.
       [1.4, (t) => ({
