@@ -428,7 +428,7 @@ async function randomiserSpin(env, count, surface = 'board', view = undefined) {
   const snapshot = isPanel ? panelSnapshot(WidgetType.RANDOMISER, randomiserState(count, view)) : null;
   const session = await openPage(env, {
     viewport: isPanel ? { width: 350, height: 300 } : BOARD_VIEWPORT,
-    probe: { native: isPanel, snapshot, watch: [{ name: 'ready', test: `() => document.querySelector('.backdrop-blur-sm')` }] },
+    probe: { native: isPanel, snapshot, watch: [{ name: 'ready', test: `() => document.querySelector('.backdrop-blur-sm, canvas')` }] },
     localStorage: isPanel ? {} : { [STORAGE_KEY]: JSON.stringify(randomiserBoard(count, { view })) },
   });
   const { page, cdp } = session;
