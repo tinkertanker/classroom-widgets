@@ -205,7 +205,12 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
               {displayChoices.length > 0 ? (
                 <div className="w-full h-full flex items-center justify-center">
                   {view === 'wheel' && wheelNames.length > 0 ? (
-                    <Suspense fallback={<div className="h-4/5 aspect-square rounded-full border-8 border-amber-300/70 bg-warm-gray-200 dark:bg-warm-gray-700" />}>
+                    <Suspense fallback={
+                      // Holds the place where the wheel will stand.
+                      <div className="w-full h-full flex items-center [container-type:size]">
+                        <div className="mx-auto h-[min(80cqh,80cqw)] aspect-square rounded-full border-8 border-amber-300/70 bg-warm-gray-200 dark:bg-warm-gray-700 [@container(min-aspect-ratio:3/2)]:ml-[14cqh]" />
+                      </div>
+                    }>
                       <PrizeWheel
                         names={wheelNames}
                         winner={displayChoices[selectedItemIndex]}
