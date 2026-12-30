@@ -18,11 +18,11 @@ void main() {
   mat4 joint = uJoints[int(aJoint.x)] * aJoint.z + uJoints[int(aJoint.y)] * (1.0 - aJoint.z);
   vec4 world = joint * vec4(aPosition, 1.0);
   vRest = aPosition; vWorld = world.xyz; vNormal = mat3(joint) * aNormal; vColour = aColour;
-  // The last number packs the occlusion with two flags.
-  vGloss = step(3.5, aJoint.w); vPlain = step(1.5, aJoint.w - 4.0 * vGloss); vOcclusion = aJoint.w - 4.0 * vGloss - 2.0 * vPlain;
-  // The first copy of the animal is a little fatter and stands behind the
-  // second, which leaves an outline around the whole of it.
-  vOutline = uShadow == 0.0 && gl_InstanceID == 0 ? 1.0 : 0.0;
+  // The last number packs the occlusion with three flags.
+  vOutline = step(7.5, aJoint.w); float rest = aJoint.w - 8.0 * vOutline;
+  vGloss = step(3.5, rest); rest -= 4.0 * vGloss; vPlain = step(1.5, rest); vOcclusion = rest - 2.0 * vPlain;
+  // A second skin, without eyes, is a little fatter and stands behind the first,
+  // which leaves an outline around the whole animal.
   gl_Position = uCamera * vec4(world.xyz + normalize(vNormal) * uWidth * vOutline, 1.0);
   if (vOutline > 0.0) gl_Position.z = gl_Position.w * 0.9999;
 }`;
@@ -127,9 +127,9 @@ function* sculpt(solids: Solid[]): Generator<void, Sculpture> {
     const near = group.filter((other) => other === solid
       || Math.hypot(...other.at.map((n, i) => n - solid.at[i])) < Math.max(...other.size) + Math.max(...solid.size) + 0.15);
     const biggest = Math.max(...solid.size);
-    const rows = biggest > 0.4 ? 18 : biggest > 0.25 ? 14 : biggest > 0.17 ? 10 : 6, columns = rows * 2;
+    const rows = biggest > 0.4 ? 14 : biggest > 0.25 ? 12 : biggest > 0.17 || (solid.gloss && biggest > 0.08) ? 8 : 6, columns = rows * 2;
     const base = data.length / 13;
-    const buried: boolean[] = [];
+    const rooms: number[] = [];
     const hidden = new Set<number>();
     for (let row = 0; row <= rows; row++) {
       for (let column = 0; column <= columns; column++) {
@@ -144,7 +144,7 @@ function* sculpt(solids: Solid[]): Generator<void, Sculpture> {
         x += solid.at[0]; y += solid.at[1]; z += solid.at[2];
         let room = 9;
         for (const other of near) if (other !== solid) room = Math.min(room, distanceTo(other, x, y, z));
-        buried.push(room < -0.05);
+        rooms.push(room);
         // Well out of sight, so it needs no surface.
         if (room < -0.16) { hidden.add(base + row * (columns + 1) + column); data.push(...HIDDEN); continue; }
         let nx = 0, ny = 0, nz = 0;
@@ -191,11 +191,25 @@ function* sculpt(solids: Solid[]): Generator<void, Sculpture> {
         data.push(x, y, z, nx, ny, nz, ...colour.map((n) => n / total), first, second, pull[first] / (pull[first] + pull[second]), shade + (solid.separate ? 2 : 0) + (solid.gloss ? 4 : 0));
       }
     }
-    for (let row = 0; row < rows; row++) {
-      for (let column = 0; column < columns; column++) {
-        const a = row * (columns + 1) + column, b = a + columns + 1;
-        for (const triangle of [[a, a + 1, b], [a + 1, b + 1, b]]) {
-          if (!triangle.every((vertex) => buried[vertex]) && !triangle.some((vertex) => hidden.has(base + vertex))) index.push(...triangle.map((vertex) => base + vertex));
+    const copies = new Map<number, number>();
+    const outlined = (vertex: number) => {
+      if (!copies.has(vertex)) {
+        copies.set(vertex, data.length / 13);
+        const from = (base + vertex) * 13;
+        data.push(...data.slice(from, from + 12), data[from + 12] + 8);
+      }
+      return copies.get(vertex)!;
+    };
+    for (const outline of solid.gloss ? [false] : [false, true]) {
+      for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++) {
+          const a = row * (columns + 1) + column, b = a + columns + 1;
+          // At either pole one of the two has no area.
+          const pair = [...(row > 0 ? [[a, a + 1, b]] : []), ...(row + 1 < rows ? [[a + 1, b + 1, b]] : [])];
+          for (const triangle of pair) {
+            if (triangle.every((vertex) => rooms[vertex] < (outline ? 0.02 : -0.02)) || triangle.some((vertex) => hidden.has(base + vertex))) continue;
+            index.push(...triangle.map((vertex) => outline ? outlined(vertex) : base + vertex));
+          }
         }
       }
     }
@@ -269,8 +283,10 @@ const hinge = ([x, y, z]: Vec3, turn: Mat4) => multiply(translate(x, y, z), turn
 /** Dark on a light board and light on a dark one, so white and black fur both show. */
 const OUTLINE = { light: [0.36, 0.27, 0.22], dark: [0.93, 0.89, 0.84] };
 
-/** The picture's height as a multiple of the animal's, which leaves room to jump. */
-export const HEADROOM = 1.7;
+/** The height a sticker's box shows, from under the feet to over the tallest ears. */
+const BOX = 2.66;
+/** The picture's height as a multiple of the box's, which leaves room to jump. */
+export const HEADROOM = 1.5;
 
 export function drawAnimal({ gl, once }: Stage, width: number, height: number, name: AnimalName, pose: Pose, theme: keyof typeof OUTLINE) {
   const shader = once('animals', () => createProgram(gl, VERTEX, FRAGMENT));
@@ -282,9 +298,9 @@ export function drawAnimal({ gl, once }: Stage, width: number, height: number, n
   const { pivots, smiles } = ANIMALS[name];
 
   const fov = 0.42, distance = 8.2, pitch = 0.2;
-  // The picture is HEADROOM animals tall with the feet near its lower edge.
+  // The picture is HEADROOM boxes tall with the feet near its lower edge.
   const tall = 2 * distance * Math.tan(fov / 2);
-  const zoom = tall / (2.25 * HEADROOM);
+  const zoom = tall / (BOX * HEADROOM);
   const camera = multiply(
     perspective(fov, width / height, 1, 30), translate(0, -tall * 0.5 + 0.44 * zoom, -distance), scale(zoom), rotate(pitch, 0, 0)
   );
@@ -324,11 +340,11 @@ export function drawAnimal({ gl, once }: Stage, width: number, height: number, n
   gl.uniformMatrix4fv(shader.uniform('uJoints'), false, JOINTS.flatMap((joint) => [...joints[joint]]));
   gl.uniform3fv(shader.uniform('uOutline'), OUTLINE[theme]);
   // Never thinner than a line that a small sticker can show.
-  gl.uniform1f(shader.uniform('uWidth'), Math.max(0.035, (1.4 * 2.25 * HEADROOM) / height));
+  gl.uniform1f(shader.uniform('uWidth'), Math.max(0.035, (1.4 * BOX * HEADROOM) / height));
   gl.uniform1i(shader.uniform('uMarks'), marks.count);
   gl.uniform4fv(shader.uniform('uAt'), marks.at);
   gl.uniform3fv(shader.uniform('uSize'), marks.size);
   gl.uniform3fv(shader.uniform('uInk'), marks.ink);
   gl.uniform4fv(shader.uniform('uSmile'), [...smiles.flat(), 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 8));
-  drawMesh(gl, mesh, 2);
+  drawMesh(gl, mesh);
 }

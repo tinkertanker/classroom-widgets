@@ -100,9 +100,10 @@ const Dice: React.FC<DiceProps> = ({ savedState, onStateChange }) => {
       <WidgetControlBar>
         <button
           type="button"
-          className={cn(buttons.primary, 'px-3 py-1.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500')}
-          onClick={() => show(values.map(roll), true)}
-          disabled={isRolling}
+          className={cn(buttons.primary, 'px-3 py-1.5 text-sm aria-disabled:opacity-50 aria-disabled:cursor-not-allowed flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500')}
+          // Not `disabled`, which would drop the keyboard's focus at every roll.
+          onClick={() => { if (!isRolling) show(values.map(roll), true); }}
+          aria-disabled={isRolling}
         >
           <FaDiceFive className="text-xs" aria-hidden="true" />
           Roll

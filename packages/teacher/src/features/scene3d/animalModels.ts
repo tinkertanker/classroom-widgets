@@ -185,8 +185,8 @@ export const ANIMALS: Record<AnimalName, Animal> = {
     solids: [
       [[0, 0.48, 0], [0.42, 0.48, 0.38], '#f6efe9'],
       [[0, 1.16, 0.05], [0.6, 0.52, 0.5], '#f6efe9', { joint: 'head' }],
-      [[0.24, 1.86, -0.02], [0.135, 0.46, 0.09], '#f6efe9', { joint: 'ear', pair: true, turn: [0, 0, -0.16] }],
-      [[0.24, 1.86, 0.045], [0.08, 0.36, 0.05], '#ffb0b8', { joint: 'ear', pair: true, turn: [0, 0, -0.16] }],
+      [[0.24, 1.8, -0.02], [0.135, 0.42, 0.09], '#f6efe9', { joint: 'ear', pair: true, turn: [0, 0, -0.16] }],
+      [[0.24, 1.8, 0.045], [0.08, 0.32, 0.05], '#ffb0b8', { joint: 'ear', pair: true, turn: [0, 0, -0.16] }],
       [[0.085, 1.03, 0.49], [0.12, 0.095, 0.11], '#ffffff', { joint: 'head', pair: true }],
       [[0, 1.1, 0.585], [0.055, 0.04, 0.04], '#f0788a', { joint: 'head', separate: true }],
       [[0, 0.93, 0.545], [0.055, 0.06, 0.025], '#ffffff', { joint: 'head', separate: true }],

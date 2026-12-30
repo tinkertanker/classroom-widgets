@@ -49,9 +49,9 @@ async function openBoard(widgets, { init, ...options } = {}) {
 const press = (page, name) => page.evaluate((text) => {
   const button = [...document.querySelectorAll('button')].find((b) => (b.textContent.trim() || b.title) === text);
   if (!button) throw new Error(`No button ${text}`);
-  const { disabled } = button;
+  const isOff = button.disabled || button.ariaDisabled === 'true';
   button.click();
-  return !disabled;
+  return !isOff;
 }, name);
 const saved = (page, type) => page.evaluate(([key, wanted]) => {
   const { workspaces, currentWorkspaceId } = JSON.parse(localStorage.getItem(key));
