@@ -25,7 +25,7 @@ const confetti: ConfettiContextType = {
     const x = rect ? rect.left + rect.width / 2 : innerWidth / 2;
     const y = rect ? rect.top : innerHeight / 2;
     void loadConfetti().then(({ popConfetti }) => {
-      if (!popConfetti(x, y, 0, element)) {
+      if (!popConfetti(x, y)) {
         void import('../features/scene3d/flatConfetti').then(({ popFlatConfetti }) => popFlatConfetti(x, y));
       }
     });

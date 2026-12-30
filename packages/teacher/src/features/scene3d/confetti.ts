@@ -8,6 +8,8 @@ const STILL_SECONDS = 1;
 const PIECES = 300;
 const MOST_BURSTS = 6;
 const SEGMENTS = 10;
+/** Most winners' names, over the whole board, that paper passes behind. */
+const MOST_CARDS = 8;
 
 // Lengths are CSS pixels with y down; the eye sits EYE in front of the page.
 const VERTEX = /* glsl */`
@@ -76,7 +78,7 @@ void main() {
 
 const FRAGMENT = /* glsl */`
 in vec2 vEdge; in vec3 vColour; in vec3 vNormal; flat in float vRound; in float vAlpha; flat in float vFoil;
-uniform vec4 uCard;
+uniform vec4 uCards[${MOST_CARDS}]; uniform int uCardCount;
 out vec4 colour;
 void main() {
   vec2 gap = (1.0 - abs(vEdge)) / fwidth(vEdge);
@@ -87,9 +89,12 @@ void main() {
   vec3 paper = facing > 0.0 ? vColour : mix(vColour, vec3(1.0), 0.28);
   float lit = 0.66 + 0.46 * abs(facing);
   float glint = pow(abs(facing), mix(26.0, 7.0, vFoil)) * mix(0.3, 0.75, vFoil);
-  // Paper falls behind the winner's name, never over it.
-  vec2 beyond = abs(gl_FragCoord.xy - uCard.xy) - uCard.zw;
-  float alpha = clamp(inside, 0.0, 1.0) * vAlpha * clamp(max(beyond.x, beyond.y), 0.0, 1.0);
+  float alpha = clamp(inside, 0.0, 1.0) * vAlpha;
+  // Paper falls behind a winner's name, never over it.
+  for (int i = 0; i < uCardCount; i++) {
+    vec2 beyond = abs(gl_FragCoord.xy - uCards[i].xy) - uCards[i].zw;
+    alpha *= clamp(max(beyond.x, beyond.y), 0.0, 1.0);
+  }
   colour = vec4((paper * lit + glint) * alpha, alpha);
 }`;
 
@@ -99,10 +104,10 @@ export const prepareConfetti = () => prepare(VERTEX, FRAGMENT);
 
 /**
  * Pops confetti from a point on the page, straight up unless `aim` leans it
- * (radians, positive to the right). It passes behind the part of `widget` marked
+ * (radians, positive to the right). It passes behind whatever is marked
  * `data-winner`. Returns false without WebGL.
  */
-export function popConfetti(x: number, y: number, aim = 0, widget?: HTMLElement | null): boolean {
+export function popConfetti(x: number, y: number, aim = 0): boolean {
   if (bursts >= MOST_BURSTS) return true;
   let time = 0;
   const seed = Math.random() * 60000;
@@ -113,13 +118,13 @@ export function popConfetti(x: number, y: number, aim = 0, widget?: HTMLElement 
     gl.uniform4f(paper.uniform('uPage'), width, height, x, y);
     gl.uniform4f(paper.uniform('uBurst'), time, seed, aim, +still);
     // Read every frame, because the name grows as it appears and the board may be moved.
-    const card = widget?.querySelector('[data-winner]')?.getBoundingClientRect();
-    const density = gl.drawingBufferWidth / width;
-    gl.uniform4f(
-      paper.uniform('uCard'),
-      card ? (card.left + card.width / 2) * density : -1e4, card ? (height - card.top - card.height / 2) * density : -1e4,
-      card ? card.width / 2 * density : 0, card ? card.height / 2 * density : 0
-    );
+    const half = gl.drawingBufferWidth / width / 2;
+    const cards = [...document.querySelectorAll('[data-winner]')].slice(0, MOST_CARDS).flatMap((name) => {
+      const { left, right, top, bottom } = name.getBoundingClientRect();
+      return [(left + right) * half, (2 * height - top - bottom) * half, (right - left) * half, (bottom - top) * half];
+    });
+    gl.uniform1i(paper.uniform('uCardCount'), cards.length / 4);
+    if (cards.length) gl.uniform4fv(paper.uniform('uCards'), cards);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEGMENTS + 1) * 2, still ? 90 : PIECES);
     if (time < (still ? STILL_SECONDS : SECONDS) && !gl.isContextLost()) return true;
     bursts--;
