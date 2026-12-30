@@ -5,7 +5,7 @@ import { createMesh, drawMesh, LIGHTING, multiply, perspective, rotate, translat
 import { diePose, TRAY, type Throw } from './diceThrow';
 import type { Stage } from './stage';
 
-const COLOURS = [[0.87, 0.2, 0.27], [0.13, 0.44, 0.86], [0.1, 0.56, 0.36], [0.55, 0.28, 0.82], [0.9, 0.42, 0.06], [0.05, 0.52, 0.6]];
+const COLOURS = [[0.7, 0.08, 0.15], [0.06, 0.28, 0.66], [0.02, 0.38, 0.21], [0.42, 0.15, 0.64], [0.68, 0.27, 0.01], [0.0, 0.35, 0.43]];
 
 const VERTEX = /* glsl */`
 layout(location = 0) in vec3 aPosition; layout(location = 1) in vec3 aNormal;
@@ -24,10 +24,10 @@ ${LIGHTING}
 // How far p is inside the nearest pip of a face; the ace is larger, as on real dice.
 float pip(vec2 p, int value) {
   float d = 9.0;
-  if (value % 2 == 1) d = length(p) - (value == 1 ? 0.145 : 0.095);
-  if (value > 1) d = min(d, min(length(p - 0.235), length(p + 0.235)) - 0.095);
-  if (value > 3) d = min(d, length(abs(p) - 0.235) - 0.095);
-  if (value == 6) d = min(d, length(vec2(abs(p.x) - 0.235, p.y)) - 0.095);
+  if (value % 2 == 1) d = length(p) - (value == 1 ? 0.15 : 0.108);
+  if (value > 1) d = min(d, min(length(p - 0.235), length(p + 0.235)) - 0.108);
+  if (value > 3) d = min(d, length(abs(p) - 0.235) - 0.108);
+  if (value == 6) d = min(d, length(vec2(abs(p.x) - 0.235, p.y)) - 0.108);
   return -d;
 }
 void main() {
@@ -44,7 +44,8 @@ void main() {
     vec2 slope = vec2(dFdx(inside), dFdy(inside)) / max(blur, 1e-5);
     n = normalize(n + (vec3(slope.x, slope.y, 0.0)) * 0.55 * smoothstep(0.035, 0.0, abs(inside - 0.012)));
     albedo = mix(albedo, vec3(0.98, 0.97, 0.94), smoothstep(-blur, blur, inside));
-    occlusion = mix(1.0, 0.72, smoothstep(0.9, 0.0, vWorld.y) * max(0.0, 0.6 - n.y));
+    // Sides stand in shade, so the face on top is the one that is read.
+    albedo *= mix(0.62, 1.0, smoothstep(0.35, 0.8, n.y));
   } else if (uKind == 1) {
     vec2 weave = fract(vWorld.xz * 19.0) - 0.5;
     albedo *= 0.94 + 0.1 * smoothstep(0.5, 0.1, length(weave));
@@ -109,14 +110,16 @@ function trayWall(gl: WebGL2RenderingContext) {
   return createMesh(gl, data, index, [3, 3]);
 }
 
-export function drawDice({ gl, once }: Stage, width: number, height: number, thrown: Throw, time: number) {
-  const shader = once('dice', () => createProgram(gl, VERTEX, FRAGMENT));
+export const diceProgram = ({ gl, once }: Stage) => once('dice', () => createProgram(gl, VERTEX, FRAGMENT));
+
+export function drawDice(stage: Stage, width: number, height: number, thrown: Throw, time: number) {
+  const { gl, once } = stage, shader = diceProgram(stage);
   const { cube, wall, floor } = once('dice-meshes', () => ({
     cube: roundedCube(gl),
     wall: trayWall(gl),
     floor: createMesh(gl, [-1, 1].flatMap((x) => [-1, 1].flatMap((z) => [x * TRAY.x, 0, z * TRAY.z, 0, 1, 0])), [0, 1, 2, 1, 3, 2], [3, 3])
   }));
-  const aspect = width / height, fov = 0.5, pitch = 1.13;
+  const aspect = width / height, fov = 0.5, pitch = 1.24;
   const reach = Math.max((TRAY.x + 0.75) / aspect, TRAY.z * Math.sin(pitch) + 0.62) / Math.tan(fov / 2) + 0.9;
   const camera = multiply(perspective(fov, aspect, 0.5, 60), translate(0, -0.08, -reach), rotate(pitch, 0, 0));
   const poses = thrown.dice.map((_, die) => diePose(thrown, die, time));

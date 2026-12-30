@@ -1,25 +1,29 @@
-import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
-import { AnimalStill, animalLabels, STILL_SIZE, type AnimalType } from './AnimalPicture';
+import { animalLabels, type AnimalType } from './CustomStickerIcons';
 
+// Pictures of the animals at rest, drawn by `packages/teacher/scripts/animalPictures.mjs`.
+const stills = import.meta.glob<string>('./animals/*.webp', { eager: true, query: '?url&no-inline', import: 'default' });
+const STILL_SIZE = 320;
 const loadLiveAnimal = () => import('./LiveAnimal');
 const LiveAnimal = lazy(loadLiveAnimal);
 const HOVER_MS = 80;
+/** After a board has loaded, its animals get ready to be tapped. */
+const REHEARSE_MS = 3000;
 
 const AnimalSticker: React.FC<{ type: AnimalType }> = ({ type }) => {
   // An animal is a picture until someone reaches for it, so a board full of
   // them loads as fast as a board of flat stickers.
-  // Awake, it knows how many device pixels wide it woke, to be sculpted to suit.
-  const [pixels, setPixels] = useState(0);
+  const [isAwake, setIsAwake] = useState(false);
   const [isDrawn, setIsDrawn] = useState(false);
   const [pokes, setPokes] = useState(0);
   const pressedAt = useRef({ x: 0, y: 0 });
   const zoom = useWorkspaceStore((state) => state.scale) || 1;
+  const theme = useWorkspaceStore((state) => state.theme);
   const hover = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(hover.current), []);
   const box = useRef<HTMLDivElement>(null);
-  const width = useCallback(() => box.current!.offsetWidth * Math.min(zoom * devicePixelRatio, 2), [zoom]);
-  const wake = () => setPixels((now) => now || width());
+  const wake = () => setIsAwake(true);
   const poke = () => {
     wake();
     setPokes((count) => count + 1);
@@ -28,7 +32,13 @@ const AnimalSticker: React.FC<{ type: AnimalType }> = ({ type }) => {
   const isStill = (event: React.MouseEvent) =>
     Math.hypot(event.clientX - pressedAt.current.x, event.clientY - pressedAt.current.y) < 5;
   // An animal too large for its picture to stay sharp is drawn at once.
-  useEffect(() => { if (width() > STILL_SIZE * 1.25) setPixels((now) => now || width()); }, [width]);
+  useEffect(() => {
+    if (box.current!.offsetWidth * Math.min(zoom * devicePixelRatio, 2) > STILL_SIZE * 1.25) setIsAwake(true);
+  }, [zoom]);
+  useEffect(() => {
+    const timer = setTimeout(() => { void loadLiveAnimal().then(({ prepareAnimal }) => prepareAnimal(type)); }, REHEARSE_MS);
+    return () => clearTimeout(timer);
+  }, [type]);
 
   return (
     // Not a <button>: the board does not let one be dragged.
@@ -45,7 +55,7 @@ const AnimalSticker: React.FC<{ type: AnimalType }> = ({ type }) => {
       onPointerDown={(event) => {
         // A press may be the start of a drag, which needs only the picture.
         clearTimeout(hover.current);
-        void loadLiveAnimal();
+        void loadLiveAnimal().then(({ prepareAnimal }) => prepareAnimal(type));
         pressedAt.current = { x: event.clientX, y: event.clientY };
       }}
       // Dragging cancels touches, so a tap never becomes a click.
@@ -62,12 +72,18 @@ const AnimalSticker: React.FC<{ type: AnimalType }> = ({ type }) => {
         if (!event.repeat) poke();
       }}
     >
-      {!isDrawn && <AnimalStill type={type} />}
-      {pixels > 0 && (
+      {isAwake && (
         <Suspense fallback={null}>
-          <LiveAnimal type={type} pixels={pixels} pokes={pokes} onDrawn={() => setIsDrawn(true)} />
+          <LiveAnimal type={type} pokes={pokes} onDrawn={() => setIsDrawn(true)} />
         </Suspense>
       )}
+      {/* The picture fades over the live animal, which stands in the same pose behind it. */}
+      <img
+        src={stills[`./animals/${type}-${theme === 'dark' ? 'dark' : 'light'}.webp`]}
+        alt=""
+        draggable={false}
+        className={`relative w-full h-full transition-opacity duration-150 ${isDrawn ? 'opacity-0' : ''}`}
+      />
     </div>
   );
 };

@@ -137,3 +137,16 @@ export const CustomStickerIcons = {
   fire: CustomRainbow,
   check: CustomCheck,
 };
+
+/** Stickers that are 3D animals, by type. */
+export const animalLabels = {
+  cat: 'Cat',
+  dog: 'Dog',
+  bunny: 'Bunny',
+  panda: 'Panda',
+  penguin: 'Penguin',
+  elephant: 'Elephant',
+  frog: 'Frog',
+  chick: 'Chick'
+};
+export type AnimalType = keyof typeof animalLabels;

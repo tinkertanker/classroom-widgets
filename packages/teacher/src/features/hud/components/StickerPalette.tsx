@@ -1,6 +1,6 @@
 import React from 'react';
-import { CustomStickerIcons } from '../../widgets/sticker/CustomStickerIcons';
-import { AnimalPicture, animalLabels, animalTypes } from '../../widgets/sticker/AnimalPicture';
+import { animalLabels, CustomStickerIcons } from '../../widgets/sticker/CustomStickerIcons';
+import { AnimalPicture, animalTypes } from '../../widgets/sticker/AnimalPicture';
 
 const stickerLabels: Record<keyof typeof CustomStickerIcons, string> = {
   thumbsup: 'Thumbs Up',

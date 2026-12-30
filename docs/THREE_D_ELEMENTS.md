@@ -21,11 +21,13 @@ Rules to keep:
 - Results come first. The winner and the dice values are drawn before the
   animation, which only shows how they are reached, and a timer ends it.
 - Every element has a `prefers-reduced-motion` version without movement and a
-  fallback for browsers without WebGL2.
+  fallback for machines without WebGL2 or whose driver rejects its shaders.
+  Shaders are checked before anything is put on the page.
 - Fireworks bursts stay at least 0.5 s apart, under the three flashes a second
   that WCAG 2.3.1 allows.
 
 An animal on the board is a still picture until someone hovers over it, focuses
 it or pokes it, so a board of animals loads and drags like a board of flat
-stickers. After changing `animalModels.ts` or the camera, redraw the stills:
+stickers. Three seconds after it appears, its shape and shaders are prepared
+in short slices, so that the first poke is answered at once. After changing `animalModels.ts` or the camera, redraw the stills:
 `node packages/teacher/scripts/animalPictures.mjs`.

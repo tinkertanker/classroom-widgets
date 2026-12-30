@@ -4,6 +4,7 @@
 // about sixteen). The context is released soon after the last movement.
 import { useCallback, useEffect, useRef } from 'react';
 import { useWorkspaceStore } from '../../store/workspaceStore';
+import type { Program } from './webgl';
 
 export interface Stage {
   gl: WebGL2RenderingContext;
@@ -33,12 +34,35 @@ function openStage() {
   return stage;
 }
 
-/** Whether this browser can draw 3D at all; opens the shared context to find out. */
-export const canPaint = () => Boolean(openStage());
+/** Whether this machine can run a scene's shaders. If not, its widget stays flat. */
+export function canPaint(program: (stage: Stage) => Program): boolean {
+  try {
+    const open = openStage();
+    if (open) program(open).use();
+    return Boolean(open);
+  } catch (error) {
+    console.warn('3D is off:', error);
+    return false;
+  }
+}
+
+/** Compiles a scene's shaders without holding up the page. */
+export async function compile(program: (stage: Stage) => Program) {
+  const open = openStage();
+  if (!open) return;
+  releaseSoon();
+  const compiling = program(open);
+  while (!compiling.isReady()) await new Promise((done) => { setTimeout(done, 8); });
+}
 
 function closeStage() {
   stage?.gl.getExtension('WEBGL_lose_context')?.loseContext();
   stage = null;
+}
+
+function releaseSoon() {
+  clearTimeout(release);
+  release = setTimeout(closeStage, 10000);
 }
 
 /** Draws one picture into a 2D canvas already sized in device pixels. */
@@ -56,8 +80,7 @@ export function paint(target: HTMLCanvasElement, draw: (stage: Stage, width: num
   const context = target.getContext('2d')!;
   context.clearRect(0, 0, width, height);
   context.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
-  clearTimeout(release);
-  release = setTimeout(closeStage, 10000);
+  releaseSoon();
 }
 
 /**

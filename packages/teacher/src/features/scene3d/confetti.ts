@@ -1,7 +1,7 @@
 // Paper confetti: each piece bends, tumbles and catches the light. A piece's
 // path is a function of time that the vertex shader evaluates, so a frame costs
 // the page a few uniforms and one draw call.
-import { prepare, program, RANDOM, run } from './overlay';
+import { prepare, RANDOM, run } from './overlay';
 
 const SECONDS = 3.8;
 const STILL_SECONDS = 1;
@@ -11,13 +11,19 @@ const SEGMENTS = 10;
 
 // Lengths are CSS pixels with y down; the eye sits EYE in front of the page.
 const VERTEX = /* glsl */`
-uniform vec2 uView; uniform vec2 uOrigin; uniform float uTime, uStill, uSeed, uAim;
+uniform vec4 uPage, uBurst;
+#define uView uPage.xy
+#define uOrigin uPage.zw
+#define uTime uBurst.x
+#define uSeed uBurst.y
+#define uAim uBurst.z
+#define uStill uBurst.w
 out vec2 vEdge; out vec3 vColour; out vec3 vNormal; flat out float vRound; out float vAlpha; flat out float vFoil;
 const float EYE = 1000.0;
 ${RANDOM}
 const vec3 PAPER[8] = vec3[8](
-  vec3(0.93, 0.20, 0.31), vec3(1.0, 0.72, 0.08), vec3(0.13, 0.67, 0.44), vec3(0.14, 0.50, 0.95),
-  vec3(0.62, 0.27, 0.90), vec3(1.0, 0.42, 0.13), vec3(0.98, 0.33, 0.66), vec3(0.06, 0.72, 0.80));
+  vec3(0.80, 0.08, 0.20), vec3(1.0, 0.72, 0.08), vec3(0.02, 0.47, 0.28), vec3(0.06, 0.33, 0.82),
+  vec3(0.47, 0.14, 0.76), vec3(1.0, 0.42, 0.13), vec3(0.98, 0.33, 0.66), vec3(0.06, 0.72, 0.80));
 mat3 turn(vec3 axis, float angle) {
   float c = cos(angle), s = sin(angle); vec3 t = (1.0 - c) * axis;
   return mat3(t.x * axis + vec3(c, s * axis.z, -s * axis.y),
@@ -100,17 +106,12 @@ export function popConfetti(x: number, y: number, aim = 0, widget?: HTMLElement 
   if (bursts >= MOST_BURSTS) return true;
   let time = 0;
   const seed = Math.random() * 60000;
-  const popped = run(({ gl, step, width, height, still }) => {
+  const popped = run(VERTEX, FRAGMENT, ({ gl, step, width, height, still }, paper) => {
     time += step;
-    const paper = program(VERTEX, FRAGMENT);
     paper.use();
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniform2f(paper.uniform('uView'), width, height);
-    gl.uniform2f(paper.uniform('uOrigin'), x, y);
-    gl.uniform1f(paper.uniform('uTime'), time);
-    gl.uniform1f(paper.uniform('uSeed'), seed);
-    gl.uniform1f(paper.uniform('uAim'), aim);
-    gl.uniform1f(paper.uniform('uStill'), +still);
+    gl.uniform4f(paper.uniform('uPage'), width, height, x, y);
+    gl.uniform4f(paper.uniform('uBurst'), time, seed, aim, +still);
     // Read every frame, because the name grows as it appears and the board may be moved.
     const card = widget?.querySelector('[data-winner]')?.getBoundingClientRect();
     const density = gl.drawingBufferWidth / width;

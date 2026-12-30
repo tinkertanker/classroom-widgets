@@ -1,5 +1,5 @@
 import React from 'react';
-import { FaDice, FaRotate, FaGear, FaDharmachakra, FaBars } from 'react-icons/fa6';
+import { FaDice, FaRotate, FaGear, FaChartPie, FaBars } from 'react-icons/fa6';
 import { WidgetControlBar } from './WidgetControlBar';
 import { cn, buttons } from '@shared/utils/styles';
 
@@ -35,18 +35,8 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
 }) => {
   return (
     <WidgetControlBar>
-      {buttonSettings === 'normal' ? (
-        <button
-          type="button"
-          className={cn(buttons.primary, "px-3 py-1.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5")}
-          onClick={onRandomise}
-          disabled={isLoading}
-        >
-          <FaDice className="text-xs" />
-          Randomise!!
-        </button>
-      ) : (
-        <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2">
+        {buttonSettings === 'result' && (
           <button
             type="button"
             className={cn(buttons.danger, "px-3 py-1.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed")}
@@ -55,18 +45,19 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
           >
             {removedChoices.includes(result) ? "Already removed" : "Remove option"}
           </button>
-
-          <button
-            type="button"
-            disabled={isLoading}
-            className={cn(buttons.primary, "px-3 py-1.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5")}
-            onClick={onRandomise}
-          >
-            <FaRotate className="text-xs" />
-            Again!
-          </button>
-        </div>
-      )}
+        )}
+        {/* One button in every state, and never `disabled`, so that a draw does not drop the keyboard's focus. */}
+        <button
+          type="button"
+          key="draw"
+          className={cn(buttons.primary, "px-3 py-1.5 text-sm aria-disabled:opacity-50 aria-disabled:cursor-not-allowed flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500")}
+          onClick={() => { if (!isLoading) onRandomise(); }}
+          aria-disabled={isLoading}
+        >
+          {buttonSettings === 'normal' ? <FaDice className="text-xs" /> : <FaRotate className="text-xs" />}
+          {buttonSettings === 'normal' ? 'Randomise!!' : 'Again!'}
+        </button>
+      </div>
 
       <div className="flex items-center">
         <button
@@ -76,7 +67,7 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
           disabled={isLoading}
           title={isWheel ? 'Show as a reel' : 'Show as a 3D wheel'}
         >
-          {isWheel ? <FaBars className={iconStyle} /> : <FaDharmachakra className={iconStyle} />}
+          {isWheel ? <FaBars className={iconStyle} /> : <FaChartPie className={iconStyle} />}
         </button>
         <button type="button" className={iconButton} onClick={onSettings} title="Settings">
           <FaGear className={iconStyle} />

@@ -1,9 +1,11 @@
 // Failure modes, written before the simulation: the face on top is not the
 // number the widget announces; a die is left balanced on an edge or on another
 // die; dice overlap at rest; a die leaves the tray; a throw drags on; the
-// path jumps between frames; the die is printed as a mirror image.
+// path jumps between frames; the die is printed as a mirror image; a run of bad
+// throws never ends; dice that are only laid out show the wrong number, overlap,
+// or, before the first roll, look like a result.
 import { describe, expect, it } from 'vitest';
-import { DIE_FACES, TRAY, diePose, throwDice } from './diceThrow';
+import { DIE_FACES, TRAY, diePose, layOutDice, throwDice } from './diceThrow';
 
 const seeded = (seed: number) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -66,6 +68,36 @@ describe('throwDice', () => {
           before = now;
         }
       });
+    }
+  });
+
+  it('gives up on a throw that never settles, and still shows the numbers drawn', () => {
+    const values = [6, 1, 4];
+    // The same number every time leaves the dice without a direction to turn in.
+    const thrown = throwDice(values, () => 0.5);
+    values.forEach((value, die) => {
+      const top = upFace(diePose(thrown, die, thrown.seconds));
+      expect(top.value).toBe(value);
+      expect(top.up).toBeGreaterThan(0.9999);
+    });
+  });
+
+  it('lays out one to six dice apart and on the tray, flat once rolled and on a corner before', () => {
+    for (let count = 1; count <= 6; count++) {
+      const values = Array.from({ length: count }, (_, die) => 6 - die);
+      for (const hasRolled of [true, false]) {
+        const laid = layOutDice(values, hasRolled);
+        const poses = values.map((_, die) => diePose(laid, die, laid.seconds));
+        poses.forEach((pose, die) => {
+          const top = upFace(pose);
+          if (hasRolled) expect(top.value).toBe(values[die]);
+          // No face of a die on its corner is nearer the top than two others.
+          expect(top.up).toBeCloseTo(hasRolled ? 1 : Math.sqrt(1 / 3), 4);
+          expect(Math.abs(pose[12])).toBeLessThan(TRAY.x - 0.7);
+          expect(Math.abs(pose[14])).toBeLessThan(TRAY.z - 0.7);
+          poses.slice(die + 1).forEach((other) => expect(Math.hypot(pose[12] - other[12], pose[14] - other[14])).toBeGreaterThan(1.45));
+        });
+      }
     }
   });
 

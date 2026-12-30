@@ -39,6 +39,8 @@ export interface Animal {
   marks: MarkSpec[];
   /** x, y and radius of a circle whose lower part is the mouth, and its line width. */
   smiles: number[][];
+  /** How far it stands turned to the viewer's left, in radians, if not a little. */
+  facing?: number;
   pivots: { head: Vec3; ear: Vec3; arm: Vec3; tail: Vec3; eyes: Vec3; tailOnHead?: boolean };
   /** What it does when clicked, in turn. Every move starts and ends at rest. */
   moves: [seconds: number, at: (t: number) => Pose][];
@@ -312,10 +314,12 @@ export const ANIMALS: Record<AnimalName, Animal> = {
       [[0.72, 1.33, -0.02], [0.4, 0.46, 0.09], '#8fa9c9', { joint: 'ear', pair: true, turn: [0, -0.35, 0.12] }],
       [[0.73, 1.32, 0.06], [0.28, 0.33, 0.06], '#f3b4c2', { joint: 'ear', pair: true, turn: [0, -0.35, 0.12] }],
       [[0, 1.05, 0.62], [0.17, 0.17, 0.16], '#8fa9c9', { joint: 'tail' }],
-      [[0, 0.86, 0.72], [0.14, 0.17, 0.14], '#8fa9c9', { joint: 'tail' }],
-      [[0, 0.66, 0.79], [0.12, 0.15, 0.12], '#8fa9c9', { joint: 'tail' }],
-      [[0, 0.5, 0.88], [0.11, 0.11, 0.14], '#8fa9c9', { joint: 'tail', turn: [-0.5, 0, 0] }],
-      [[0, 0.5, 1.03], [0.105, 0.105, 0.05], '#f3b4c2', { joint: 'tail', turn: [-0.5, 0, 0] }],
+      [[-0.05, 0.85, 0.74], [0.145, 0.17, 0.14], '#8fa9c9', { joint: 'tail' }],
+      [[-0.2, 0.67, 0.83], [0.15, 0.13, 0.125], '#8fa9c9', { joint: 'tail', turn: [0, 0, 0.7] }],
+      [[-0.42, 0.59, 0.88], [0.16, 0.115, 0.115], '#8fa9c9', { joint: 'tail', turn: [0, 0, 0.1] }],
+      [[-0.63, 0.66, 0.88], [0.12, 0.14, 0.11], '#8fa9c9', { joint: 'tail', turn: [0, 0, 0.6] }],
+      [[-0.71, 0.82, 0.87], [0.1, 0.12, 0.1], '#8fa9c9', { joint: 'tail', turn: [0, 0, 0.15] }],
+      [[-0.725, 0.93, 0.87], [0.095, 0.05, 0.095], '#f3b4c2', { joint: 'tail', turn: [0, 0, 0.1] }],
       [[0.21, 0.98, 0.56], [0.05, 0.13, 0.05], '#fffaf0', { joint: 'head', pair: true, separate: true, turn: [-0.5, 0, 0.2] }],
       [[0.3, 0.2, 0.28], [0.19, 0.24, 0.2], '#8fa9c9', { joint: 'arm', pair: true }],
       [[0.32, 0.2, -0.28], [0.19, 0.24, 0.2], '#8fa9c9', { pair: true }],
@@ -323,7 +327,7 @@ export const ANIMALS: Record<AnimalName, Animal> = {
     ],
     marks: [
       [[0.3, 0.05, 0.47], [0.13, 0.07, 0.08], '#f7f1e6', { pair: true }],
-      [[0, 0.76, 0.86], [0.2, 0.014, 0.1], '#7690b3'], [[0, 0.68, 0.9], [0.2, 0.014, 0.1], '#7690b3'], [[0, 0.6, 0.93], [0.2, 0.014, 0.1], '#7690b3'],
+      [[-0.34, 0.6, 0.98], [0.014, 0.16, 0.09], '#7690b3'], [[-0.42, 0.6, 0.98], [0.014, 0.16, 0.09], '#7690b3'], [[-0.5, 0.6, 0.98], [0.014, 0.16, 0.09], '#7690b3'],
       blush(0.41, 1.14, 0.46)
     ],
     smiles: [],
@@ -393,12 +397,12 @@ export const ANIMALS: Record<AnimalName, Animal> = {
     solids: [
       [[0, 0.62, 0], [0.58, 0.55, 0.52], '#ffd23f'],
       [[0, 1.22, 0.04], [0.56, 0.52, 0.5], '#ffd23f', { joint: 'head' }],
-      [[0, 1.13, 0.56], [0.12, 0.075, 0.13], '#ff8a24', { joint: 'head', separate: true }],
-      [[0.03, 1.8, 0.02], [0.05, 0.15, 0.05], '#ffd23f', { joint: 'head', turn: [0, 0, -0.25], taper: 0.4 }],
-      [[-0.07, 1.77, 0.0], [0.045, 0.12, 0.045], '#ffd23f', { joint: 'head', turn: [0, 0, 0.5], taper: 0.4 }],
+      [[0, 1.14, 0.6], [0.125, 0.085, 0.22], '#ff8a24', { joint: 'head', separate: true }],
+      [[0.03, 1.8, 0.02], [0.06, 0.17, 0.06], '#ffd23f', { joint: 'head', turn: [0, 0, -0.25], taper: 0.4 }],
+      [[-0.09, 1.76, 0.0], [0.055, 0.14, 0.055], '#ffd23f', { joint: 'head', turn: [0, 0, 0.5], taper: 0.4 }],
       [[0.58, 0.72, 0.0], [0.11, 0.26, 0.24], '#f7b91f', { joint: 'arm', pair: true, turn: [0.3, 0, 0.35], taper: -0.25 }],
       [[0.2, 0.06, 0.2], [0.15, 0.06, 0.22], '#ff8a24', { pair: true, separate: true }],
-      [[0, 0.72, -0.55], [0.15, 0.18, 0.14], '#f7b91f', { joint: 'tail', turn: [-0.7, 0, 0], taper: 0.4 }],
+      [[0, 0.82, -0.6], [0.16, 0.28, 0.14], '#f7b91f', { joint: 'tail', turn: [-0.75, 0, 0], taper: 0.4 }],
       ...eyes(0.25, 1.27, 0.485, 0.105)
     ],
     marks: [
@@ -406,6 +410,7 @@ export const ANIMALS: Record<AnimalName, Animal> = {
       blush(0.38, 1.08, 0.4)
     ],
     smiles: [],
+    facing: 0.95,
     pivots: { head: [0, 0.9, 0], ear: [0, 1, 0], arm: [0.5, 0.92, 0], tail: [0, 0.6, -0.45], eyes: [0, 1.27, 0.5] },
     moves: [
       [1.5, (t) => {

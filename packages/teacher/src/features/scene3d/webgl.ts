@@ -2,23 +2,13 @@
 // folder, because a 3D library costs more to download than everything these
 // elements replace.
 
-export const prefersReducedMotion = () =>
-  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-let supported: boolean | undefined;
-/** False on machines whose browser has no WebGL2, which keep the 2D versions. */
-export function supportsWebGL(): boolean {
-  if (supported === undefined) {
-    const gl = typeof WebGL2RenderingContext === 'undefined'
-      ? null
-      : document.createElement('canvas').getContext('webgl2');
-    supported = Boolean(gl);
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  }
-  return supported;
-}
+const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+export const prefersReducedMotion = () => Boolean(reduced?.matches);
 
 export interface Program {
+  /** Whether the driver has finished compiling. Asking does not wait for it. */
+  isReady(): boolean;
+  /** Throws if the shaders do not work on this machine. */
   use(): void;
   uniform(name: string): WebGLUniformLocation | null;
 }
@@ -32,8 +22,10 @@ export function createProgram(gl: WebGL2RenderingContext, vertex: string, fragme
     gl.attachShader(program, shader);
   }
   gl.linkProgram(program);
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
   const locations = new Map<string, WebGLUniformLocation | null>();
   return {
+    isReady: () => !parallel || gl.isContextLost() || gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR),
     // Status is read on first use, not after linking, so the driver can compile
     // in the background when a caller prepares a program ahead of time.
     use() {

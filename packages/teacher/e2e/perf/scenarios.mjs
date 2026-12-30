@@ -11,6 +11,8 @@ import {
 import { join, once } from './liveSession.mjs';
 
 const BOARD_VIEWPORT = { width: 1366, height: 768 };
+// Effects that cover the page are measured at a projector's size.
+const FULL_HD = { width: 1920, height: 1080 };
 const TOOLBAR = 'button[title^="More widgets"]';
 const timerFaces = () => document.querySelectorAll('[data-testid="timer-face"]').length;
 const randomiseButtons = () => [...document.querySelectorAll('button')]
@@ -446,7 +448,10 @@ async function randomiserSpin(env, count, surface = 'board', view = undefined) {
         for (const entry of list.getEntries()) window.__perf.events.push([entry.name, entry.duration, entry.processingEnd - entry.processingStart]);
       }).observe({ type: 'event', durationThreshold: 16, buffered: false });
     });
-    const stats = await frameStats(page, cdp, 4200, () => page.evaluate(() => {
+    // From the click to 600 ms after the winner shows, which includes the start of
+    // each build's own confetti. The wheel turns for 4,600 ms and the reel for 3,600.
+    const isWheel = await page.evaluate(() => Boolean(document.querySelector('canvas')));
+    const stats = await frameStats(page, cdp, isWheel ? 5200 : 4200, () => page.evaluate(() => {
       const button = [...document.querySelectorAll('button')].find((b) => /Randomise!!/.test(b.textContent));
       button.click();
     }));
@@ -460,8 +465,8 @@ async function randomiserSpin(env, count, surface = 'board', view = undefined) {
 
 // Runs `act` on a settled board and measures the `ms` after it. The scenarios
 // below share this; each comment says what is on the board.
-async function boardAction(env, storage, act, ms, { before } = {}) {
-  const session = await openPage(env, { probe: { watch: [toolbarWatch] }, localStorage: { [STORAGE_KEY]: JSON.stringify(storage) } });
+async function boardAction(env, storage, act, ms, { before, viewport } = {}) {
+  const session = await openPage(env, { viewport, probe: { watch: [toolbarWatch] }, localStorage: { [STORAGE_KEY]: JSON.stringify(storage) } });
   const { page, cdp } = session;
   try {
     await page.goto(`${env.baseUrl}/`, { waitUntil: 'commit' });
@@ -483,13 +488,15 @@ const clickText = (page, text) => page.evaluate((wanted) => {
 
 // One Randomiser showing its reel, from just before it stops to the end of the confetti.
 const confetti = (env) => boardAction(env, randomiserBoard(30, { position: { x: 500, y: 300 } }), () => {}, 4000, {
+  viewport: FULL_HD,
   before: async (page) => {
     await clickText(page, 'Randomise!!');
     await page.waitForTimeout(3450);
   },
 });
-const rollDice = (env, count) => boardAction(env, diceBoard(count), (page) => clickText(page, 'Roll'), 3000);
+const rollDice = (env, count) => boardAction(env, diceBoard(count), (page) => clickText(page, 'Roll'), 2000);
 const fireworks = (env) => boardAction(env, celebrateBoard(), (page) => clickText(page, 'Fireworks'), 10000, {
+  viewport: FULL_HD,
   // The pointer reaches the button before it is pressed, which fetches the code.
   before: async (page) => {
     await page.getByRole('button', { name: 'Fireworks' }).hover();

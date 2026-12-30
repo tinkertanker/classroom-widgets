@@ -26,6 +26,8 @@ const ROUND = 0.12;
 /** Centres this far apart cannot overlap, however the dice are turned. */
 const APART = 1.42;
 const SETTLE_SECONDS = 0.16;
+/** About one throw in three is thrown again, so this many in a row means something is wrong. */
+const MOST_THROWS = 40;
 
 const cross = (a: readonly number[], b: readonly number[]) =>
   [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -176,8 +178,9 @@ function simulate(count: number, random: () => number) {
 
 export function throwDice(values: number[], random: () => number = Math.random): Throw {
   // A throw that ends on an edge, drags on or stops dead is thrown again, unseen.
-  let result = simulate(values.length, random);
-  while (!result) result = simulate(values.length, random);
+  let result = null;
+  for (let tries = 0; !result && tries < MOST_THROWS; tries++) result = simulate(values.length, random);
+  if (!result) return layOutDice(values, true);
   const { bodies, paths, hits } = result;
   const dice = bodies.map((body, i) => {
     const ups = DIE_FACES.map((face) => turnVector(body.q, face)[1]);
@@ -189,6 +192,27 @@ export function throwDice(values: number[], random: () => number = Math.random):
     };
   });
   return { dice, hits, seconds: ((paths[0].length - 1) * RECORD * STEP) + SETTLE_SECONDS };
+}
+
+/**
+ * Dice at rest in rows, without a throw. Until they are rolled each is poised on
+ * a corner, with no face on top to be taken for a result.
+ */
+export function layOutDice(values: number[], hasRolled: boolean): Throw {
+  const rows = values.length > 3 ? 2 : 1, columns = Math.ceil(values.length / rows);
+  return {
+    hits: [],
+    seconds: SETTLE_SECONDS,
+    dice: values.map((value, i) => {
+      const row = Math.floor(i / columns), inRow = row ? values.length - columns : columns;
+      const angle = ((i * 0.37) % 1) - 0.5;
+      const turn = times([0, Math.sin(angle / 2), 0, Math.cos(angle / 2)], hasRolled ? [0, 0, 0, 1] : between([1, 1, 1].map((n) => n / Math.sqrt(3)), [0, 1, 0]));
+      return {
+        path: [[((i % columns) - (inRow - 1) / 2) * 1.6, hasRolled ? 0.5 : 0.78, (row - (rows - 1) / 2) * 1.6, ...turn]],
+        print: hasRolled ? between(DIE_FACES[value - 1], [0, 1, 0]) : [0, 0, 0, 1]
+      };
+    })
+  };
 }
 
 /** Where a die is at a time in the throw, as a model matrix for a unit cube. */

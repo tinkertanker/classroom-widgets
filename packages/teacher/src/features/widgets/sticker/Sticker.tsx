@@ -1,10 +1,10 @@
 import React, { lazy, Suspense, useState } from 'react';
 import { useWidgetState } from '@shared/hooks/useWidgetState';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
-import { CustomStar, CustomStickerIcons } from './CustomStickerIcons';
-import { AnimalStill, isAnimal } from './AnimalPicture';
+import { animalLabels, CustomStar, CustomStickerIcons, type AnimalType } from './CustomStickerIcons';
 
 const AnimalSticker = lazy(() => import('./AnimalSticker'));
+const isAnimal = (type?: string): type is AnimalType => type !== undefined && Object.hasOwn(animalLabels, type);
 
 interface StickerState {
   colorIndex: number;
@@ -128,7 +128,7 @@ const Sticker: React.FC<StickerProps> = (props) => {
   const type = props.savedState?.stickerType;
   if (!isAnimal(type)) return <FlatSticker {...props} />;
   return (
-    <Suspense fallback={<AnimalStill type={type} />}>
+    <Suspense fallback={null}>
       <AnimalSticker type={type} />
     </Suspense>
   );

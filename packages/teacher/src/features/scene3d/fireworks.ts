@@ -1,6 +1,6 @@
 // A fireworks show over a darkened board. As with confetti, the vertex shader
 // works out where every star is, so the page only sends uniforms.
-import { program, RANDOM, run } from './overlay';
+import { RANDOM, run } from './overlay';
 import { boom, whoosh } from './sound';
 
 const enum Shell { Peony, Ring, Willow, Heart, Rocket, Glow }
@@ -71,7 +71,7 @@ void main() {
   }
   bool rocket = uKind == ${Shell.Rocket}, willow = uKind == ${Shell.Willow};
   vec3 dir = heading(r);
-  float tail = rocket ? 0.16 : (willow ? 0.8 : 0.42) * smoothstep(0.0, 0.35, uTime);
+  float tail = rocket ? 0.16 : (willow ? 0.8 : uKind == ${Shell.Ring} && star % 3 > 0 ? 0.09 : 0.42) * smoothstep(0.0, 0.35, uTime);
   float back = max(uTime - (rocket ? r.y * 0.16 : 0.0) - along * tail, 0.0);
   vec3 here = place(dir, back), ahead = place(dir, back + 0.02);
   if (rocket) {
@@ -140,21 +140,28 @@ const AFTERGLOW = 3;
 // With reduced motion the show is one picture that fades in and out.
 const STILL_SECONDS = 3;
 const FADE = 0.25;
+// The night sky darkens the whole board, so it may come back only this long
+// after it left. Otherwise starting and stopping would make the board flash.
+const REST_MS = 1000;
+let endedAt = -Infinity;
 
 interface Rocket { x: number; y: number; size: number; kind: Shell; start: number; seed: number; ink: [Colour, Colour]; heard: number }
 
 let show: { add(): void; stop(): void } | null = null;
+/** Everyone who asked for the show in progress. */
+let watchers: (() => void)[] = [];
 
 /**
  * Starts the show, or sends up one more shell if it is already running. Escape
- * ends it early. Returns false without WebGL.
+ * ends it early. `onEnd` is called when the show is over. Returns false without WebGL.
  */
-export function launchFireworks(onEnd?: () => void): boolean {
+export function launchFireworks(onEnd: () => void): boolean {
   if (show) {
     show.add();
+    watchers.push(onEnd);
     return true;
   }
-  let time = 0, end = 0;
+  let time = -Math.max(0, endedAt + REST_MS - performance.now()) / 1000, end = 0;
   const wide = Math.min(1.15, innerWidth / innerHeight / 1.55);
   const turn = Math.floor(Math.random() * PAIRS.length);
   const rockets: Rocket[] = [];
@@ -175,18 +182,20 @@ export function launchFireworks(onEnd?: () => void): boolean {
   const stop = document.createElement('button');
   stop.type = 'button';
   stop.textContent = 'Stop fireworks (Esc)';
-  stop.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;padding:10px 18px;border-radius:999px;background:#fff;color:#292524;font:500 15px system-ui,sans-serif;box-shadow:0 2px 10px #0008';
+  stop.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000;min-height:52px;padding:0 24px;border-radius:12px;background:#fff;color:#292524;font-weight:600;font-size:18px;box-shadow:0 2px 10px #0008';
   stop.onclick = () => show?.stop();
   const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') show?.stop(); };
   const finish = () => {
     show = null;
+    endedAt = performance.now();
     night.remove();
     stop.remove();
     removeEventListener('keydown', onKey);
-    onEnd?.();
+    watchers.forEach((watcher) => watcher());
+    watchers = [];
   };
 
-  const running = run(({ gl, step, width, height, still }) => {
+  const running = run(VERTEX, FRAGMENT, ({ gl, step, width, height, still }, stars) => {
     time += step;
     const last = still ? Math.min(end, STILL_SECONDS) : end;
     if (time >= last || gl.isContextLost()) {
@@ -194,12 +203,11 @@ export function launchFireworks(onEnd?: () => void): boolean {
       return false;
     }
     const fade = Math.min(1, (last - time) / FADE);
-    night.style.opacity = String(0.86 * Math.min(fade, time / 0.5));
-    const stars = program(VERTEX, FRAGMENT);
+    night.style.opacity = String(0.86 * Math.max(0, Math.min(fade, time / 0.5)));
     stars.use();
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.uniform2f(stars.uniform('uView'), width, height);
-    gl.uniform1f(stars.uniform('uFade'), Math.min(fade, still ? time : 1));
+    gl.uniform1f(stars.uniform('uFade'), Math.max(0, Math.min(fade, still ? time : 1)));
     /** Draws one layer of every shell that is `delay` seconds into its flight. */
     const layer = (count: number, delay: number, seconds: (rocket: Rocket) => number, kind?: Shell) => {
       const at: number[] = [], life: number[] = [], ink: number[] = [];
@@ -231,6 +239,7 @@ export function launchFireworks(onEnd?: () => void): boolean {
     return true;
   });
   if (!running) return false;
+  watchers.push(onEnd);
 
   show = {
     add: () => add([(Math.random() - 0.5) * 0.9, 0.05 + Math.random() * 0.18, 0.33, Math.random() < 0.3 ? Shell.Ring : Shell.Peony, GAP]),

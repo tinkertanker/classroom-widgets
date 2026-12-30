@@ -25,7 +25,7 @@ import {
   FaCode,
   FaRadio,
   FaDiceFive,
-  FaWandMagicSparkles
+  FaStar
 } from 'react-icons/fa6';
 import { GiSnake } from 'react-icons/gi';
 
@@ -359,7 +359,7 @@ export class WidgetRegistry {
     this.register({
       type: WidgetType.CELEBRATE,
       name: 'Celebrate',
-      icon: FaWandMagicSparkles,
+      icon: FaStar,
       component: LazyWidgets.Celebrate,
       defaultSize: { width: 300, height: 130 },
       minSize: { width: 220, height: 110 },

@@ -16,6 +16,7 @@ vi.mock('./CustomStickerIcons', () => {
   const CustomStar = mockIcon('icon-star');
   return {
     CustomStar,
+    animalLabels: {},
     CustomStickerIcons: {
       thumbsup: mockIcon('icon-thumbsup'),
       heart: mockIcon('icon-heart'),

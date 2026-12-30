@@ -5,7 +5,10 @@
 // an animal, or a click or key does not; an animal does not return to rest;
 // fireworks block the board, cannot be stopped or leave something behind;
 // anything draws while the board is idle; reduced motion still moves; a
-// browser without WebGL shows a blank. widgetLoading.mjs checks that boards
+// browser without WebGL, or whose driver rejects the shaders, shows a blank or
+// a board stuck under a night sky; a wheel opened after a draw on the reel
+// points at another name; one of two Celebrate widgets misses the show's end;
+// a damaged saved roll hangs the page. widgetLoading.mjs checks that boards
 // without 3D download none of it, which only a production build can show.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -13,7 +16,7 @@ import { chromium } from 'playwright-core';
 import { createStepLog, newTeacherContext, prepareEvidence, startStack, waitUntil } from './harness.mjs';
 import { STORAGE_KEY, WidgetType, timerState, workspaceStorage } from './perf/fixtures.mjs';
 
-const evidence = prepareEvidence('scene3d', ['scene3d.txt', 'board.png', 'fireworks.png', 'reduced-motion.png', 'no-webgl.png']);
+const evidence = prepareEvidence('scene3d', ['scene3d.txt', 'board.png', 'fireworks.png', 'reduced-motion.png', 'no-webgl.png', 'shaders-fail.png']);
 const { step, check, failures, write } = createStepLog(join(evidence, 'scene3d.txt'));
 const STAMP = 10, DICE = 28, CELEBRATE = 29;
 const at = (x, y, width, height) => ({ position: { x, y }, size: { width, height } });
@@ -75,7 +78,7 @@ async function wakeFrog(page) {
   await page.mouse.move(5, 5);
   await frog.hover();
   await frog.locator('canvas').waitFor();
-  await frog.locator('img').waitFor({ state: 'detached' });
+  await waitUntil(() => frog.locator('img').evaluate((img) => getComputedStyle(img).opacity === '0'), 'the live animal takes over');
 }
 
 try {
@@ -244,6 +247,78 @@ try {
     await flat.waitForTimeout(300);
     await flat.screenshot({ path: join(evidence, 'no-webgl.png') });
     await flat.context().close();
+  });
+
+  await check('a wheel opened after a draw on the reel points at the name drawn', async () => {
+    const reel = wheel(['Aisha', 'Ben']);
+    delete reel.state.view;
+    const page = await openBoard([reel]);
+    await page.getByRole('button', { name: 'Randomise!!' }).waitFor({ state: 'attached' });
+    // Draws Ben, whose wedge is yellow; Aisha's, the first on the wheel, is red.
+    await page.evaluate(() => { Math.random = () => 0; });
+    await press(page, 'Randomise!!');
+    await page.getByRole('button', { name: 'Remove option' }).waitFor({ state: 'attached', timeout: 8000 });
+    for (let i = 0; i < 2; i++) {
+      await press(page, 'Show as a 3D wheel');
+      assert.equal(await page.locator('[data-winner]').textContent(), 'Ben');
+      await page.waitForTimeout(1200);
+      const [red, green, blue] = await page.locator('.prize-wheel canvas').evaluate((canvas) => {
+        const { width, height } = canvas;
+        // Just above the name, a little inside the rim at three o'clock.
+        return [...canvas.getContext('2d').getImageData(Math.round(width * 0.68), Math.round(height * 0.43), 1, 1).data];
+      });
+      assert.ok(red > 180 && green > 140 && blue < 150, `the wedge at the pointer is Ben's: ${[red, green, blue]}`);
+      await press(page, 'Show as a reel');
+    }
+    await page.context().close();
+  });
+
+  await check('two Celebrate widgets share a show and both hear it end', async () => {
+    const page = await openBoard([celebrate, { ...celebrate, ...at(400, 400, 300, 130) }]);
+    await page.getByRole('button', { name: 'Fireworks' }).nth(1).waitFor();
+    await page.getByRole('button', { name: 'Fireworks' }).first().click();
+    await page.getByRole('button', { name: 'One more!' }).waitFor();
+    await page.getByRole('button', { name: 'Fireworks', exact: false }).filter({ hasNotText: 'Stop' }).first().click();
+    await waitUntil(async () => await page.getByRole('button', { name: 'One more!' }).count() === 2, 'both join the show');
+    await page.keyboard.press('Escape');
+    await waitUntil(async () => await page.getByRole('button', { name: 'One more!' }).count() === 0, 'both reset');
+    await page.context().close();
+  });
+
+  await check('a damaged saved roll starts afresh', async () => {
+    for (const values of [[], [0, 9], 'x']) {
+      const page = await openBoard([{ ...dice, state: { values, hasRolled: true } }]);
+      await page.getByText('Ready to roll').waitFor({ timeout: 8000 });
+      await page.context().close();
+    }
+  });
+
+  await check('where the shaders fail, each element falls back and nothing covers the board', async () => {
+    const page = await openBoard([wheel(['Aisha', 'Ben', 'Chloe']), dice, animal, celebrate], {
+      init: () => {
+        const read = WebGL2RenderingContext.prototype.getProgramParameter;
+        WebGL2RenderingContext.prototype.getProgramParameter = function (program, name) {
+          return name === this.LINK_STATUS ? false : read.call(this, program, name);
+        };
+      },
+    });
+    const frog = page.getByRole('button', { name: 'Frog sticker' });
+    await frog.click();
+    await press(page, 'Roll');
+    await page.getByRole('status').filter({ hasText: 'total' }).waitFor({ state: 'attached', timeout: 6000 });
+    await press(page, 'Randomise!!');
+    await page.getByRole('button', { name: 'Remove option' }).waitFor({ state: 'attached', timeout: 8000 });
+    for (let i = 0; i < 2; i++) {
+      await page.getByRole('button', { name: 'Fireworks' }).click();
+      await waitUntil(() => page.evaluate(() => document.querySelectorAll('body > div[aria-hidden="true"]').length >= 60), 'paper squares fall instead');
+      assert.equal(await page.getByRole('button', { name: 'Stop fireworks' }).count(), 0);
+      await waitUntil(() => page.evaluate(() => document.querySelectorAll('body > div[aria-hidden="true"], body > canvas').length === 0), 'the board is clear again', { tries: 100 });
+    }
+    assert.equal(await page.locator('.prize-wheel').count(), 0);
+    assert.equal(await frog.locator('canvas').count(), 0);
+    assert.ok(Number(await frog.locator('img').evaluate((img) => getComputedStyle(img).opacity)) === 1);
+    await page.screenshot({ path: join(evidence, 'shaders-fail.png') });
+    await page.context().close();
   });
 
   await check('no browser errors', () => assert.deepEqual(errors, []));

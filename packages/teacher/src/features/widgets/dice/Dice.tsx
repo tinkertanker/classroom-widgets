@@ -4,8 +4,8 @@ import { useWidgetState } from '@shared/hooks/useWidgetState';
 import { buttons, cn, widgetContainer, widgetWrapper } from '@shared/utils/styles';
 import { WidgetControlBar } from '../shared/components';
 import { canPaint, useScene } from '../../scene3d/stage';
-import { drawDice } from '../../scene3d/dice';
-import { throwDice } from '../../scene3d/diceThrow';
+import { diceProgram, drawDice } from '../../scene3d/dice';
+import { layOutDice, throwDice } from '../../scene3d/diceThrow';
 import { prefersReducedMotion } from '../../scene3d/webgl';
 import { knock } from '../../scene3d/sound';
 
@@ -22,15 +22,19 @@ interface DiceProps {
 
 const MOST_DICE = 6;
 const FIRST: DiceState = { values: [5, 3], hasRolled: false };
+/** A board saved by hand or by another version may hold anything. */
+const isValid = ({ values }: DiceState) => Array.isArray(values) && values.length > 0 && values.length <= MOST_DICE
+  && values.every((value) => Number.isInteger(value) && value >= 1 && value <= 6);
 const roll = () => 1 + Math.floor(Math.random() * 6);
 const stepper = 'p-2 rounded hover:bg-warm-gray-100 dark:hover:bg-warm-gray-700 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500';
 
 const Dice: React.FC<DiceProps> = ({ savedState, onStateChange }) => {
-  const { state: { values, hasRolled }, setState } = useWidgetState<DiceState>({ initialState: FIRST, savedState, onStateChange });
-  const [works] = useState(canPaint);
+  const { state: { values, hasRolled }, setState } = useWidgetState<DiceState>({
+    initialState: FIRST, savedState: savedState && isValid(savedState) ? savedState : undefined, onStateChange
+  });
+  const [works] = useState(() => canPaint(diceProgram));
   const [isRolling, setIsRolling] = useState(false);
-  // A widget that has just loaded shows its dice where some earlier throw left them.
-  const [thrown, setThrown] = useState(() => throwDice(values));
+  const [thrown, setThrown] = useState(() => layOutDice(values, hasRolled));
   // Minus infinity is a throw that was over long ago, so the dice just lie there.
   const motion = useRef({ startedAt: -Infinity, heard: 0 }).current;
 
@@ -53,7 +57,7 @@ const Dice: React.FC<DiceProps> = ({ savedState, onStateChange }) => {
 
   const show = (next: number[], rolls: boolean) => {
     const still = !rolls || !works || prefersReducedMotion();
-    setThrown(throwDice(next));
+    setThrown(still ? layOutDice(next, rolls) : throwDice(next));
     Object.assign(motion, { startedAt: still ? -Infinity : performance.now(), heard: 0 });
     setState({ values: next, hasRolled: rolls });
     setIsRolling(rolls);
@@ -74,7 +78,7 @@ const Dice: React.FC<DiceProps> = ({ savedState, onStateChange }) => {
           />
         ) : (
           <div className="flex-1 flex items-center justify-center gap-2 text-[min(18cqw,40cqh)] leading-none" aria-hidden="true">
-            {values.map((value, die) => <span key={die}>{String.fromCodePoint(0x267f + value)}</span>)}
+            {values.map((value, die) => <span key={die}>{hasRolled ? String.fromCodePoint(0x267f + value) : '?'}</span>)}
           </div>
         )}
         <div

@@ -58,7 +58,7 @@ void main() {
   vec3 n = normalize(vNormal), v = normalize(uEye - vWorld);
   vec3 albedo = uColour; float occlusion = 1.0;
   if (uTextured > 0.5) {
-    albedo = texture(uPaint, vFace * 0.5 + 0.5).rgb;
+    albedo = texture(uPaint, vFace * 0.5 + 0.5, -0.7).rgb;
     float r = length(vFace);
     // Wedges are gently pillowed, and dark where the face meets rim and hub.
     n = normalize(n + vec3(normalize(vWorld.xy) * 0.16 * smoothstep(0.55, 1.0, r), 0.0));
@@ -187,8 +187,10 @@ export const pegCount = (names: number) => {
   return pegs;
 };
 
-export function drawWheel({ gl, once }: Stage, width: number, height: number, view: WheelView) {
-  const shader = once('wheel', () => createProgram(gl, VERTEX, FRAGMENT));
+export const wheelProgram = ({ gl, once }: Stage) => once('wheel', () => createProgram(gl, VERTEX, FRAGMENT));
+
+export function drawWheel(stage: Stage, width: number, height: number, view: WheelView) {
+  const { gl, once } = stage, shader = wheelProgram(stage);
   const meshes = once('wheel-meshes', () => ({
     face: lathe(gl, [[FACE_RADIUS, 0], [0.5, 0], [0.001, 0]], 96),
     rim: lathe(gl, [[1.1, -0.16], [1.1, 0], [1.095, 0.05], [1.07, 0.085], [1.03, 0.095], [0.985, 0.085], [0.95, 0.05], [0.925, 0.0]], 96),

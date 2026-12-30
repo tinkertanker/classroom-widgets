@@ -3,14 +3,14 @@
 import { createProgram, prefersReducedMotion, type Program } from './webgl';
 
 /** Draws one frame and returns whether the effect needs another. */
-export type Effect = (frame: {
+type Effect = (frame: {
   gl: WebGL2RenderingContext;
   /** Seconds since the last frame, held short so a hidden tab resumes where it was. */
   step: number;
   width: number;
   height: number;
   still: boolean;
-}) => boolean;
+}, program: Program) => boolean;
 
 /** GLSL: three random numbers for each particle, fixed by a seed. */
 export const RANDOM = /* glsl */`
@@ -25,7 +25,7 @@ vec3 random(int id, int salt, float seed) {
 let canvas: HTMLCanvasElement | null = null;
 let gl: WebGL2RenderingContext | null = null;
 let programs = new Map<string, Program>();
-let effects: Effect[] = [];
+let effects: { draw: Effect; program: Program }[] = [];
 let frame = 0;
 let release: ReturnType<typeof setTimeout> | undefined;
 let resolution = 1;
@@ -52,29 +52,40 @@ function open() {
   return gl;
 }
 
-export function program(vertex: string, fragment: string): Program {
+function programOf(vertex: string, fragment: string): Program {
   let found = programs.get(vertex);
   if (!found) programs.set(vertex, found = createProgram(gl!, vertex, fragment));
   return found;
 }
 
 // Kept briefly for the next winner, then nothing stays on the GPU.
-const releaseSoon = () => { release = setTimeout(close, 10000); };
+function releaseSoon() {
+  clearTimeout(release);
+  release = setTimeout(close, 10000);
+}
 
 /** Compiles an effect's shaders ahead of time, such as while the wheel spins. */
 export function prepare(vertex: string, fragment: string) {
   if (!open()) return;
-  program(vertex, fragment);
-  if (!frame) {
-    clearTimeout(release);
-    releaseSoon();
-  }
+  programOf(vertex, fragment);
+  if (!frame) releaseSoon();
 }
 
-/** Runs an effect. Returns false without WebGL, so the caller can fall back. */
-export function run(effect: Effect): boolean {
+/**
+ * Runs an effect. Returns false, before anything is on the page, where there is
+ * no WebGL or the shaders do not work, so that the caller can fall back.
+ */
+export function run(vertex: string, fragment: string, draw: Effect): boolean {
   if (!open()) return false;
-  effects.push(effect);
+  const program = programOf(vertex, fragment);
+  try {
+    program.use();
+  } catch (error) {
+    console.warn('3D is off:', error);
+    if (!frame) releaseSoon();
+    return false;
+  }
+  effects.push({ draw, program });
   if (!frame) {
     clearTimeout(release);
     document.body.append(canvas!);
@@ -101,7 +112,7 @@ function tick(now: number) {
   gl!.viewport(0, 0, w, h);
   gl!.clear(gl!.COLOR_BUFFER_BIT);
   const still = prefersReducedMotion();
-  effects = effects.filter((effect) => effect({ gl: gl!, step, width, height, still }) && !gl!.isContextLost());
+  effects = effects.filter(({ draw, program }) => draw({ gl: gl!, step, width, height, still }, program) && !gl!.isContextLost());
   if (effects.length) {
     frame = requestAnimationFrame(tick);
   } else {

@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useScene, canPaint } from '../../scene3d/stage';
-import { drawWheel, paintFace, pegCount } from '../../scene3d/wheel';
+import { drawWheel, paintFace, pegCount, wheelProgram } from '../../scene3d/wheel';
 import { prefersReducedMotion } from '../../scene3d/webgl';
 import { tick } from '../../scene3d/sound';
+import './prizeWheel.css';
 
 interface PrizeWheelProps {
   names: string[];
@@ -21,10 +22,11 @@ const FEWEST_WEDGES = 8;
 const REVEAL_MS = 300;
 /** Beside the wheel, a wider line than this (in ems) would be too small to read. */
 const WIDEST_BESIDE = 4.2;
+const WIDEST_PASSING = 6;
 
-/** A quick push, then friction: most of the last second is spent on the last few names. */
+/** A quick push, then friction, so that names still tick past in the last second. */
 function progressAt(time: number): number {
-  const push = 0.07, friction = 3.3;
+  const push = 0.07, friction = 2.2;
   const top = 1 / (push / 2 + (1 - push) / friction);
   if (time < push) return (top * time * time) / (2 * push);
   const left = (1 - time) / (1 - push);
@@ -50,20 +52,25 @@ function lineWidths(name: string, font: string): number[] {
 }
 
 const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSettled, duration, fallback }) => {
-  const [works] = useState(canPaint);
+  const [works] = useState(() => canPaint(wheelProgram));
   const captionRef = useRef<HTMLSpanElement>(null);
+  // The same names in a new array keep their painted face.
+  const list = names.join('\n');
   // A short list goes round more than once. Every name keeps an equal share.
   const wedges = useMemo(
     () => Array.from({ length: Math.ceil(FEWEST_WEDGES / names.length) }, () => names).flat(),
-    [names]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [list]
   );
   const wedge = TAU / wedges.length;
   const pegGap = TAU / pegCount(wedges.length);
 
   // Everything that moves lives here, so that a spin renders nothing in React.
+  // A name already drawn, as by the reel, is at the pointer from the start.
+  const drawn = isSettled ? Math.max(names.indexOf(winner), 0) : 0;
   const motion = useRef({
-    turn: 0, from: 0, to: 0, startedAt: 0, last: 0, settledAt: 0,
-    bend: 0, swing: 0, winner: 0, heard: 0, named: 0, still: false
+    turn: drawn * wedge, from: 0, to: 0, startedAt: 0, last: 0, settledAt: 0,
+    bend: 0, swing: 0, winner: drawn, heard: 0, named: 0, still: false
   }).current;
   const face = useRef<{ canvas: HTMLCanvasElement; wedges: string[]; size: number } | null>(null);
 
@@ -121,10 +128,11 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
     motion.startedAt = performance.now();
     motion.last = 0;
     motion.from = motion.turn;
-    // Any of the winner's wedges will do, and any point well inside one.
+    // Any of the winner's wedges will do. The wheel stops soon after the last
+    // peg, so nobody knows the winner until the end.
     const copies = wedges.length / names.length;
     motion.winner = names.indexOf(winner) + names.length * Math.floor(Math.random() * copies);
-    const within = (Math.random() - 0.5) * 0.66;
+    const within = -0.36 * Math.random();
     const turns = Math.ceil(motion.turn / TAU) + 4 + Math.floor(Math.random() * 2);
     motion.to = (turns + (motion.winner + within) / wedges.length) * TAU;
     wake();
@@ -150,6 +158,11 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
     return () => { current = false; };
   }, [wake]);
 
+  // Passing names share one size, at which the longest of them fits on two lines.
+  const longest = useMemo(
+    () => (works ? Math.max(...wedges.map((name) => lineWidths(name, getComputedStyle(document.body).fontFamily)[1])) : 0),
+    [works, wedges]
+  );
   const lines = useMemo(
     () => (works && isSettled ? lineWidths(winner, getComputedStyle(document.body).fontFamily) : []),
     [works, isSettled, winner]
@@ -158,20 +171,18 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
   if (!works) return <>{fallback}</>;
 
   // While the wheel turns, the scene writes each passing name itself.
-  const isBeside = !isSettled || lines[2] <= WIDEST_BESIDE;
+  const isBeside = isSettled ? lines[2] <= WIDEST_BESIDE : longest <= WIDEST_PASSING;
   const caption = isSettled ? winner : isSpinning ? (prefersReducedMotion() ? 'Choosing…' : ' ') : '';
   return (
-    <div className="w-full h-full [container-type:size]">
+    <div className="prize-wheel">
       {/* A wide widget puts the name beside the wheel, where the pointer
           points; a squarer one puts it over the wheel's foot, and so does
           any widget when the winner's name is long. */}
-      <div className="relative w-full h-full [--wheel:100cqw] [--room:100cqw] [@container(min-aspect-ratio:3/2)]:[--wheel:108cqh] [@container(min-aspect-ratio:3/2)]:[--room:calc(100cqw-108cqh)]">
-        <canvas ref={canvasRef} className="absolute left-0 inset-y-0 h-full w-[var(--wheel)]" aria-hidden="true" />
+      <div className="prize-wheel-layout">
+        <canvas ref={canvasRef} aria-hidden="true" />
         {caption ? (
           <div
-            className={`absolute right-0 bottom-0 flex justify-center px-1 pb-1 pointer-events-none [--tall:36cqh] ${isBeside
-              ? 'w-[var(--room)] [--wide:calc(var(--room)-28px)] [@container(min-aspect-ratio:3/2)]:[--tall:88cqh] [@container(min-aspect-ratio:3/2)]:top-0 [@container(min-aspect-ratio:3/2)]:items-center'
-              : 'w-full [--wide:calc(100cqw-28px)]'}`}
+            className={`prize-wheel-caption ${isBeside ? 'is-beside' : ''}`}
             aria-hidden={isSpinning}
           >
             <span
@@ -181,22 +192,19 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
               data-testid="wheel-caption"
               data-winner={isSettled || undefined}
               dir="auto"
-              className={`max-w-full rounded-xl text-center font-bold ${isSettled
-                ? 'px-2 break-words [text-wrap:balance] bg-white text-warm-gray-900 shadow-lg ring-4 ring-amber-400 motion-safe:animate-[wheel-winner_300ms_ease-out]'
-                : 'px-3 bg-white/85 text-warm-gray-700 truncate'}`}
+              className={isSettled ? 'is-winner' : ''}
               style={{
                 // As large as fits on one, two or three lines, for the back row.
                 fontSize: isSettled
                   ? `clamp(14px, max(${lines.map((width, i) => `min(var(--wide) / ${(width * 1.03).toFixed(2)}, var(--tall) / ${((i + 1) * 1.25).toFixed(2)})`).join(', ')}), max(40px, 19cqh))`
-                  : 'max(16px, 10cqh)',
-                lineHeight: 1.25
+                  : `clamp(11px, var(--wide) / ${(longest * 1.03).toFixed(2)}, max(20px, 14cqh))`,
               }}
             >
               {caption}
             </span>
           </div>
         ) : (
-          <div className="absolute right-0 inset-y-0 w-[var(--room)] hidden [@container(min-aspect-ratio:3/2)]:flex items-center justify-center text-center font-medium text-warm-gray-600 dark:text-warm-gray-300" style={{ fontSize: 'max(16px, 10cqh)' }}>
+          <div className="prize-wheel-ready text-warm-gray-600 dark:text-warm-gray-300">
             Ready to spin
           </div>
         )}

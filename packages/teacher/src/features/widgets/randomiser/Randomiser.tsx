@@ -208,7 +208,7 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
                     <Suspense fallback={
                       // Holds the place where the wheel will stand.
                       <div className="w-full h-full flex items-center [container-type:size]">
-                        <div className="mx-auto h-[min(80cqh,80cqw)] aspect-square rounded-full border-8 border-amber-300/70 bg-warm-gray-200 dark:bg-warm-gray-700 [@container(min-aspect-ratio:3/2)]:ml-[14cqh]" />
+                        <div className="mx-auto aspect-square rounded-full border-4 border-amber-300 bg-warm-gray-200 dark:bg-warm-gray-700 [@container(min-aspect-ratio:3/2)]:ml-[14cqh]" style={{ height: 'min(80cqh, 80cqw)' }} />
                       </div>
                     }>
                       <PrizeWheel
