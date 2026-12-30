@@ -20,6 +20,8 @@ interface PrizeWheelProps {
 const TAU = Math.PI * 2;
 const FEWEST_WEDGES = 8;
 const REVEAL_MS = 300;
+/** The wheel stands still this long before the reveal, so a slow machine draws the winner under the pointer first. */
+const REST_MS = 60;
 /** Beside the wheel, a wider line than this (in ems) would be too small to read. */
 const WIDEST_BESIDE = 4.2;
 const WIDEST_PASSING = 6;
@@ -80,7 +82,7 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
       const font = getComputedStyle(canvasRef.current!).fontFamily;
       face.current = { canvas: paintFace(wedges, size, font), wedges, size };
     }
-    const elapsed = isSpinning ? Math.min((now - motion.startedAt) / duration, 1) : 1;
+    const elapsed = isSpinning ? Math.min((now - motion.startedAt) / (duration - REST_MS), 1) : 1;
     const before = motion.turn;
     if (isSpinning && !motion.still) {
       motion.turn = motion.from + (motion.to - motion.from) * progressAt(elapsed);
@@ -107,8 +109,9 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
     const quivering = Math.abs(motion.bend) > 0.004 || Math.abs(motion.swing) > 0.05;
     if (!quivering) motion.bend = 0;
 
-    // Names that pass faster than this cannot be read, so they are not shown.
-    if (isSpinning && captionRef.current && !motion.still && (now - motion.named > 90 || elapsed === 1)) {
+    // Names that pass faster than this cannot be read, so they are not shown. At
+    // the end they pass slowly, and the last of them is the winner.
+    if (isSpinning && captionRef.current && !motion.still && (now - motion.named > 90 || elapsed > 0.95)) {
       motion.named = now;
       const at = ((Math.round(motion.turn / wedge) % wedges.length) + wedges.length) % wedges.length;
       if (captionRef.current.textContent !== wedges[at]) captionRef.current.textContent = wedges[at];
@@ -132,7 +135,7 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
     // peg, so nobody knows the winner until the end.
     const copies = wedges.length / names.length;
     motion.winner = names.indexOf(winner) + names.length * Math.floor(Math.random() * copies);
-    const within = -0.36 * Math.random();
+    const within = -0.2 - 0.16 * Math.random();
     const turns = Math.ceil(motion.turn / TAU) + 4 + Math.floor(Math.random() * 2);
     motion.to = (turns + (motion.winner + within) / wedges.length) * TAU;
     wake();
