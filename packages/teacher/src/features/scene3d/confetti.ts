@@ -120,7 +120,7 @@ export function popConfetti(x: number, y: number, aim = 0, widget?: HTMLElement 
       card ? card.width / 2 * density : 0, card ? card.height / 2 * density : 0
     );
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEGMENTS + 1) * 2, still ? 90 : PIECES);
-    if (time < (still ? STILL_SECONDS : SECONDS)) return true;
+    if (time < (still ? STILL_SECONDS : SECONDS) && !gl.isContextLost()) return true;
     bursts--;
     return false;
   });
