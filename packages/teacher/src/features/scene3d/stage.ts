@@ -1,0 +1,117 @@
+// One hidden WebGL context that draws every wheel, die and animal on the board.
+// Each picture is copied to its widget's own 2D canvas, so a widget at rest is
+// a plain bitmap, and any number of widgets share one context (browsers allow
+// about sixteen). The context is released soon after the last movement.
+import { useCallback, useEffect, useRef } from 'react';
+import { useWorkspaceStore } from '../../store/workspaceStore';
+
+export interface Stage {
+  gl: WebGL2RenderingContext;
+  /** Builds a mesh, program or texture once for this context. */
+  once<T>(key: string, build: () => T): T;
+}
+
+let stage: (Stage & { canvas: HTMLCanvasElement }) | null = null;
+let release: ReturnType<typeof setTimeout> | undefined;
+
+function openStage() {
+  if (stage && !stage.gl.isContextLost()) return stage;
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl2', { antialias: true });
+  if (!gl) return null;
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const built = new Map<string, unknown>();
+  stage = {
+    canvas, gl,
+    once<T>(key: string, build: () => T) {
+      if (!built.has(key)) built.set(key, build());
+      return built.get(key) as T;
+    }
+  };
+  return stage;
+}
+
+/** Whether this browser can draw 3D at all; opens the shared context to find out. */
+export const canPaint = () => Boolean(openStage());
+
+function closeStage() {
+  stage?.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  stage = null;
+}
+
+/** Draws one picture into a 2D canvas already sized in device pixels. */
+export function paint(target: HTMLCanvasElement, draw: (stage: Stage, width: number, height: number) => void) {
+  const { width, height } = target;
+  const open = width && height ? openStage() : null;
+  if (!open) return;
+  const { canvas, gl } = open;
+  // Grows to the largest picture and stays there, so it is not reallocated.
+  if (canvas.width < width) canvas.width = width;
+  if (canvas.height < height) canvas.height = height;
+  gl.viewport(0, 0, width, height);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  draw(open, width, height);
+  const context = target.getContext('2d')!;
+  context.clearRect(0, 0, width, height);
+  context.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
+  clearTimeout(release);
+  release = setTimeout(closeStage, 10000);
+}
+
+/**
+ * Keeps a canvas painted. `draw` gets the frame's time and returns whether it
+ * needs another frame; when it does not, the loop stops and nothing runs until
+ * `wake` is called, the canvas is resized or the board is zoomed.
+ */
+export function useScene(draw: (stage: Stage, width: number, height: number, now: number) => boolean) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drawRef = useRef(draw);
+  drawRef.current = draw;
+  const frameRef = useRef(0);
+  const hiddenRef = useRef(false);
+  const zoom = useWorkspaceStore((state) => state.scale) || 1;
+
+  const wake = useCallback(() => {
+    if (frameRef.current) return;
+    const loop = (now: number) => {
+      frameRef.current = 0;
+      const canvas = canvasRef.current;
+      if (!canvas || hiddenRef.current) return;
+      let again = false;
+      paint(canvas, (open, width, height) => { again = drawRef.current(open, width, height, now); });
+      if (again) frameRef.current = requestAnimationFrame(loop);
+    };
+    frameRef.current = requestAnimationFrame(loop);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const density = Math.min((devicePixelRatio || 1) * zoom, 2);
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      const width = Math.round(contentRect.width * density), height = Math.round(contentRect.height * density);
+      if (canvas.width === width && canvas.height === height) return;
+      canvas.width = width;
+      canvas.height = height;
+      wake();
+    });
+    observer.observe(canvas);
+    // Scrolled off the board, a scene stops, and catches up when it returns.
+    const sight = new IntersectionObserver(([{ isIntersecting }]) => {
+      const returned = hiddenRef.current && isIntersecting;
+      hiddenRef.current = !isIntersecting;
+      if (returned) wake();
+    });
+    sight.observe(canvas);
+    return () => { observer.disconnect(); sight.disconnect(); };
+  }, [wake, zoom]);
+
+  useEffect(() => () => {
+    cancelAnimationFrame(frameRef.current);
+    frameRef.current = 0;
+  }, []);
+
+  return { canvasRef, wake };
+}

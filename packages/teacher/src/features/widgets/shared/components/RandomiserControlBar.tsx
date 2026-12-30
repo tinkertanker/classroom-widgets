@@ -1,7 +1,10 @@
 import React from 'react';
-import { FaDice, FaRotate, FaGear } from 'react-icons/fa6';
+import { FaDice, FaRotate, FaGear, FaDharmachakra, FaBars } from 'react-icons/fa6';
 import { WidgetControlBar } from './WidgetControlBar';
 import { cn, buttons } from '@shared/utils/styles';
+
+const iconButton = "p-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-700 rounded transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500";
+const iconStyle = "text-warm-gray-600 dark:text-warm-gray-400 hover:text-warm-gray-700 dark:hover:text-warm-gray-300 text-sm";
 
 interface RandomiserControlBarProps {
   buttonSettings: 'normal' | 'result';
@@ -11,6 +14,8 @@ interface RandomiserControlBarProps {
   onRandomise: () => void;
   onRemoveResult: () => void;
   onSettings: () => void;
+  isWheel: boolean;
+  onToggleWheel: () => void;
 }
 
 /**
@@ -24,7 +29,9 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
   removedChoices,
   onRandomise,
   onRemoveResult,
-  onSettings
+  onSettings,
+  isWheel,
+  onToggleWheel
 }) => {
   return (
     <WidgetControlBar>
@@ -61,14 +68,20 @@ export const RandomiserControlBar: React.FC<RandomiserControlBarProps> = ({
         </div>
       )}
 
-      <button
-        type="button"
-        className="p-2 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-700 rounded transition-colors duration-200"
-        onClick={onSettings}
-        title="Settings"
-      >
-        <FaGear className="text-warm-gray-600 dark:text-warm-gray-400 hover:text-warm-gray-700 dark:hover:text-warm-gray-300 text-sm" />
-      </button>
+      <div className="flex items-center">
+        <button
+          type="button"
+          className={cn(iconButton, "disabled:opacity-50 disabled:cursor-not-allowed")}
+          onClick={onToggleWheel}
+          disabled={isLoading}
+          title={isWheel ? 'Show as a reel' : 'Show as a 3D wheel'}
+        >
+          {isWheel ? <FaBars className={iconStyle} /> : <FaDharmachakra className={iconStyle} />}
+        </button>
+        <button type="button" className={iconButton} onClick={onSettings} title="Settings">
+          <FaGear className={iconStyle} />
+        </button>
+      </div>
     </WidgetControlBar>
   );
 };

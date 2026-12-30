@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState, useEffect } from "react";
 import SlotMachine from "./SlotMachine";
 import RandomiserSettings from "./RandomiserSettings";
 import { useModal } from "../../../contexts/ModalContext";
@@ -11,11 +11,18 @@ import {
   useChoiceManager,
   useSlotMachineAnimation,
   useRandomiserAudio,
-  useResponsiveHeight,
-  SPIN_DURATION_MS
+  useResponsiveHeight
 } from './hooks';
 import { widgetWrapper, widgetContainer } from '@shared/utils/styles';
 import { RandomiserControlBar } from '../shared/components';
+import type { RandomiserView } from './types';
+
+const PrizeWheel = lazy(() => import('./PrizeWheel'));
+
+const WHEEL_SPIN_MS = 4600;
+// With reduced motion the wheel stays still for a short pause instead.
+const STILL_SPIN_MS = 1200;
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function Randomiser({ savedState, onStateChange }: RandomiserProps) {
   const widgetRef = React.useRef<HTMLDivElement>(null);
@@ -23,7 +30,13 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
   const [buttonSettings, setButtonSettings] = useState<"normal" | "result">("normal");
 
   const { showModal, hideModal } = useModal();
-  const { triggerConfetti } = useConfetti();
+  const { triggerConfetti, prepareConfetti } = useConfetti();
+  const [view, setView] = useState<RandomiserView | undefined>(savedState?.view);
+  // A new identity when the view changes makes the choice manager save it.
+  const saveState = useCallback<NonNullable<typeof onStateChange>>(
+    (state) => onStateChange?.(view ? { ...state, view } : state),
+    [onStateChange, view]
+  );
 
   const {
     input,
@@ -39,7 +52,7 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
     initialInput: savedState?.input || "",
     initialChoices: savedState?.choices || [],
     initialRemovedChoices: savedState?.removedChoices ?? [],
-    onStateChange
+    onStateChange: saveState
   });
 
   useEffect(() => {
@@ -49,6 +62,7 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
   const {
     selectedItemIndex,
     isSpinning,
+    spinDuration,
     displayChoices,
     startAnimation,
     replaceChoices
@@ -112,7 +126,8 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
         return;
       }
 
-      startAnimation(activeChoices);
+      prepareConfetti();
+      startAnimation(activeChoices, view && (reducedMotion() ? STILL_SPIN_MS : WHEEL_SPIN_MS));
     } else {
       setResult("Nothing to randomise! Click me to enter a list to randomise!");
       setInput("");
@@ -147,10 +162,26 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The reel shows a shuffled list. The wheel keeps the names where they are, so
+  // that it can start from where it last stopped.
+  const wheelNames = useMemo(() => {
+    const shown = new Set(displayChoices);
+    return choices.filter((choice) => shown.has(choice));
+  }, [choices, displayChoices]);
+  const reel = displayChoices.length > 0 && (
+    <SlotMachine
+      key={displayChoices.join(',')}
+      items={displayChoices}
+      selectedIndex={selectedItemIndex}
+      isSpinning={isSpinning}
+      duration={spinDuration}
+    />
+  );
+
   return (
     <div className={widgetWrapper} ref={widgetRef}>
       <div className={`${widgetContainer} relative`}>
-        <div className="flex-1 overflow-hidden p-4">
+        <div className={`flex-1 overflow-hidden ${view && displayChoices.length > 0 ? 'p-1' : 'p-4'}`}>
           <div
             className={`w-full h-full rounded transition-colors duration-200 cursor-pointer ${
               displayChoices.length > 0
@@ -173,13 +204,18 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
             >
               {displayChoices.length > 0 ? (
                 <div className="w-full h-full flex items-center justify-center">
-                  <SlotMachine
-                    key={displayChoices.join(',')}
-                    items={displayChoices}
-                    selectedIndex={selectedItemIndex}
-                    isSpinning={isSpinning}
-                    duration={SPIN_DURATION_MS}
-                  />
+                  {view === 'wheel' && wheelNames.length > 0 ? (
+                    <Suspense fallback={<div className="h-4/5 aspect-square rounded-full border-8 border-amber-300/70 bg-warm-gray-200 dark:bg-warm-gray-700" />}>
+                      <PrizeWheel
+                        names={wheelNames}
+                        winner={displayChoices[selectedItemIndex]}
+                        isSpinning={isSpinning}
+                        isSettled={!isSpinning && buttonSettings === 'result'}
+                        duration={spinDuration}
+                        fallback={reel}
+                      />
+                    </Suspense>
+                  ) : reel}
                 </div>
               ) : (
                 <div className="flex flex-col justify-center items-center w-[95%] gap-3">
@@ -213,6 +249,8 @@ function Randomiser({ savedState, onStateChange }: RandomiserProps) {
         onRandomise={handleRandomise}
         onRemoveResult={handleRemoveResult}
         onSettings={openSettings}
+        isWheel={view === 'wheel'}
+        onToggleWheel={() => setView(view ? undefined : 'wheel')}
       />
     </div>
   );

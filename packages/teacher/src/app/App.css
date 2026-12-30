@@ -511,3 +511,13 @@ input[type="range"] {
   80% { transform: translate(1px, 2px) rotate(0.5deg); }
   90% { transform: translate(-2px, -1px) rotate(-1deg); }
 }
+
+/* The Randomiser wheel's winner springs up over the wheel. */
+@keyframes wheel-winner {
+  from { transform: translateY(40%) scale(0.6); opacity: 0; }
+  65% { transform: translateY(0) scale(1.06); opacity: 1; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}

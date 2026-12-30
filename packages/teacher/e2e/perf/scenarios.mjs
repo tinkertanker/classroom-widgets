@@ -5,8 +5,8 @@
 // in-page click (interactions).
 import { perfProbe } from './probe.mjs';
 import {
-  HISTORY_ROOMS, SEEN_LANDING_KEY, STORAGE_KEY, WidgetType, historyBoard, panelSnapshot, randomiserBoard,
-  randomiserState, restoredBoard, timerBoard, timerState,
+  HISTORY_ROOMS, SEEN_LANDING_KEY, STORAGE_KEY, WidgetType, animalBoard, celebrateBoard, diceBoard, historyBoard, panelSnapshot,
+  randomiserBoard, randomiserState, restoredBoard, timerBoard, timerState,
 } from './fixtures.mjs';
 import { join, once } from './liveSession.mjs';
 
@@ -366,12 +366,22 @@ async function openFromLaunchpad(env, name, countTest) {
 
 // ---------------------------------------------------------------- in use
 
+// CPU time of the GPU process: what drawing costs outside the page's own thread.
+async function gpuSeconds(page) {
+  const session = await page.context().browser().newBrowserCDPSession();
+  const { processInfo } = await session.send('SystemInfo.getProcessInfo');
+  await session.detach();
+  return processInfo.filter(({ type }) => type === 'GPU').reduce((sum, { cpuTime }) => sum + cpuTime, 0);
+}
+
 async function frameStats(page, cdp, ms, action) {
+  const gpuBefore = await gpuSeconds(page);
   const before = await cdpMetrics(cdp);
   const record = page.evaluate((duration) => window.__perf.recordFrames(duration), ms);
   if (action) await action();
   const frames = await record;
   const after = await cdpMetrics(cdp);
+  const gpuAfter = await gpuSeconds(page);
   const perf = await readPerf(page);
   const intervals = frames.stamps.slice(1).map((stamp, index) => stamp - frames.stamps[index]).sort((a, b) => a - b);
   const pick = (q) => intervals[Math.min(intervals.length - 1, Math.floor(q * intervals.length))] ?? null;
@@ -383,6 +393,7 @@ async function frameStats(page, cdp, ms, action) {
     frameP95Ms: pick(0.95),
     frameMaxMs: intervals[intervals.length - 1] ?? null,
     jankyFrames: intervals.filter((interval) => interval > 25).length,
+    gpuMsPerSec: ((gpuAfter - gpuBefore) * 1000) / seconds,
     ...longTaskStats(perf.longTasks, frames.start, frames.end),
     ...Object.fromEntries(Object.entries(delta(after, before)).map(([key, value]) => [`${key}PerSec`, value / seconds])),
   };
@@ -412,13 +423,13 @@ async function timerRunning(env, surface) {
   }
 }
 
-async function randomiserSpin(env, count, surface = 'board') {
+async function randomiserSpin(env, count, surface = 'board', view = undefined) {
   const isPanel = surface === 'panel';
-  const snapshot = isPanel ? panelSnapshot(WidgetType.RANDOMISER, randomiserState(count)) : null;
+  const snapshot = isPanel ? panelSnapshot(WidgetType.RANDOMISER, randomiserState(count, view)) : null;
   const session = await openPage(env, {
     viewport: isPanel ? { width: 350, height: 300 } : BOARD_VIEWPORT,
     probe: { native: isPanel, snapshot, watch: [{ name: 'ready', test: `() => document.querySelector('.backdrop-blur-sm')` }] },
-    localStorage: isPanel ? {} : { [STORAGE_KEY]: JSON.stringify(randomiserBoard(count)) },
+    localStorage: isPanel ? {} : { [STORAGE_KEY]: JSON.stringify(randomiserBoard(count, { view })) },
   });
   const { page, cdp } = session;
   try {
@@ -442,6 +453,94 @@ async function randomiserSpin(env, count, surface = 'board') {
     const events = await page.evaluate(() => window.__perf.events);
     const click = events.filter(([name]) => name === 'click');
     return { ...stats, clickEventMs: click.length ? Math.max(...click.map(([, duration]) => duration)) : 0 };
+  } finally {
+    await session.context.close();
+  }
+}
+
+// Runs `act` on a settled board and measures the `ms` after it. The scenarios
+// below share this; each comment says what is on the board.
+async function boardAction(env, storage, act, ms, { before } = {}) {
+  const session = await openPage(env, { probe: { watch: [toolbarWatch] }, localStorage: { [STORAGE_KEY]: JSON.stringify(storage) } });
+  const { page, cdp } = session;
+  try {
+    await page.goto(`${env.baseUrl}/`, { waitUntil: 'commit' });
+    await waitForMark(page, 'toolbar');
+    await page.waitForFunction(() => document.querySelector('.react-draggable') && !document.body.textContent.includes('Loading widget...'));
+    await page.waitForTimeout(env.settleMs + 1500);
+    if (before) await before(page);
+    const nodes = (await cdpMetrics(cdp)).domNodes;
+    const stats = await frameStats(page, cdp, ms, () => act(page));
+    return { ...stats, domNodesAdded: (await cdpMetrics(cdp)).domNodes - nodes };
+  } finally {
+    await session.context.close();
+  }
+}
+
+const clickText = (page, text) => page.evaluate((wanted) => {
+  [...document.querySelectorAll('button')].find((button) => button.textContent.includes(wanted)).click();
+}, text);
+
+// One Randomiser showing its reel, from just before it stops to the end of the confetti.
+const confetti = (env) => boardAction(env, randomiserBoard(30, { position: { x: 500, y: 300 } }), () => {}, 4000, {
+  before: async (page) => {
+    await clickText(page, 'Randomise!!');
+    await page.waitForTimeout(3450);
+  },
+});
+const rollDice = (env, count) => boardAction(env, diceBoard(count), (page) => clickText(page, 'Roll'), 3000);
+const fireworks = (env) => boardAction(env, celebrateBoard(), (page) => clickText(page, 'Fireworks'), 10000, {
+  // The pointer reaches the button before it is pressed, which fetches the code.
+  before: async (page) => {
+    await page.getByRole('button', { name: 'Fireworks' }).hover();
+    await page.waitForTimeout(500);
+  },
+});
+// Twelve stickers or animals: one or six of them clicked, or one dragged about.
+const pokeAnimals = (env, count) => boardAction(env, animalBoard(), (page) => page.evaluate((clicks) => {
+  [...document.querySelectorAll('.react-draggable [title^="Click to"]')].slice(0, clicks).forEach((sticker) => sticker.click());
+}, count), 1500);
+const dragAnimal = (env) => boardAction(env, animalBoard(), async (page) => {
+  await page.mouse.move(135, 155);
+  await page.mouse.down();
+  for (let i = 1; i <= 40; i++) await page.mouse.move(135 + i * 12, 155 + Math.sin(i / 5) * 60);
+  await page.mouse.up();
+}, 1500);
+
+// Ten seconds of a board that nobody touches, after the wheel or reel has stopped.
+async function idleBoard(env, storage, before) {
+  const session = await openPage(env, { probe: { watch: [toolbarWatch] }, localStorage: { [STORAGE_KEY]: JSON.stringify(storage) } });
+  const { page, cdp } = session;
+  try {
+    await page.goto(`${env.baseUrl}/`, { waitUntil: 'commit' });
+    await waitForMark(page, 'toolbar');
+    await page.waitForTimeout(env.settleMs + 3000);
+    if (before) await before(page);
+    const from = await cdpMetrics(cdp), gpuFrom = await gpuSeconds(page);
+    await page.waitForTimeout(env.windowMs);
+    const to = await cdpMetrics(cdp), gpuTo = await gpuSeconds(page);
+    const seconds = env.windowMs / 1000;
+    return {
+      ...Object.fromEntries(Object.entries(delta(to, from)).map(([key, value]) => [`${key}PerSec`, value / seconds])),
+      gpuMsPerSec: ((gpuTo - gpuFrom) * 1000) / seconds,
+      heapKB: to.heapKB,
+    };
+  } finally {
+    await session.context.close();
+  }
+}
+const idleAfterSpin = (env) => idleBoard(env, randomiserBoard(30, { view: 'wheel' }), async (page) => {
+  await clickText(page, 'Randomise!!');
+  await page.waitForTimeout(11000);
+});
+
+async function animalsRestored(env) {
+  const session = await openPage(env, {
+    probe: { watch: [toolbarWatch, { name: 'stickers', test: `() => document.querySelectorAll('.react-draggable [title^="Click to"]').length === 12` }] },
+    localStorage: { [STORAGE_KEY]: JSON.stringify(animalBoard()) },
+  });
+  try {
+    return (await measureLoad(env, session, `${env.baseUrl}/`, 'stickers', ['toolbar'])).result;
   } finally {
     await session.context.close();
   }
@@ -525,7 +624,24 @@ export const SCENARIOS = {
   'randomiser-spin-200': (env) => randomiserSpin(env, 200),
   'panel-randomiser-spin': (env) => randomiserSpin(env, 30, 'panel'),
   'randomiser-edit-200': (env) => randomiserEdit(env, 200),
+  // The 3D elements. Against a build without them, the first group runs the 2D
+  // version in the same state: the reel for the wheel, stars for animals.
+  'wheel-spin': (env) => randomiserSpin(env, 30, 'board', 'wheel'),
+  'wheel-spin-200': (env) => randomiserSpin(env, 200, 'board', 'wheel'),
+  'panel-wheel-spin': (env) => randomiserSpin(env, 30, 'panel', 'wheel'),
+  confetti,
+  'animals-restored': animalsRestored,
+  'animal-click': (env) => pokeAnimals(env, 1),
+  'animal-click-6': (env) => pokeAnimals(env, 6),
+  'animal-drag': dragAnimal,
+  'idle-wheel': idleAfterSpin,
+  'idle-animals': (env) => idleBoard(env, animalBoard()),
+  // These have no 2D version.
+  fireworks,
+  'dice-roll-1': (env) => rollDice(env, 1),
+  'dice-roll-6': (env) => rollDice(env, 6),
 };
 
 export const HEADLINE = ['board-empty', 'board-restored', 'launcher', 'panel-timer', 'panel-randomiser', 'open-timer', 'open-randomiser'];
+export const SCENE_3D = ['wheel-spin', 'wheel-spin-200', 'panel-wheel-spin', 'confetti', 'animals-restored', 'animal-click', 'animal-click-6', 'animal-drag', 'idle-wheel', 'idle-animals'];
 export const IN_USE = ['timer-running', 'panel-timer-running', 'randomiser-spin', 'randomiser-spin-200', 'randomiser-edit-200'];

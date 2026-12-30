@@ -11,7 +11,7 @@
 //
 // Options (defaults in brackets):
 //   --build name=dir   a production build to serve; repeatable [current=build]
-//   --scenarios list   comma list, or "headline", "in-use", "all" [headline]
+//   --scenarios list   comma list, or "headline", "in-use", "3d", "all" [headline]
 //   --runs n           measured runs per build, scenario and CPU rate [10]
 //   --warmup n         discarded runs before measuring [1]
 //   --cpu list         CDP CPU throttling rates [1,4]
@@ -46,7 +46,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { serveBuild } from './staticServer.mjs';
 import { fontsInstaller, parseFontsMode, startFontsHost } from './fonts.mjs';
-import { HEADLINE, IN_USE, SCENARIOS } from './scenarios.mjs';
+import { HEADLINE, IN_USE, SCENARIOS, SCENE_3D } from './scenarios.mjs';
 import { STUDENT_DEFAULT, STUDENT_SCENARIOS, startStudentTarget } from './studentScenarios.mjs';
 import { HISTORY_ROOMS } from './fixtures.mjs';
 import { hostSession, startServer } from './liveSession.mjs';
@@ -105,7 +105,7 @@ function parseArgs(argv) {
   options.registry = student ? STUDENT_SCENARIOS : SCENARIOS;
   const groups = student
     ? { student: STUDENT_DEFAULT, all: Object.keys(STUDENT_SCENARIOS) }
-    : { headline: HEADLINE, 'in-use': IN_USE, all: Object.keys(SCENARIOS) };
+    : { headline: HEADLINE, 'in-use': IN_USE, '3d': SCENE_3D, all: Object.keys(SCENARIOS) };
   options.scenarioList = (options.scenarios ?? (student ? 'student' : 'headline')).split(',').flatMap((name) => groups[name] ?? [name]);
   for (const name of options.scenarioList) if (!options.registry[name]) throw new Error(`unknown scenario ${name}`);
   return options;

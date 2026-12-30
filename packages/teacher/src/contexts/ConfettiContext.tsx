@@ -1,21 +1,12 @@
-import React, { createContext, useContext, useState, useCallback, useRef, lazy, Suspense } from 'react';
+import React, { createContext, useContext } from 'react';
 
-// Lazy-load the confetti renderer - most sessions never trigger it,
-// so we'd rather not ship ~30KB in the main bundle.
-const ConfettiExplosion = lazy(() => import('react-confetti-explosion'));
-
-interface ConfettiPosition {
-  x: number;
-  y: number;
-}
-
-interface ConfettiExplosion {
-  id: number;
-  position?: ConfettiPosition;
-}
+// Loaded on demand: most sessions never celebrate anything.
+const loadConfetti = () => import('../features/scene3d/confetti');
 
 interface ConfettiContextType {
   triggerConfetti: (element?: HTMLElement | null) => void;
+  /** Fetches the confetti ahead of time, so that it lands on the beat. */
+  prepareConfetti: () => void;
 }
 
 const ConfettiContext = createContext<ConfettiContextType | undefined>(undefined);
@@ -28,63 +19,22 @@ export const useConfetti = () => {
   return context;
 };
 
-interface ConfettiProviderProps {
-  children: React.ReactNode;
-}
-
-export const ConfettiProvider: React.FC<ConfettiProviderProps> = ({ children }) => {
-  const [explosions, setExplosions] = useState<ConfettiExplosion[]>([]);
-  // A counter, not Date.now(): two explosions can start in the same millisecond.
-  const nextIdRef = useRef(0);
-
-  const triggerConfetti = useCallback((element?: HTMLElement | null) => {
-    const id = nextIdRef.current++;
-    let position: ConfettiPosition | undefined;
-    
-    if (element) {
-      const rect = element.getBoundingClientRect();
-      // Position at the top center of the element
-      position = {
-        x: rect.left + rect.width / 2,
-        y: rect.top
-      };
-    }
-    
-    setExplosions(prev => [...prev, { id, position }]);
-    
-    // Remove the explosion after it completes
-    setTimeout(() => {
-      setExplosions(prev => prev.filter(e => e.id !== id));
-    }, 3000);
-  }, []);
-
-  return (
-    <ConfettiContext.Provider value={{ triggerConfetti }}>
-      {children}
-      {explosions.length > 0 && (
-        <Suspense fallback={null}>
-          {explosions.map(explosion => (
-            <div
-              key={explosion.id}
-              style={{
-                position: 'fixed',
-                top: explosion.position ? `${explosion.position.y}px` : '50%',
-                left: explosion.position ? `${explosion.position.x}px` : '50%',
-                transform: explosion.position ? 'translate(-50%, 0)' : 'translate(-50%, -50%)',
-                zIndex: 9999,
-                pointerEvents: 'none'
-              }}
-            >
-              <ConfettiExplosion
-                force={0.8}
-                duration={3000}
-                particleCount={200}
-                width={1600}
-              />
-            </div>
-          ))}
-        </Suspense>
-      )}
-    </ConfettiContext.Provider>
-  );
+const confetti: ConfettiContextType = {
+  triggerConfetti: (element) => {
+    const rect = element?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : innerWidth / 2;
+    const y = rect ? rect.top : innerHeight / 2;
+    void loadConfetti().then(({ popConfetti }) => {
+      if (!popConfetti(x, y, 0, element)) {
+        void import('../features/scene3d/flatConfetti').then(({ popFlatConfetti }) => popFlatConfetti(x, y));
+      }
+    });
+  },
+  prepareConfetti: () => {
+    void loadConfetti().then(({ prepareConfetti }) => prepareConfetti());
+  }
 };
+
+export const ConfettiProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <ConfettiContext.Provider value={confetti}>{children}</ConfettiContext.Provider>
+);
