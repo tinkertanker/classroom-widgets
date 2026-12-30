@@ -25,5 +25,7 @@ Rules to keep:
 - Fireworks bursts stay at least 0.5 s apart, under the three flashes a second
   that WCAG 2.3.1 allows.
 
-After changing `animalModels.ts`, redraw the stills that the sticker palette
-shows: `node packages/teacher/scripts/animalPictures.mjs`.
+An animal on the board is a still picture until someone hovers over it, focuses
+it or pokes it, so a board of animals loads and drags like a board of flat
+stickers. After changing `animalModels.ts` or the camera, redraw the stills:
+`node packages/teacher/scripts/animalPictures.mjs`.

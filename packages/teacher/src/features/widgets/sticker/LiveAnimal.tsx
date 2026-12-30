@@ -71,15 +71,15 @@ const Tricks: React.FC<{ type: AnimalType; pokes: number; onDrawn: () => void }>
  * The living animal, which takes over from its still picture. Each poke starts
  * its next trick, from whatever pose it is in.
  */
-const LiveAnimal: React.FC<{ type: AnimalType; pokes: number; onDrawn: () => void }> = (props) => {
+const LiveAnimal: React.FC<{ type: AnimalType; pixels: number; pokes: number; onDrawn: () => void }> = ({ pixels, ...props }) => {
   const { type } = props;
   const [isReady, setIsReady] = useState(false);
   useEffect(() => {
     let current = true;
     // Without WebGL the still picture stays.
-    void prepareAnimal(type).then(() => { if (current) setIsReady(canPaint()); });
+    void prepareAnimal(type, pixels * HEADROOM).then(() => { if (current) setIsReady(canPaint()); });
     return () => { current = false; };
-  }, [type]);
+  }, [type, pixels]);
   return isReady ? <Tricks {...props} /> : null;
 };
 

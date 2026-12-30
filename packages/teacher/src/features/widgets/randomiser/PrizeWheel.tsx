@@ -19,6 +19,8 @@ interface PrizeWheelProps {
 const TAU = Math.PI * 2;
 const FEWEST_WEDGES = 8;
 const REVEAL_MS = 300;
+/** Beside the wheel, a wider line than this (in ems) would be too small to read. */
+const WIDEST_BESIDE = 4.2;
 
 /** A quick push, then friction: most of the last second is spent on the last few names. */
 function progressAt(time: number): number {
@@ -27,6 +29,24 @@ function progressAt(time: number): number {
   if (time < push) return (top * time * time) / (2 * push);
   const left = (1 - time) / (1 - push);
   return (top * push) / 2 + (top * (1 - push) / friction) * (1 - left ** friction);
+}
+
+/** How wide a name's longest line is, in ems, when it is split evenly over one, two and three lines. */
+function lineWidths(name: string, font: string): number[] {
+  const context = document.createElement('canvas').getContext('2d')!;
+  context.font = `700 100px ${font}`;
+  const words = name.split(/(?<=-)|\s+/);
+  const width = (from: number, to: number) => context.measureText(words.slice(from, to).join(' ')).width / 100;
+  const split = (from: number, lines: number): number => {
+    let best = width(from, words.length);
+    for (let to = from + 1; lines > 1 && to < words.length; to++) {
+      const line = width(from, to);
+      if (line >= best) break;
+      best = Math.min(best, Math.max(line, split(to, lines - 1)));
+    }
+    return best;
+  };
+  return [1, 2, 3].map((lines) => split(0, lines));
 }
 
 const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSettled, duration, fallback }) => {
@@ -130,20 +150,28 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
     return () => { current = false; };
   }, [wake]);
 
+  const lines = useMemo(
+    () => (works && isSettled ? lineWidths(winner, getComputedStyle(document.body).fontFamily) : []),
+    [works, isSettled, winner]
+  );
+
   if (!works) return <>{fallback}</>;
 
   // While the wheel turns, the scene writes each passing name itself.
-  const longestWord = Math.max(...winner.split(/\s+/).map((word) => [...word].length));
+  const isBeside = !isSettled || lines[2] <= WIDEST_BESIDE;
   const caption = isSettled ? winner : isSpinning ? (prefersReducedMotion() ? 'Choosing…' : ' ') : '';
   return (
     <div className="w-full h-full [container-type:size]">
       {/* A wide widget puts the name beside the wheel, where the pointer
-          points; a squarer one puts it over the wheel's foot. */}
+          points; a squarer one puts it over the wheel's foot, and so does
+          any widget when the winner's name is long. */}
       <div className="relative w-full h-full [--wheel:100cqw] [--room:100cqw] [@container(min-aspect-ratio:3/2)]:[--wheel:108cqh] [@container(min-aspect-ratio:3/2)]:[--room:calc(100cqw-108cqh)]">
         <canvas ref={canvasRef} className="absolute left-0 inset-y-0 h-full w-[var(--wheel)]" aria-hidden="true" />
         {caption ? (
           <div
-            className="absolute right-0 bottom-0 w-[var(--room)] flex justify-center px-1 pb-1 pointer-events-none [@container(min-aspect-ratio:3/2)]:top-0 [@container(min-aspect-ratio:3/2)]:items-center"
+            className={`absolute right-0 bottom-0 flex justify-center px-1 pb-1 pointer-events-none [--tall:36cqh] ${isBeside
+              ? 'w-[var(--room)] [--wide:calc(var(--room)-28px)] [@container(min-aspect-ratio:3/2)]:[--tall:88cqh] [@container(min-aspect-ratio:3/2)]:top-0 [@container(min-aspect-ratio:3/2)]:items-center'
+              : 'w-full [--wide:calc(100cqw-28px)]'}`}
             aria-hidden={isSpinning}
           >
             <span
@@ -153,14 +181,13 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
               data-testid="wheel-caption"
               data-winner={isSettled || undefined}
               dir="auto"
-              className={`max-w-full rounded-xl px-3 text-center font-bold ${isSettled
-                ? 'break-words [text-wrap:balance] bg-white text-warm-gray-900 shadow-lg ring-4 ring-amber-400 motion-safe:animate-[wheel-winner_300ms_ease-out]'
-                : 'bg-white/85 text-warm-gray-700 truncate'}`}
+              className={`max-w-full rounded-xl text-center font-bold ${isSettled
+                ? 'px-2 break-words [text-wrap:balance] bg-white text-warm-gray-900 shadow-lg ring-4 ring-amber-400 motion-safe:animate-[wheel-winner_300ms_ease-out]'
+                : 'px-3 bg-white/85 text-warm-gray-700 truncate'}`}
               style={{
-                // Big enough for the back row, and small enough for two lines
-                // that break between words.
+                // As large as fits on one, two or three lines, for the back row.
                 fontSize: isSettled
-                  ? `clamp(14px, calc(var(--room) * ${Math.min(1.9 / Math.max([...winner].length, 6), 1.3 / longestWord).toFixed(3)}), max(32px, 19cqh))`
+                  ? `clamp(14px, max(${lines.map((width, i) => `min(var(--wide) / ${(width * 1.03).toFixed(2)}, var(--tall) / ${((i + 1) * 1.25).toFixed(2)})`).join(', ')}), max(40px, 19cqh))`
                   : 'max(16px, 10cqh)',
                 lineHeight: 1.25
               }}

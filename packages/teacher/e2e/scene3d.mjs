@@ -158,6 +158,28 @@ try {
     assert.ok((await frog.boundingBox()).y > box.y + 50, 'the drag moved the animal');
   });
 
+  await check('a tap on a touch screen pokes an animal, and a touch drag moves it without waking it', async () => {
+    const touch = await openBoard([animal], { hasTouch: true });
+    const frog = touch.getByRole('button', { name: 'Frog sticker' });
+    await frog.locator('img').waitFor();
+    const { x, y } = await frog.boundingBox();
+    const cdp = await touch.context().newCDPSession(touch);
+    const send = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    await send('touchStart', { x: x + 75, y: y + 75 });
+    for (let i = 1; i <= 6; i++) await send('touchMove', { x: x + 75 + i * 10, y: y + 75 + i * 10 });
+    await send('touchEnd');
+    await waitUntil(async () => (await frog.boundingBox()).y > y + 40, 'the drag moved the animal');
+    assert.equal(await frog.locator('canvas').count(), 0, 'a drag leaves the still picture');
+    const moved = await frog.boundingBox();
+    await touch.touchscreen.tap(moved.x + 75, moved.y + 75);
+    await frog.locator('canvas').waitFor();
+    await touch.waitForTimeout(400);
+    const during = await picture(touch, 'Frog sticker');
+    await touch.waitForTimeout(2500);
+    assert.notEqual(during, await picture(touch, 'Frog sticker'), 'a tap starts a trick');
+    await touch.context().close();
+  });
+
   await check('fireworks leave the board usable, stop on Escape or the button, and clean up', async () => {
     const overlays = () => page.locator('body > canvas').count();
     const clock = page.locator('.react-draggable').filter({ has: page.getByTestId('timer-face') });

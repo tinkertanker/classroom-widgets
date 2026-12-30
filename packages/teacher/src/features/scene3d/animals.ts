@@ -40,10 +40,14 @@ void main() {
   if (vOutline > 0.0) { colour = vec4(uOutline, 1.0); return; }
   vec3 albedo = vColour;
   if (vPlain < 0.5) {
+    float pixel = length(fwidth(vRest));
     for (int i = 0; i < uMarks; i++) {
-      float d = length((vRest - uAt[i].xyz) / uSize[i]);
-      float edge = uAt[i].w;
-      albedo = mix(albedo, uInk[i], edge > 0.0 ? smoothstep(1.0, 1.0 - edge, d) * 0.62 : smoothstep(1.0, 1.0 - fwidth(d) * 1.5, d));
+      vec3 from = (vRest - uAt[i].xyz) / uSize[i];
+      float d = dot(from, from);
+      if (d > 1.0) continue;
+      d = sqrt(d);
+      float soft = uAt[i].w > 0.0 ? uAt[i].w : min(length(from / uSize[i]) / max(d, 0.01) * pixel, 1.0);
+      albedo = mix(albedo, uInk[i], smoothstep(1.0, 1.0 - soft, d) * (uAt[i].w > 0.0 ? 0.62 : 1.0));
     }
     for (int i = 0; i < 2; i++) {
       // A smile is the lower part of a circle drawn on the front of the face.
@@ -52,7 +56,8 @@ void main() {
       float d = abs(length(p) - uSmile[i].z);
       vec2 tip = vec2(sin(1.15), -cos(1.15)) * uSmile[i].z;
       if (abs(along) > 1.15) d = length(vec2(abs(p.x), p.y) - tip);
-      float w = uSmile[i].w;
+      // Never thinner than a pixel, or it breaks up on a small sticker.
+      float w = uSmile[i].w > 0.0 ? max(uSmile[i].w, pixel * 0.75) : 0.0;
       if (vRest.z > 0.0 && w > 0.0) albedo = mix(albedo, vec3(0.2, 0.1, 0.11), smoothstep(w, w - fwidth(d) * 1.5, d));
     }
   }
@@ -119,7 +124,7 @@ const HIDDEN = new Array<number>(13).fill(0);
 type Sculpture = { data: number[]; index: number[] };
 
 /** Pauses after each solid, so the work can be spread over several frames. */
-function* sculpt(solids: Solid[]): Generator<void, Sculpture> {
+function* sculpt(solids: Solid[], detail: number): Generator<void, Sculpture> {
   const melted = solids.filter((solid) => !solid.separate);
   const data: number[] = [], index: number[] = [];
   for (const solid of solids) {
@@ -127,7 +132,7 @@ function* sculpt(solids: Solid[]): Generator<void, Sculpture> {
     const near = group.filter((other) => other === solid
       || Math.hypot(...other.at.map((n, i) => n - solid.at[i])) < Math.max(...other.size) + Math.max(...solid.size) + 0.15);
     const biggest = Math.max(...solid.size);
-    const rows = biggest > 0.4 ? 14 : biggest > 0.25 ? 12 : biggest > 0.17 || (solid.gloss && biggest > 0.08) ? 8 : 6, columns = rows * 2;
+    const rows = Math.round((biggest > 0.4 ? 14 : biggest > 0.25 ? 11 : biggest > 0.17 || (solid.gloss && biggest > 0.08) ? 8 : 6) * detail), columns = rows * 2;
     const base = data.length / 13;
     const rooms: number[] = [];
     const hidden = new Set<number>();
@@ -146,7 +151,7 @@ function* sculpt(solids: Solid[]): Generator<void, Sculpture> {
         for (const other of near) if (other !== solid) room = Math.min(room, distanceTo(other, x, y, z));
         rooms.push(room);
         // Well out of sight, so it needs no surface.
-        if (room < -0.16) { hidden.add(base + row * (columns + 1) + column); data.push(...HIDDEN); continue; }
+        if (room < -0.16 / detail) { hidden.add(base + row * (columns + 1) + column); data.push(...HIDDEN); continue; }
         let nx = 0, ny = 0, nz = 0;
         if (room > MELT && !solid.taper) {
           // Too far from its neighbours to melt: the plain ellipsoid will do.
@@ -207,8 +212,9 @@ function* sculpt(solids: Solid[]): Generator<void, Sculpture> {
           // At either pole one of the two has no area.
           const pair = [...(row > 0 ? [[a, a + 1, b]] : []), ...(row + 1 < rows ? [[a + 1, b + 1, b]] : [])];
           for (const triangle of pair) {
-            if (triangle.every((vertex) => rooms[vertex] < (outline ? 0.02 : -0.02)) || triangle.some((vertex) => hidden.has(base + vertex))) continue;
-            index.push(...triangle.map((vertex) => outline ? outlined(vertex) : base + vertex));
+            if (triangle.every((vertex) => rooms[vertex] < (outline ? 0.005 : -0.05)) || triangle.some((vertex) => hidden.has(base + vertex))) continue;
+            // Only the far side of the outline's skin is drawn.
+            index.push(...(outline ? triangle.map(outlined).reverse() : triangle.map((vertex) => base + vertex)));
           }
         }
       }
@@ -233,41 +239,37 @@ const solidsOf = (name: AnimalName) => ANIMALS[name].solids.flatMap(([at, size, 
   });
 });
 
-// Kept for the page's life, so a released context costs an upload, not a sculpt.
-const sculptures = new Map<AnimalName, Sculpture>();
+/** A small picture gets a coarser animal, whose corners are as hard to see. */
+const detailAt = (height: number) => (height > 340 ? 1 : 0.65);
+const keyOf = (name: AnimalName, detail: number) => `${name} ${detail}`;
 
-function sculptureOf(name: AnimalName): Sculpture {
-  let made = sculptures.get(name);
+// Kept for the page's life, so a released context costs an upload, not a sculpt.
+const sculptures = new Map<string, Sculpture>();
+
+function sculptureOf(name: AnimalName, detail: number): Sculpture {
+  let made = sculptures.get(keyOf(name, detail));
   if (!made) {
-    const work = sculpt(solidsOf(name));
+    const work = sculpt(solidsOf(name), detail);
     let step = work.next();
     while (!step.done) step = work.next();
-    sculptures.set(name, made = step.value);
+    sculptures.set(keyOf(name, detail), made = step.value);
   }
   return made;
 }
 
-const preparing = new Map<AnimalName, Promise<void>>();
-
-/** Sculpts an animal in short slices ahead of its first move. */
-export function prepareAnimal(name: AnimalName): Promise<void> {
-  let work = preparing.get(name);
-  if (!work) preparing.set(name, work = sculptInSlices(name));
-  return work;
-}
-
-async function sculptInSlices(name: AnimalName) {
-  const work = sculpt(solidsOf(name));
-  let step = work.next();
+/** Sculpts an animal in short slices ahead of its first move, for a picture `height` pixels tall. */
+export async function prepareAnimal(name: AnimalName, height: number) {
+  const detail = detailAt(height), key = keyOf(name, detail);
+  const work = sculpt(solidsOf(name), detail);
   let since = performance.now();
-  while (!step.done && !sculptures.has(name)) {
-    if (performance.now() - since > 5) {
+  while (!sculptures.has(key)) {
+    const step = work.next();
+    if (step.done) sculptures.set(key, step.value);
+    else if (performance.now() - since > 5) {
       await new Promise((done) => { setTimeout(done); });
       since = performance.now();
     }
-    step = work.next();
   }
-  if (step.done) sculptures.set(name, step.value);
 }
 
 const marksOf = (name: AnimalName) => {
@@ -284,14 +286,15 @@ const hinge = ([x, y, z]: Vec3, turn: Mat4) => multiply(translate(x, y, z), turn
 const OUTLINE = { light: [0.36, 0.27, 0.22], dark: [0.93, 0.89, 0.84] };
 
 /** The height a sticker's box shows, from under the feet to over the tallest ears. */
-const BOX = 2.66;
+const BOX = 2.72;
 /** The picture's height as a multiple of the box's, which leaves room to jump. */
 export const HEADROOM = 1.5;
 
 export function drawAnimal({ gl, once }: Stage, width: number, height: number, name: AnimalName, pose: Pose, theme: keyof typeof OUTLINE) {
   const shader = once('animals', () => createProgram(gl, VERTEX, FRAGMENT));
-  const { mesh, marks } = once(name, () => {
-    const { data, index } = sculptureOf(name);
+  const detail = detailAt(height);
+  const { mesh, marks } = once(keyOf(name, detail), () => {
+    const { data, index } = sculptureOf(name, detail);
     return { mesh: createMesh(gl, data, index, [3, 3, 3, 4]), marks: marksOf(name) };
   });
   const ground = once('ground', () => createMesh(gl, [-1, 1].flatMap((x) => [-1, 1].flatMap((z) => [x, 0, z, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1])), [0, 1, 2, 1, 3, 2], [3, 3, 3, 4]));
@@ -336,6 +339,7 @@ export function drawAnimal({ gl, once }: Stage, width: number, height: number, n
   drawMesh(gl, ground);
   gl.depthMask(true);
 
+  gl.enable(gl.CULL_FACE);
   gl.uniform1f(shader.uniform('uShadow'), 0);
   gl.uniformMatrix4fv(shader.uniform('uJoints'), false, JOINTS.flatMap((joint) => [...joints[joint]]));
   gl.uniform3fv(shader.uniform('uOutline'), OUTLINE[theme]);
@@ -347,4 +351,5 @@ export function drawAnimal({ gl, once }: Stage, width: number, height: number, n
   gl.uniform3fv(shader.uniform('uInk'), marks.ink);
   gl.uniform4fv(shader.uniform('uSmile'), [...smiles.flat(), 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 8));
   drawMesh(gl, mesh);
+  gl.disable(gl.CULL_FACE);
 }
