@@ -153,8 +153,8 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
               data-testid="wheel-caption"
               data-winner={isSettled || undefined}
               dir="auto"
-              className={`max-w-full rounded-xl px-3 text-center font-bold break-words [text-wrap:balance] transition-shadow ${isSettled
-                ? 'bg-white text-warm-gray-900 shadow-lg ring-4 ring-amber-400 motion-safe:animate-[wheel-winner_300ms_ease-out]'
+              className={`max-w-full rounded-xl px-3 text-center font-bold ${isSettled
+                ? 'break-words [text-wrap:balance] bg-white text-warm-gray-900 shadow-lg ring-4 ring-amber-400 motion-safe:animate-[wheel-winner_300ms_ease-out]'
                 : 'bg-white/85 text-warm-gray-700 truncate'}`}
               style={{
                 // Big enough for the back row, and small enough for two lines

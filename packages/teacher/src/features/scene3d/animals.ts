@@ -286,7 +286,7 @@ export function drawAnimal({ gl, once }: Stage, width: number, height: number, n
   const tall = 2 * distance * Math.tan(fov / 2);
   const zoom = tall / (2.25 * HEADROOM);
   const camera = multiply(
-    perspective(fov, width / height, 1, 30), translate(0, -tall * 0.5 + 0.34 * zoom, -distance), scale(zoom), rotate(pitch, 0, 0)
+    perspective(fov, width / height, 1, 30), translate(0, -tall * 0.5 + 0.44 * zoom, -distance), scale(zoom), rotate(pitch, 0, 0)
   );
   const facing = -0.42 + (pose.spin ?? 0);
   const { squash = 0, y = 0, x = 0 } = pose;
