@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useState } from 'react';
 import { useWidgetState } from '@shared/hooks/useWidgetState';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
 import { CustomStar, CustomStickerIcons } from './CustomStickerIcons';
-import { AnimalPicture, isAnimal } from './AnimalPicture';
+import { AnimalStill, isAnimal } from './AnimalPicture';
 
 const AnimalSticker = lazy(() => import('./AnimalSticker'));
 
@@ -128,7 +128,7 @@ const Sticker: React.FC<StickerProps> = (props) => {
   const type = props.savedState?.stickerType;
   if (!isAnimal(type)) return <FlatSticker {...props} />;
   return (
-    <Suspense fallback={<AnimalPicture type={type} className="w-full h-full" />}>
+    <Suspense fallback={<AnimalStill type={type} />}>
       <AnimalSticker type={type} />
     </Suspense>
   );

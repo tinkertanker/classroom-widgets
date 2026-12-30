@@ -67,6 +67,17 @@ const isStill = async (page, ms = 1500) => {
 const picture = (page, name) => page.getByRole('button', { name }).locator('canvas').first()
   .evaluate((canvas) => canvas.toDataURL());
 
+// An animal is a still picture until the pointer reaches it.
+async function wakeFrog(page) {
+  const frog = page.getByRole('button', { name: 'Frog sticker' });
+  await frog.locator('img').waitFor();
+  assert.equal(await frog.locator('canvas').count(), 0);
+  await page.mouse.move(5, 5);
+  await frog.hover();
+  await frog.locator('canvas').waitFor();
+  await frog.locator('img').waitFor({ state: 'detached' });
+}
+
 try {
   stack = await startStack();
   browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, args: ['--enable-unsafe-swiftshader'] });
@@ -100,7 +111,7 @@ try {
   }
 
   const page = await openBoard([wheel(['Aisha', 'Ben', 'Chloe', 'Dev', 'Ethan', 'Farah']), dice, animal, celebrate, timer]);
-  await page.getByRole('button', { name: 'Frog sticker' }).locator('canvas').waitFor();
+  await wakeFrog(page);
   await page.waitForTimeout(2000);
 
   await check('dice show, state and save the same numbers, and keep them on reload', async () => {
@@ -116,13 +127,13 @@ try {
     assert.equal(await page.getByTestId('dice-total').textContent(), `${values.join(' + ')} = ${total}`);
     await page.reload();
     await waitUntil(async () => await page.getByTestId('dice-total').count() && await page.getByTestId('dice-total').textContent() === `${values.join(' + ')} = ${total}`, 'the total survives a reload');
-    await page.getByRole('button', { name: 'Frog sticker' }).locator('canvas').waitFor();
     await page.waitForTimeout(1500);
     await page.screenshot({ path: join(evidence, 'board.png') });
   });
 
   await check('an animal answers a click, Enter and Space but not a drag, and returns to rest', async () => {
     const frog = page.getByRole('button', { name: 'Frog sticker' });
+    await wakeFrog(page);
     const rest = await picture(page, 'Frog sticker');
     const moves = async () => {
       await page.waitForTimeout(400);
@@ -166,7 +177,7 @@ try {
 
   await check('nothing is drawn while the board is idle', async () => {
     const quiet = await openBoard([wheel(['Aisha', 'Ben', 'Chloe']), dice, animal, celebrate]);
-    await quiet.getByRole('button', { name: 'Frog sticker' }).locator('canvas').waitFor();
+    await wakeFrog(quiet);
     await press(quiet, 'Randomise!!');
     await press(quiet, 'Roll');
     await quiet.locator('[data-winner]').waitFor({ timeout: 8000 });
@@ -179,7 +190,7 @@ try {
 
   await check('reduced motion gives results without movement', async () => {
     const calm = await openBoard([wheel(['Aisha', 'Ben', 'Chloe']), dice, animal, celebrate], { reducedMotion: 'reduce' });
-    await calm.getByRole('button', { name: 'Frog sticker' }).locator('canvas').waitFor();
+    await wakeFrog(calm);
     await calm.waitForTimeout(1500);
     await calm.evaluate(() => { window.work.draws = 0; });
     await press(calm, 'Randomise!!');

@@ -43,7 +43,7 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
   // Everything that moves lives here, so that a spin renders nothing in React.
   const motion = useRef({
     turn: 0, from: 0, to: 0, startedAt: 0, last: 0, settledAt: 0,
-    bend: 0, swing: 0, winner: 0, heard: 0, still: false
+    bend: 0, swing: 0, winner: 0, heard: 0, named: 0, still: false
   }).current;
   const face = useRef<{ canvas: HTMLCanvasElement; wedges: string[]; size: number } | null>(null);
 
@@ -80,7 +80,9 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
     const quivering = Math.abs(motion.bend) > 0.004 || Math.abs(motion.swing) > 0.05;
     if (!quivering) motion.bend = 0;
 
-    if (isSpinning && captionRef.current && !motion.still) {
+    // Names that pass faster than this cannot be read, so they are not shown.
+    if (isSpinning && captionRef.current && !motion.still && (now - motion.named > 90 || elapsed === 1)) {
+      motion.named = now;
       const at = ((Math.round(motion.turn / wedge) % wedges.length) + wedges.length) % wedges.length;
       if (captionRef.current.textContent !== wedges[at]) captionRef.current.textContent = wedges[at];
     }
