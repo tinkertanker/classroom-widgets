@@ -242,7 +242,10 @@ export function launchFireworks(onEnd: () => void): boolean {
   watchers.push(onEnd);
 
   show = {
-    add: () => add([(Math.random() - 0.5) * 0.9, 0.05 + Math.random() * 0.18, 0.33, Math.random() < 0.3 ? Shell.Ring : Shell.Peony, GAP]),
+    add: () => {
+      // A sky that has begun to fade stays gone, or it would flash the board.
+      if (end - time > FADE) add([(Math.random() - 0.5) * 0.9, 0.05 + Math.random() * 0.18, 0.33, Math.random() < 0.3 ? Shell.Ring : Shell.Peony, GAP]);
+    },
     stop: () => { end = Math.min(end, time + FADE); }
   };
   addEventListener('keydown', onKey);

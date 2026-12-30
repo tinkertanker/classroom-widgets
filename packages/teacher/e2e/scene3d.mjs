@@ -4,7 +4,8 @@
 // the first; dice and their total disagree or are lost on reload; a drag pokes
 // an animal, or a click or key does not; an animal does not return to rest;
 // fireworks block the board, cannot be stopped or leave something behind;
-// anything draws while the board is idle; reduced motion still moves; a
+// a press during their fade-out flashes the board; anything draws while the
+// board is idle; reduced motion still moves; a
 // browser without WebGL, or whose driver rejects the shaders, shows a blank or
 // a board stuck under a night sky; a wheel opened after a draw on the reel
 // points at another name; one of two Celebrate widgets misses the show's end;
@@ -198,6 +199,15 @@ try {
       await waitUntil(async () => await overlays() === 0, 'the overlay goes', { tries: 60 });
       assert.equal(await page.getByRole('button', { name: 'Stop fireworks' }).count(), 0);
     }
+  });
+
+  await check('a press while the night sky fades does not bring it back, which would flash the board', async () => {
+    await page.getByRole('button', { name: 'Fireworks' }).click();
+    await page.getByRole('button', { name: 'Stop fireworks' }).waitFor();
+    await page.waitForTimeout(1500);
+    await page.keyboard.press('Escape');
+    assert.ok(await press(page, '🎆One more!'));
+    await waitUntil(async () => await page.getByRole('button', { name: 'Stop fireworks' }).count() === 0, 'the show still ends', { tries: 30 });
   });
 
   await check('nothing is drawn while the board is idle', async () => {
