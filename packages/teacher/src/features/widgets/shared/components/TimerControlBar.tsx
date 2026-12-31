@@ -1,5 +1,5 @@
 import React from 'react';
-import { FaRegClock, FaVolumeXmark } from 'react-icons/fa6';
+import { FaPaw, FaRegClock, FaVolumeXmark } from 'react-icons/fa6';
 import { WidgetControlBar } from './WidgetControlBar';
 import { cn, buttons } from '@shared/utils/styles';
 
@@ -8,6 +8,9 @@ const pressedButtonClass = cn(
   'from-sage-400 to-sage-300/60 hover:from-sage-400 hover:to-sage-300/60',
   'dark:from-sage-950/80 dark:to-sage-900/50 dark:hover:from-sage-950/80 dark:hover:to-sage-900/50'
 );
+
+// A narrow timer shows only the symbols, so that every button fits.
+const label = '[@container(max-width:319px)]:sr-only';
 
 interface TimerControlBarProps {
   timerFinished: boolean;
@@ -29,6 +32,9 @@ interface TimerControlBarProps {
   showTargetTimeToggle?: boolean;
   targetTimeExpanded?: boolean;
   onTargetTimeToggle?: () => void;
+  showRunnersToggle?: boolean;
+  runnersExpanded?: boolean;
+  onRunnersToggle?: () => void;
 }
 
 export const TimerControlBar: React.FC<TimerControlBarProps> = ({
@@ -50,22 +56,25 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
   onQuickAddToggle,
   showTargetTimeToggle = false,
   targetTimeExpanded = false,
-  onTargetTimeToggle
+  onTargetTimeToggle,
+  showRunnersToggle = false,
+  runnersExpanded = false,
+  onRunnersToggle
 }) => {
   return (
     <WidgetControlBar>
       {timerFinished ? (
         <button
           type="button"
-          className={cn(buttons.primary, "px-3 py-1.5 text-sm")}
+          className={cn(buttons.primary, "whitespace-nowrap px-2.5 py-1.5 text-sm")}
           onClick={onRestart}
         >
-          {'\u21BB'} Restart
+          {'\u21BB'} <span className={label}>Restart</span>
         </button>
       ) : showStartButton ? (
         <button
           type="button"
-          className={cn(buttons.primary, "px-3 py-1.5 text-sm")}
+          className={cn(buttons.primary, "whitespace-nowrap px-2.5 py-1.5 text-sm")}
           onClick={onStart}
         >
           {'\u25B6'} Start
@@ -75,32 +84,32 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
           {showPauseButton && (
             <button
               type="button"
-              className={cn(buttons.primary, "px-3 py-1.5 text-sm")}
+              className={cn(buttons.primary, "whitespace-nowrap px-2.5 py-1.5 text-sm")}
               onClick={onPause}
             >
-              {'\u23F8'} Pause
+              {'\u23F8'} <span className={label}>Pause</span>
             </button>
           )}
           {showResumeButton && (
             <button
               type="button"
-              className={cn(buttons.primary, "px-3 py-1.5 text-sm")}
+              className={cn(buttons.primary, "whitespace-nowrap px-2.5 py-1.5 text-sm")}
               onClick={onResume}
             >
-              {'\u25B6'} Resume
+              {'\u25B6'} <span className={label}>Resume</span>
             </button>
           )}
           <button
             type="button"
-            className={cn(buttons.primary, "px-3 py-1.5 text-sm")}
+            className={cn(buttons.primary, "whitespace-nowrap px-2.5 py-1.5 text-sm")}
             onClick={onRestart}
           >
-            {'\u21BB'} Restart
+            {'\u21BB'} <span className={label}>Restart</span>
           </button>
         </div>
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
         {showTargetTimeToggle && onTargetTimeToggle && (
           <button
             type="button"
@@ -135,6 +144,25 @@ export const TimerControlBar: React.FC<TimerControlBarProps> = ({
             aria-controls="timer-quick-add-tray"
           >
             {quickAddExpanded ? '\u00D7' : '+'}
+          </button>
+        )}
+
+        {showRunnersToggle && onRunnersToggle && (
+          <button
+            type="button"
+            onClick={onRunnersToggle}
+            className={cn(
+              'p-2 rounded transition-colors',
+              runnersExpanded
+                ? 'text-sage-700 bg-sage-100 dark:text-sage-200 dark:bg-sage-900/50'
+                : 'text-warm-gray-500 hover:text-warm-gray-700 dark:text-warm-gray-400 dark:hover:text-warm-gray-200 hover:bg-warm-gray-100 dark:hover:bg-warm-gray-700'
+            )}
+            title={runnersExpanded ? 'Hide the runners' : 'Choose who runs around the timer'}
+            aria-label={runnersExpanded ? 'Hide timer runners' : 'Choose timer runner'}
+            aria-expanded={runnersExpanded}
+            aria-controls="timer-runners-tray"
+          >
+            <FaPaw className="text-xs" />
           </button>
         )}
 

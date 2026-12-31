@@ -336,6 +336,25 @@ try {
     await page.context().close();
   });
 
+  await check('the timer toolbar changes the runner, or removes it, while the timer runs', async () => {
+    const page = await openBoard([timer]);
+    await runner(page).waitFor();
+    await page.getByTestId('timer-face').hover({ force: true });
+    await page.getByRole('button', { name: 'Choose timer runner' }).click();
+    const picker = page.getByRole('group', { name: 'Timer runner' });
+    await picker.getByRole('button', { name: 'Elephant' }).click();
+    assert.equal(await runnerName(page), 'Elephant');
+    await waitUntil(() => drawnRunner(page), 'the elephant is drawn');
+    await page.screenshot({ path: join(evidence, 'timer-runner-picker.png') });
+    await picker.getByRole('button', { name: 'No runner' }).click();
+    assert.equal(await runner(page).count(), 0);
+    await waitUntil(async () => (await saved(page, WidgetType.TIMER)).creature === 'none', 'no runner is saved');
+    await page.reload();
+    await page.getByRole('button', { name: 'Pause' }).waitFor({ state: 'attached' });
+    assert.equal(await runner(page).count(), 0, 'and stays away after a reload');
+    await page.context().close();
+  });
+
   await check('quick clicks on the timer runner do not freeze the page', async () => {
     const page = await openBoard([timer]);
     await runner(page).waitFor();

@@ -639,6 +639,9 @@ export const SCENARIOS = {
   confetti,
   // A build without 3D animals runs the hamster.
   'timer-running-animal': (env) => timerRunning(env, 'board', 'cat'),
+  'timer-running-panda': (env) => timerRunning(env, 'board', 'panda'),
+  'timer-running-elephant': (env) => timerRunning(env, 'board', 'elephant'),
+  'panel-timer-running-animal': (env) => timerRunning(env, 'panel', 'panda'),
   'animals-restored': animalsRestored,
   'animal-click': (env) => pokeAnimals(env, 1),
   'animal-click-6': (env) => pokeAnimals(env, 6),

@@ -5,6 +5,8 @@ type FlatCreatureId = 'hamster' | 'pip' | 'tortoise' | 'fox' | 'bee' | 'penguin'
 // 'penguin' on a saved board is the flat one, so the 3D one has its own id.
 type AnimalCreatureId = Exclude<AnimalName, 'penguin'> | 'penguin-3d';
 export type CreatureId = FlatCreatureId | AnimalCreatureId;
+/** What a timer is saved with. */
+export type RunnerChoice = CreatureId | 'none';
 
 interface Creature {
   name: string;
@@ -371,17 +373,17 @@ export const FLAT_CREATURES: Record<FlatCreatureId, FlatCreature> = {
 export const ANIMAL_CREATURES: Record<AnimalCreatureId, Creature & { animal: AnimalName }> = {
   cat: { animal: 'cat', name: 'Cat', speedFactor: 1 },
   dog: { animal: 'dog', name: 'Dog', speedFactor: 1 },
-  bunny: { animal: 'bunny', name: 'Bunny', speedFactor: 1.15 },
+  bunny: { animal: 'bunny', name: 'Bunny', speedFactor: 1 },
   panda: { animal: 'panda', name: 'Panda', speedFactor: 0.9 },
   'penguin-3d': { animal: 'penguin', name: 'Penguin', speedFactor: 0.9 },
   elephant: { animal: 'elephant', name: 'Elephant', speedFactor: 0.8 },
-  frog: { animal: 'frog', name: 'Frog', speedFactor: 1.1 },
+  frog: { animal: 'frog', name: 'Frog', speedFactor: 1 },
   chick: { animal: 'chick', name: 'Chick', speedFactor: 1 }
 };
 
 // The hamster comes first because it runs on every new timer.
 const { hamster, ...otherFlatCreatures } = FLAT_CREATURES;
-const CREATURE_ORDER = Object.keys({ hamster, ...ANIMAL_CREATURES, ...otherFlatCreatures }) as CreatureId[];
+export const CREATURE_ORDER = Object.keys({ hamster, ...ANIMAL_CREATURES, ...otherFlatCreatures }) as CreatureId[];
 
 /** Runs where 3D is off. Neighbours differ, so each click still changes the runner. */
 export const flatStandIn = (animal: AnimalCreatureId): FlatCreatureId => {
@@ -391,8 +393,8 @@ export const flatStandIn = (animal: AnimalCreatureId): FlatCreatureId => {
 
 export const isAnimal = (creature: CreatureId): creature is AnimalCreatureId => creature in ANIMAL_CREATURES;
 
-export function isCreatureId(value: unknown): value is CreatureId {
-  return typeof value === 'string' && (CREATURE_ORDER as string[]).includes(value);
+export function isRunnerChoice(value: unknown): value is RunnerChoice {
+  return typeof value === 'string' && (value === 'none' || (CREATURE_ORDER as string[]).includes(value));
 }
 
 export function getNextCreature(current: CreatureId): CreatureId {

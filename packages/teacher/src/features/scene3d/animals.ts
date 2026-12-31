@@ -3,10 +3,10 @@
 // numbers instead of a 3D model. Markings are painted by the shader.
 import { createProgram } from './webgl';
 import { createMesh, drawMesh, LIGHTING, multiply, perspective, rotate, scale, translate, type Mat4, type Vec3 } from './gl';
-import { canPaint, compile, rehearse, type Stage } from './stage';
-import { ANIMALS, type AnimalName, type Pose } from './animalModels';
+import { canPaint, compile, openStage, rehearse, type Stage } from './stage';
+import { ANIMALS, type AnimalName, type MarkSpec, type Pose, type SolidSpec } from './animalModels';
 
-export const JOINTS = ['body', 'head', 'earL', 'earR', 'armL', 'armR', 'tail', 'eyes'] as const;
+export const JOINTS = ['body', 'head', 'earL', 'earR', 'armL', 'armR', 'tail', 'eyes', 'legL', 'legR'] as const;
 const MARKS = 14;
 
 const VERTEX = /* glsl */`
@@ -224,11 +224,21 @@ function* sculpt(solids: Solid[]): Generator<void, Sculpture> {
   return { data, index };
 }
 
-const solidsOf = (name: AnimalName) => ANIMALS[name].solids.flatMap(([at, size, colour, options = {}]): Solid[] => {
+/** What a sculpted animal is made of. `key` names it in the caches. */
+export interface Figure {
+  key: string;
+  solids: SolidSpec[];
+  marks: MarkSpec[];
+  smiles: number[][];
+}
+
+const sittingFigure = (name: AnimalName): Figure => ({ ...ANIMALS[name], key: name });
+
+const solidsOf = (figure: Figure) => figure.solids.flatMap(([at, size, colour, options = {}]): Solid[] => {
   const joint = options.joint ?? 'body';
   return (options.pair ? [1, -1] : [1]).map((side) => {
     // The animal faces the class, so its left ear is on the viewer's right.
-    const sided = options.pair && (joint === 'ear' || joint === 'arm') ? `${joint}${side > 0 ? 'L' : 'R'}` : joint;
+    const sided = options.pair && (joint === 'ear' || joint === 'arm' || joint === 'leg') ? `${joint}${side > 0 ? 'L' : 'R'}` : joint;
     const [tx, ty, tz] = options.turn ?? [0, 0, 0];
     return {
       at: [at[0] * side, at[1], at[2]], size, taper: options.taper ?? 0, colour: hex(colour),
@@ -240,26 +250,26 @@ const solidsOf = (name: AnimalName) => ANIMALS[name].solids.flatMap(([at, size, 
 });
 
 // Kept for the page's life, so a released context costs an upload, not a sculpt.
-const sculptures = new Map<AnimalName, Sculpture>();
+const sculptures = new Map<string, Sculpture>();
 
-function sculptureOf(name: AnimalName): Sculpture {
-  let made = sculptures.get(name);
+function sculptureOf(figure: Figure): Sculpture {
+  let made = sculptures.get(figure.key);
   if (!made) {
-    const work = sculpt(solidsOf(name));
+    const work = sculpt(solidsOf(figure));
     let step = work.next();
     while (!step.done) step = work.next();
-    sculptures.set(name, made = step.value);
+    sculptures.set(figure.key, made = step.value);
   }
   return made;
 }
 
 /** Sculpts an animal in short slices ahead of its first move. */
-async function sculptAhead(name: AnimalName) {
-  const work = sculpt(solidsOf(name));
+async function sculptAhead(figure: Figure) {
+  const work = sculpt(solidsOf(figure));
   let since = performance.now();
-  while (!sculptures.has(name)) {
+  while (!sculptures.has(figure.key)) {
     const step = work.next();
-    if (step.done) sculptures.set(name, step.value);
+    if (step.done) sculptures.set(figure.key, step.value);
     else if (performance.now() - since > 5) {
       await new Promise((done) => { setTimeout(done); });
       since = performance.now();
@@ -267,18 +277,18 @@ async function sculptAhead(name: AnimalName) {
   }
 }
 
-const marksOf = (name: AnimalName) => {
-  const marks = ANIMALS[name].marks.flatMap(([at, size, ink, options = {}]) => (options.pair ? [1, -1] : [1]).map((side) => ({
+const marksOf = (figure: Figure) => {
+  const marks = figure.marks.flatMap(([at, size, ink, options = {}]) => (options.pair ? [1, -1] : [1]).map((side) => ({
     at: [at[0] * side, at[1], at[2], options.soft ?? 0], size, ink: hex(ink)
   })));
   return { at: marks.flatMap((m) => m.at), size: marks.flatMap((m) => [...m.size]), ink: marks.flatMap((m) => [...m.ink]), count: marks.length };
 };
 
 /** Rotation (and scale) about a pivot. */
-const hinge = ([x, y, z]: Vec3, turn: Mat4) => multiply(translate(x, y, z), turn, translate(-x, -y, -z));
+export const hinge = ([x, y, z]: Vec3, turn: Mat4) => multiply(translate(x, y, z), turn, translate(-x, -y, -z));
 
 /** Dark on a light board and light on a dark one, so white and black fur both show. */
-const OUTLINE = { light: [0.36, 0.27, 0.22], dark: [0.93, 0.89, 0.84] };
+export const OUTLINE = { light: [0.36, 0.27, 0.22], dark: [0.93, 0.89, 0.84] };
 
 /** The height a sticker's box shows, from under the feet to over the tallest ears. */
 const BOX = 2.72;
@@ -288,21 +298,7 @@ export const HEADROOM = 1.5;
 export const animalProgram = ({ gl, once }: Stage) => once('animals', () => createProgram(gl, VERTEX, FRAGMENT));
 
 export function drawAnimal(stage: Stage, width: number, height: number, name: AnimalName, pose: Pose, theme: keyof typeof OUTLINE) {
-  const { gl, once } = stage, shader = animalProgram(stage);
-  const { mesh, marks } = once(name, () => {
-    const { data, index } = sculptureOf(name);
-    return { mesh: createMesh(gl, data, index, [3, 3, 3, 4]), marks: marksOf(name) };
-  });
-  const ground = once('ground', () => createMesh(gl, [-1, 1].flatMap((x) => [-1, 1].flatMap((z) => [x, 0, z, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1])), [0, 1, 2, 1, 3, 2], [3, 3, 3, 4]));
-  const { pivots, smiles, facing: rest = 0.42 } = ANIMALS[name];
-
-  const fov = 0.42, distance = 8.2, pitch = 0.2;
-  // The picture is HEADROOM boxes tall with the feet near its lower edge.
-  const tall = 2 * distance * Math.tan(fov / 2);
-  const zoom = tall / (BOX * HEADROOM);
-  const camera = multiply(
-    perspective(fov, width / height, 1, 30), translate(0, -tall * 0.5 + 0.44 * zoom, -distance), scale(zoom), rotate(pitch, 0, 0)
-  );
+  const { pivots, facing: rest = 0.42 } = ANIMALS[name];
   const facing = (pose.spin ?? 0) - rest;
   const { squash = 0, y = 0, x = 0 } = pose;
   const centre: Vec3 = [0, 0.75, 0];
@@ -316,21 +312,56 @@ export function drawAnimal(stage: Stage, width: number, height: number, name: An
   };
   const mirror = ([px, py, pz]: Vec3): Vec3 => [-px, py, pz];
   const head = multiply(root, hinge(pivots.head, turned('head')));
-  const joints: Record<typeof JOINTS[number], Mat4> = {
+  const joints: Joints = {
     body: root, head,
     earL: multiply(head, hinge(pivots.ear, turned('ears'))), earR: multiply(head, hinge(mirror(pivots.ear), turned('ears', -1))),
     armL: multiply(root, hinge(pivots.arm, turned('arms'))), armR: multiply(root, hinge(mirror(pivots.arm), turned('arms', -1))),
     tail: multiply(pivots.tailOnHead ? head : root, hinge(pivots.tail, turned('tail'))),
-    eyes: multiply(head, hinge(pivots.eyes, scale(1, 1 - (pose.blink ?? 0) * 0.92, 1)))
+    eyes: multiply(head, hinge(pivots.eyes, scale(1, 1 - (pose.blink ?? 0) * 0.92, 1))),
+    legL: root, legR: root
   };
+  // The shadow shrinks and pales as the animal leaves the ground.
+  const spread = 0.98 / (1 + y * 0.25);
+  drawFigure(stage, width, height, sittingFigure(name), joints, {
+    // The picture is HEADROOM boxes tall, which leaves room to jump.
+    tall: BOX * HEADROOM, pitch: 0.2, foot: 0.44, theme,
+    shadow: 0.42 / (1 + y * 1.6), ground: multiply(translate(x, 0, 0), scale(spread, 1, spread * 0.85))
+  });
+}
+
+export type Joints = Record<typeof JOINTS[number], Mat4>;
+
+interface View {
+  /** How many units the picture shows from top to bottom. */
+  tall: number;
+  /** How far the feet stand above its lower edge. */
+  foot: number;
+  /** How far the eye looks down, in radians. */
+  pitch: number;
+  theme: keyof typeof OUTLINE;
+  /** The shadow's strength, and where and how large it lies. */
+  shadow: number;
+  ground: Mat4;
+}
+
+export function drawFigure(stage: Stage, width: number, height: number, figure: Figure, joints: Joints, view: View) {
+  const { gl, once } = stage, shader = animalProgram(stage);
+  const { mesh, marks } = once(figure.key, () => {
+    const { data, index } = sculptureOf(figure);
+    return { mesh: createMesh(gl, data, index, [3, 3, 3, 4]), marks: marksOf(figure) };
+  });
+  const ground = once('ground', () => createMesh(gl, [-1, 1].flatMap((x) => [-1, 1].flatMap((z) => [x, 0, z, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1])), [0, 1, 2, 1, 3, 2], [3, 3, 3, 4]));
+  const { pitch } = view, fov = 0.42, distance = 8.2;
+  const tall = 2 * distance * Math.tan(fov / 2), zoom = tall / view.tall;
+  const camera = multiply(
+    perspective(fov, width / height, 1, 30), translate(0, -tall * 0.5 + view.foot * zoom, -distance), scale(zoom), rotate(pitch, 0, 0)
+  );
   shader.use();
   gl.uniformMatrix4fv(shader.uniform('uCamera'), false, camera);
   gl.uniform3f(shader.uniform('uEye'), 0, Math.sin(pitch) * distance, Math.cos(pitch) * distance);
 
-  // The shadow shrinks and pales as the animal leaves the ground.
-  gl.uniform1f(shader.uniform('uShadow'), 0.42 / (1 + y * 1.6));
-  const spread = 0.98 / (1 + y * 0.25);
-  gl.uniformMatrix4fv(shader.uniform('uJoints'), false, JOINTS.flatMap(() => [...multiply(translate(x, 0, 0), scale(spread, 1, spread * 0.85))]));
+  gl.uniform1f(shader.uniform('uShadow'), view.shadow);
+  gl.uniformMatrix4fv(shader.uniform('uJoints'), false, JOINTS.flatMap(() => [...view.ground]));
   gl.depthMask(false);
   drawMesh(gl, ground);
   gl.depthMask(true);
@@ -338,14 +369,14 @@ export function drawAnimal(stage: Stage, width: number, height: number, name: An
   gl.enable(gl.CULL_FACE);
   gl.uniform1f(shader.uniform('uShadow'), 0);
   gl.uniformMatrix4fv(shader.uniform('uJoints'), false, JOINTS.flatMap((joint) => [...joints[joint]]));
-  gl.uniform3fv(shader.uniform('uOutline'), OUTLINE[theme]);
+  gl.uniform3fv(shader.uniform('uOutline'), OUTLINE[view.theme]);
   // Never thinner than a line that a small sticker can show.
-  gl.uniform1f(shader.uniform('uWidth'), Math.max(0.055, (2 * BOX * HEADROOM) / height));
+  gl.uniform1f(shader.uniform('uWidth'), Math.max(0.055, (2 * view.tall) / height));
   gl.uniform1i(shader.uniform('uMarks'), marks.count);
   gl.uniform4fv(shader.uniform('uAt'), marks.at);
   gl.uniform3fv(shader.uniform('uSize'), marks.size);
   gl.uniform3fv(shader.uniform('uInk'), marks.ink);
-  gl.uniform4fv(shader.uniform('uSmile'), [...smiles.flat(), 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 8));
+  gl.uniform4fv(shader.uniform('uSmile'), [...figure.smiles.flat(), 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 8));
   drawMesh(gl, mesh);
   gl.disable(gl.CULL_FACE);
 }
@@ -354,13 +385,17 @@ export function drawAnimal(stage: Stage, width: number, height: number, name: An
  * Everything an animal's first frame needs, done without holding up the page.
  * Returns whether this machine can draw it.
  */
-export async function prepareAnimal(name: AnimalName): Promise<boolean> {
+export const prepareAnimal = (name: AnimalName) =>
+  prepareFigure(sittingFigure(name), (stage, width, height) => drawAnimal(stage, width, height, name, {}, 'light'));
+
+export async function prepareFigure(figure: Figure, draw: (stage: Stage, width: number, height: number) => void): Promise<boolean> {
+  if (!openStage()) return false;
   // A shader that fails to compile is reported by canPaint.
-  await Promise.all([compile(animalProgram).catch(() => {}), sculptAhead(name)]);
+  await Promise.all([compile(animalProgram).catch(() => {}), sculptAhead(figure)]);
   if (!canPaint(animalProgram)) return false;
   await rehearse((stage, width, height) => {
     // Once for each context: later calls find the shader built.
-    stage.once(`rehearsed ${name}`, () => { drawAnimal(stage, width, height, name, {}, 'light'); return true; });
+    stage.once(`rehearsed ${figure.key}`, () => { draw(stage, width, height); return true; });
   });
   return true;
 }

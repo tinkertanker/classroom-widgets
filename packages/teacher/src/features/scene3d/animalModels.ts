@@ -5,7 +5,8 @@ import type { Vec3 } from './gl';
 export type AnimalName = 'cat' | 'dog' | 'bunny' | 'panda' | 'penguin' | 'elephant' | 'frog' | 'chick';
 
 interface SolidOptions {
-  joint?: 'head' | 'ear' | 'arm' | 'tail' | 'eyes';
+  /** Only the figures that run have legs. */
+  joint?: 'head' | 'ear' | 'arm' | 'tail' | 'eyes' | 'leg';
   pair?: boolean;
   turn?: Vec3;
   /** 0 is an ellipsoid; towards 1 its top narrows to a point. */
@@ -13,8 +14,8 @@ interface SolidOptions {
   separate?: boolean;
   gloss?: boolean;
 }
-type SolidSpec = [at: Vec3, size: Vec3, colour: string, options?: SolidOptions];
-type MarkSpec = [at: Vec3, size: Vec3, colour: string, options?: { pair?: boolean; soft?: number }];
+export type SolidSpec = [at: Vec3, size: Vec3, colour: string, options?: SolidOptions];
+export type MarkSpec = [at: Vec3, size: Vec3, colour: string, options?: { pair?: boolean; soft?: number }];
 
 /** One moment of a trick. Angles are radians; ears and arms mirror each other. */
 export interface Pose {

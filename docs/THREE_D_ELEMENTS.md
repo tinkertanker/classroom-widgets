@@ -44,3 +44,7 @@ The timer's running animals (`RunningAnimal.tsx`) may be on screen all lesson,
 so they do not use the live loop. One stride is drawn once, twelve frames calm
 and twelve startled, onto a strip that a stepped CSS transform then plays
 without script or WebGL. If the code or WebGL is missing, a flat creature runs.
+They run on bodies of their own, in `runners.ts`, because the sitting animals
+have no legs; only the head is shared. The widest digits begin 21 hundredths of
+the face in from its edge, so no runner may reach past 20. The paw button on the
+timer's toolbar lists every runner and "No runner".
