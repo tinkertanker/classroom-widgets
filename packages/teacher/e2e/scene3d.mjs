@@ -309,7 +309,7 @@ try {
 
   const runner = (page) => page.getByRole('button', { name: /^Timer runner/ });
   const runnerName = async (page) => (await runner(page).getAttribute('aria-label')).match(/runner: (\w+)/)[1];
-  const drawnRunner = (page) => page.locator('.react-draggable canvas').filter({ visible: true }).evaluateAll((all) => all.some((c) => getComputedStyle(c).opacity === '1' && c.width > c.height));
+  const drawnRunner = (page) => page.locator('.react-draggable img[src^="blob:"]').evaluateAll((all) => all.some((strip) => getComputedStyle(strip).opacity === '1' && strip.naturalWidth > strip.naturalHeight));
   const nextRunner = (page) => runner(page).dispatchEvent('click');
 
   await check('clicking the timer runner reaches a 3D animal, which is saved and runs without script', async () => {

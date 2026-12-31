@@ -19,17 +19,19 @@ export interface RunningAnimalProps {
 /**
  * A 3D animal for the timer's ring. A timer can run all lesson, so its stride
  * is drawn once, frame by frame, onto a strip, and the compositor then steps
- * through the strip without any script or WebGL.
+ * through the strip without any script or WebGL. The strip is shown as an image,
+ * because a canvas on screen makes Chrome update the page on every frame.
  */
 const RunningAnimal: React.FC<RunningAnimalProps> = ({ animal, isScared, isStill, onDrawn, onUnavailable }) => {
   const theme = useWorkspaceStore((state) => state.theme);
   const zoom = useWorkspaceStore((state) => state.scale) || 1;
   const cellRef = useRef<HTMLDivElement>(null);
-  const stripRef = useRef<HTMLCanvasElement>(null);
+  const stripRef = useRef<HTMLImageElement>(null);
   const [size, setSize] = useState(0);
   const isSizedRef = useRef(false);
   // The last animal keeps running until the next one is drawn.
-  const [isDrawn, setIsDrawn] = useState(false);
+  const [stripUrl, setStripUrl] = useState<string>();
+  useEffect(() => () => { if (stripUrl) URL.revokeObjectURL(stripUrl); }, [stripUrl]);
 
   useEffect(() => {
     const density = Math.min((devicePixelRatio || 1) * zoom, 2);
@@ -67,11 +69,14 @@ const RunningAnimal: React.FC<RunningAnimalProps> = ({ animal, isScared, isStill
           since = performance.now();
         }
       }
-      const shown = stripRef.current!;
-      shown.width = strip.width;
-      shown.height = strip.height;
-      shown.getContext('2d')!.drawImage(strip, 0, 0);
-      setIsDrawn(true);
+      const file = await new Promise<Blob | null>((done) => { strip.toBlob(done); });
+      if (!current) return;
+      if (!file) { onUnavailable(); return; }
+      const url = URL.createObjectURL(file);
+      // Decoded first, so that the new animal replaces the last one at once.
+      await Object.assign(new Image(), { src: url }).decode().catch(() => {});
+      if (!current) { URL.revokeObjectURL(url); return; }
+      setStripUrl(url);
       onDrawn();
     })();
     return () => { current = false; };
@@ -88,11 +93,13 @@ const RunningAnimal: React.FC<RunningAnimalProps> = ({ animal, isScared, isStill
 
   return (
     <div ref={cellRef} className="absolute inset-0 overflow-hidden">
-      <canvas
+      <img
         ref={stripRef}
-        aria-hidden="true"
-        className="absolute left-0 max-w-none"
-        style={{ width: `${FRAMES * 100}%`, height: '200%', top: isScared ? '-100%' : 0, opacity: isDrawn ? 1 : 0 }}
+        src={stripUrl}
+        alt=""
+        draggable={false}
+        className="absolute left-0 top-0 max-w-none"
+        style={{ width: `${FRAMES * 100}%`, height: '200%', translate: isScared ? '0 -50%' : undefined, opacity: stripUrl ? 1 : 0 }}
       />
     </div>
   );
