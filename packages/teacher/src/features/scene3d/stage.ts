@@ -55,6 +55,25 @@ export async function compile(program: (stage: Stage) => Program) {
   while (!compiling.isReady()) await new Promise((done) => { setTimeout(done, 8); });
 }
 
+/**
+ * Draws a scene once, unseen. Drivers finish building a shader at its first
+ * draw, and copying that picture out would hold up the page until they are done.
+ */
+export async function rehearse(draw: (stage: Stage, width: number, height: number) => void) {
+  const open = openStage();
+  if (!open) return;
+  releaseSoon();
+  const { gl } = open;
+  gl.viewport(0, 0, 64, 64);
+  draw(open, 64, 64);
+  const drawn = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  while (drawn && !gl.isContextLost() && gl.getSyncParameter(drawn, gl.SYNC_STATUS) !== gl.SIGNALED) {
+    await new Promise((done) => { setTimeout(done, 8); });
+  }
+  gl.deleteSync(drawn);
+}
+
 function closeStage() {
   stage?.gl.getExtension('WEBGL_lose_context')?.loseContext();
   stage = null;

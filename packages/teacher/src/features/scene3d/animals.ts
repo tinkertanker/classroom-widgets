@@ -3,7 +3,7 @@
 // numbers instead of a 3D model. Markings are painted by the shader.
 import { createProgram } from './webgl';
 import { createMesh, drawMesh, LIGHTING, multiply, perspective, rotate, scale, translate, type Mat4, type Vec3 } from './gl';
-import type { Stage } from './stage';
+import { canPaint, compile, rehearse, type Stage } from './stage';
 import { ANIMALS, type AnimalName, type Pose } from './animalModels';
 
 export const JOINTS = ['body', 'head', 'earL', 'earR', 'armL', 'armR', 'tail', 'eyes'] as const;
@@ -254,7 +254,7 @@ function sculptureOf(name: AnimalName): Sculpture {
 }
 
 /** Sculpts an animal in short slices ahead of its first move. */
-export async function sculptAhead(name: AnimalName) {
+async function sculptAhead(name: AnimalName) {
   const work = sculpt(solidsOf(name));
   let since = performance.now();
   while (!sculptures.has(name)) {
@@ -348,4 +348,19 @@ export function drawAnimal(stage: Stage, width: number, height: number, name: An
   gl.uniform4fv(shader.uniform('uSmile'), [...smiles.flat(), 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 8));
   drawMesh(gl, mesh);
   gl.disable(gl.CULL_FACE);
+}
+
+/**
+ * Everything an animal's first frame needs, done without holding up the page.
+ * Returns whether this machine can draw it.
+ */
+export async function prepareAnimal(name: AnimalName): Promise<boolean> {
+  // A shader that fails to compile is reported by canPaint.
+  await Promise.all([compile(animalProgram).catch(() => {}), sculptAhead(name)]);
+  if (!canPaint(animalProgram)) return false;
+  await rehearse((stage, width, height) => {
+    // Once for each context: later calls find the shader built.
+    stage.once(`rehearsed ${name}`, () => { drawAnimal(stage, width, height, name, {}, 'light'); return true; });
+  });
+  return true;
 }

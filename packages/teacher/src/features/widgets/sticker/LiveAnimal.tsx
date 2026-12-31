@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { cn } from '@shared/utils/styles';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
-import { animalProgram, drawAnimal, HEADROOM, sculptAhead } from '../../scene3d/animals';
+import { drawAnimal, HEADROOM, prepareAnimal } from '../../scene3d/animals';
 import { ANIMALS, blend, PLEASED, type Pose } from '../../scene3d/animalModels';
-import { canPaint, compile, useScene } from '../../scene3d/stage';
+import { useScene } from '../../scene3d/stage';
 import { prefersReducedMotion } from '../../scene3d/webgl';
 import type { AnimalType } from './CustomStickerIcons';
 
@@ -67,9 +67,6 @@ const Tricks: React.FC<{ type: AnimalType; pokes: number; onDrawn: () => void }>
   );
 };
 
-/** Everything a first trick needs, done in slices too short to notice. */
-export const prepareAnimal = (type: AnimalType) => Promise.all([compile(animalProgram), sculptAhead(type)]);
-
 /**
  * The living animal, which takes over from its still picture. Each poke starts
  * its next trick, from whatever pose it is in.
@@ -80,10 +77,11 @@ const LiveAnimal: React.FC<{ type: AnimalType; pokes: number; onDrawn: () => voi
   useEffect(() => {
     let current = true;
     // Without WebGL the still picture stays.
-    void prepareAnimal(type).then(() => { if (current) setIsReady(canPaint(animalProgram)); });
+    void prepareAnimal(type).then((canDraw) => { if (current) setIsReady(canDraw); });
     return () => { current = false; };
   }, [type]);
   return isReady ? <Tricks {...props} /> : null;
 };
 
+export { prepareAnimal };
 export default LiveAnimal;

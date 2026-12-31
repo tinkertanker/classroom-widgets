@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useWorkspaceStore } from '../../../../store/workspaceStore';
-import { animalProgram, drawAnimal, sculptAhead } from '../../../scene3d/animals';
+import { drawAnimal, prepareAnimal } from '../../../scene3d/animals';
 import { ANIMALS, type AnimalName, type Pose } from '../../../scene3d/animalModels';
-import { canPaint, compile, paint } from '../../../scene3d/stage';
+import { paint } from '../../../scene3d/stage';
 import { prefersReducedMotion } from '../../../scene3d/webgl';
 
 const FRAMES = 12;
@@ -67,10 +67,9 @@ const RunningAnimal: React.FC<RunningAnimalProps> = ({ animal, isScared, onUnava
     if (!size) return;
     let current = true;
     void (async () => {
-      // A shader that fails to compile is reported by canPaint.
-      await Promise.all([compile(animalProgram).catch(() => {}), sculptAhead(animal)]);
+      const canDraw = await prepareAnimal(animal);
       if (!current) return;
-      if (!canPaint(animalProgram)) { onUnavailable(); return; }
+      if (!canDraw) { onUnavailable(); return; }
       const frame = Object.assign(document.createElement('canvas'), { width: size, height: size });
       const strip = Object.assign(document.createElement('canvas'), { width: size * FRAMES, height: size * 2 });
       for (let i = 0; i < FRAMES * 2; i++) {
