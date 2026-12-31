@@ -13,7 +13,7 @@ const MOST_CARDS = 8;
 
 // Lengths are CSS pixels with y down; the eye sits EYE in front of the page.
 const VERTEX = /* glsl */`
-uniform vec4 uPage, uBurst;
+uniform vec4 uPage, uBurst; uniform float uDark;
 #define uView uPage.xy
 #define uOrigin uPage.zw
 #define uTime uBurst.x
@@ -67,6 +67,8 @@ void main() {
   vNormal = tumble * n;
   vEdge = vec2(along, across);
   vColour = PAPER[gl_InstanceID % 8];
+  // The deep colours that show on a light board would sink into a dark one.
+  vColour = mix(vColour, vec3(1.0), uDark * 0.42 * (1.0 - dot(vColour, vec3(0.3, 0.6, 0.1))));
   vFoil = step(0.7, c.x);
   float end = ${SECONDS};
   vAlpha = uStill > 0.5 ? smoothstep(0.0, 0.25, uTime) * smoothstep(1.0, 0.6, uTime)
@@ -117,6 +119,7 @@ export function popConfetti(x: number, y: number, aim = 0): boolean {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.uniform4f(paper.uniform('uPage'), width, height, x, y);
     gl.uniform4f(paper.uniform('uBurst'), time, seed, aim, +still);
+    paper.number('uDark', +document.documentElement.classList.contains('dark'));
     // Read every frame, because the name grows as it appears and the board may be moved.
     const half = gl.drawingBufferWidth / width / 2;
     const cards = [...document.querySelectorAll('[data-winner]')].slice(0, MOST_CARDS).flatMap((name) => {

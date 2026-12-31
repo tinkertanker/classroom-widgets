@@ -53,6 +53,8 @@ export interface Program {
   /** Throws if the shaders do not work on this machine. */
   use(): void;
   uniform(name: string): WebGLUniformLocation | null;
+  /** Sets a float uniform, if it has changed since this last set it. */
+  number(name: string, value: number): void;
 }
 
 export function createProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string): Program {
@@ -66,6 +68,7 @@ export function createProgram(gl: WebGL2RenderingContext, vertex: string, fragme
   gl.linkProgram(program);
   const parallel = gl.getExtension('KHR_parallel_shader_compile');
   const locations = new Map<string, WebGLUniformLocation | null>();
+  const numbers = new Map<string, number>();
   return {
     isReady: () => !parallel || gl.isContextLost() || gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR),
     // Status is read on first use, not after linking, so the driver can compile
@@ -80,6 +83,11 @@ export function createProgram(gl: WebGL2RenderingContext, vertex: string, fragme
     uniform(name) {
       if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name));
       return locations.get(name)!;
+    },
+    number(name, value) {
+      if (numbers.get(name) === value) return;
+      numbers.set(name, value);
+      gl.uniform1f(this.uniform(name), value);
     }
   };
 }

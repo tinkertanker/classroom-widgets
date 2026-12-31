@@ -232,27 +232,27 @@ export function drawWheel(stage: Stage, width: number, height: number, view: Whe
   shader.use();
   gl.uniformMatrix4fv(shader.uniform('uCamera'), false, camera);
   gl.uniform3fv(shader.uniform('uEye'), eye);
-  gl.uniform1f(shader.uniform('uWedge'), TAU / view.names);
+  shader.number('uWedge', TAU / view.names);
   const part = (mesh: keyof typeof meshes, model: Mat4, colour: number[], options: { metal?: number; count?: number; orbit?: number; turn?: number; textured?: boolean; lamps?: number } = {}) => {
     gl.uniformMatrix4fv(shader.uniform('uModel'), false, model);
     gl.uniform3fv(shader.uniform('uColour'), colour);
-    gl.uniform1f(shader.uniform('uMetal'), options.metal ?? 0);
-    gl.uniform1f(shader.uniform('uCount'), options.count ?? 1);
-    gl.uniform1f(shader.uniform('uOrbit'), options.orbit ?? 0);
-    gl.uniform1f(shader.uniform('uTurn'), options.turn ?? 0);
-    gl.uniform1f(shader.uniform('uTextured'), options.textured ? 1 : 0);
-    gl.uniform1f(shader.uniform('uLamp'), options.lamps ?? -1);
+    shader.number('uMetal', options.metal ?? 0);
+    shader.number('uCount', options.count ?? 1);
+    shader.number('uOrbit', options.orbit ?? 0);
+    shader.number('uTurn', options.turn ?? 0);
+    shader.number('uTextured', options.textured ? 1 : 0);
+    shader.number('uLamp', options.lamps ?? -1);
     drawMesh(gl, meshes[mesh], options.count);
   };
   const brass = [1.0, 0.83, 0.5], steel = [0.95, 0.96, 1.0];
   // The wheel stands a little in front of the widget and shades it.
-  gl.uniform1f(shader.uniform('uShadow'), 0.3);
+  shader.number('uShadow', 0.3);
   gl.depthMask(false);
   part('face', multiply(translate(0.02, -0.05, -0.2), scale(1.27)), brass);
   gl.depthMask(true);
-  gl.uniform1f(shader.uniform('uShadow'), 0);
-  gl.uniform1f(shader.uniform('uReveal'), view.reveal);
-  gl.uniform1f(shader.uniform('uWinner'), -view.winner * TAU / view.names);
+  shader.number('uShadow', 0);
+  shader.number('uReveal', view.reveal);
+  shader.number('uWinner', -view.winner * TAU / view.names);
   part('face', ORIGIN, brass, { textured: true, turn: view.turn });
   part('rim', ORIGIN, brass, { metal: 1 });
   part('band', ORIGIN, brass, { metal: 1 });

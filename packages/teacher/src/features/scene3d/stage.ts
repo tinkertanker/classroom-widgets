@@ -2,7 +2,7 @@
 // Each picture is copied to its widget's own 2D canvas, so a widget at rest is
 // a plain bitmap, and any number of widgets share one context (browsers allow
 // about sixteen). The context is released soon after the last movement.
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { createPacer, openWebGL, type Program } from './webgl';
 
@@ -14,8 +14,10 @@ export interface Stage {
 
 let stage: (Stage & { canvas: HTMLCanvasElement }) | null = null;
 let release: ReturnType<typeof setTimeout> | undefined;
+let lastUsed = 0;
+const KEEP_MS = 10000;
 
-function openStage() {
+export function openStage() {
   if (stage && !stage.gl.isContextLost()) return stage;
   const canvas = document.createElement('canvas');
   const gl = openWebGL(canvas, { antialias: true });
@@ -32,6 +34,13 @@ function openStage() {
     }
   };
   return stage;
+}
+
+/** Whether this machine draws 3D at all. */
+export function has3D() {
+  if (!openStage()) return false;
+  releaseSoon();
+  return true;
 }
 
 /** Whether this machine can run a scene's shaders. If not, its widget stays flat. */
@@ -80,8 +89,13 @@ function closeStage() {
 }
 
 function releaseSoon() {
-  clearTimeout(release);
-  release = setTimeout(closeStage, 10000);
+  // Called for every picture, so it notes the time instead of moving the timer.
+  lastUsed = performance.now();
+  release ??= setTimeout(function check() {
+    const left = lastUsed + KEEP_MS - performance.now();
+    release = left > 0 ? setTimeout(check, left) : undefined;
+    if (!release) closeStage();
+  }, KEEP_MS);
 }
 
 /**
@@ -99,7 +113,7 @@ export function paint(target: HTMLCanvasElement, draw: (stage: Stage, width: num
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   draw(open, width, height);
   const context = target.getContext('2d')!;
-  context.clearRect(0, 0, width, height);
+  context.globalCompositeOperation = 'copy';
   context.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
   releaseSoon();
 }
@@ -125,13 +139,13 @@ export function useScene(draw: (stage: Stage, width: number, height: number, now
   const hiddenRef = useRef(false);
   const zoom = useWorkspaceStore((state) => state.scale) || 1;
 
-  const wake = useCallback(() => {
+  const start = useCallback((isFirst: boolean) => {
     if (frameRef.current) return;
     let last = 0;
     const loop = (now: number) => {
       frameRef.current = 0;
       const canvas = canvasRef.current;
-      if (!canvas || hiddenRef.current) return;
+      if (!canvas || !fullRef.current.width || hiddenRef.current) return;
       const paintAt = (share: number) => {
         const width = Math.round(fullRef.current.width * share), height = Math.round(fullRef.current.height * share);
         if (canvas.width !== width) canvas.width = width;
@@ -148,18 +162,22 @@ export function useScene(draw: (stage: Stage, width: number, height: number, now
       if (paintAt(share)) frameRef.current = requestAnimationFrame(loop);
       else if (share < 1) paintAt(1);
     };
-    frameRef.current = requestAnimationFrame(loop);
+    if (isFirst) loop(performance.now());
+    else frameRef.current = requestAnimationFrame(loop);
   }, []);
+  const wake = useCallback(() => start(false), [start]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const density = Math.min((devicePixelRatio || 1) * zoom, 2);
     const observer = new ResizeObserver(([{ contentRect }]) => {
       const width = Math.round(contentRect.width * density), height = Math.round(contentRect.height * density);
+      const isFirst = !fullRef.current.width;
       if (fullRef.current.width === width && fullRef.current.height === height) return;
       fullRef.current = { width, height };
-      wake();
+      // The first picture is drawn before the page shows the canvas, so it is never seen empty.
+      start(isFirst);
     });
     observer.observe(canvas);
     // Scrolled off the board, a scene stops, and catches up when it returns.
@@ -170,7 +188,7 @@ export function useScene(draw: (stage: Stage, width: number, height: number, now
     });
     sight.observe(canvas);
     return () => { observer.disconnect(); sight.disconnect(); };
-  }, [wake, zoom]);
+  }, [start, wake, zoom]);
 
   useEffect(() => () => {
     cancelAnimationFrame(frameRef.current);

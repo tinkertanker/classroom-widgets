@@ -5,7 +5,7 @@ import { createMesh, drawMesh, LIGHTING, multiply, perspective, rotate, translat
 import { diePose, TRAY, type Throw } from './diceThrow';
 import type { Stage } from './stage';
 
-const COLOURS = [[0.7, 0.08, 0.15], [0.06, 0.28, 0.66], [0.02, 0.38, 0.21], [0.42, 0.15, 0.64], [0.68, 0.27, 0.01], [0.0, 0.35, 0.43]];
+const COLOURS = [[0.62, 0.05, 0.12], [0.05, 0.23, 0.57], [0.02, 0.36, 0.2], [0.42, 0.15, 0.64], [0.58, 0.22, 0.01], [0.0, 0.33, 0.41]];
 
 const VERTEX = /* glsl */`
 layout(location = 0) in vec3 aPosition; layout(location = 1) in vec3 aNormal;
@@ -24,10 +24,10 @@ ${LIGHTING}
 // How far p is inside the nearest pip of a face; the ace is larger, as on real dice.
 float pip(vec2 p, int value) {
   float d = 9.0;
-  if (value % 2 == 1) d = length(p) - (value == 1 ? 0.15 : 0.108);
-  if (value > 1) d = min(d, min(length(p - 0.235), length(p + 0.235)) - 0.108);
-  if (value > 3) d = min(d, length(abs(p) - 0.235) - 0.108);
-  if (value == 6) d = min(d, length(vec2(abs(p.x) - 0.235, p.y)) - 0.108);
+  if (value % 2 == 1) d = length(p) - (value == 1 ? 0.17 : 0.114);
+  if (value > 1) d = min(d, min(length(p - 0.258), length(p + 0.258)) - 0.114);
+  if (value > 3) d = min(d, length(abs(p) - 0.258) - 0.114);
+  if (value == 6) d = min(d, length(vec2(abs(p.x) - 0.258, p.y)) - 0.114);
   return -d;
 }
 void main() {

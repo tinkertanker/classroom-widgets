@@ -38,10 +38,20 @@ function close() {
   programs = new Map();
 }
 
+/** Fits the canvas to the page, with never more pixels than a full-HD projector shows. */
+function fit(target: HTMLCanvasElement) {
+  const density = Math.min(devicePixelRatio || 1, 1920 / innerWidth, 1080 / innerHeight) * pacer.share;
+  const width = Math.round(innerWidth * density), height = Math.round(innerHeight * density);
+  if (target.width !== width) target.width = width;
+  if (target.height !== height) target.height = height;
+}
+
 function open() {
   if (gl?.isContextLost()) close();
   if (gl) return gl;
   canvas = document.createElement('canvas');
+  // Sized before it has a context: resizing a drawing buffer holds up the page.
+  fit(canvas);
   gl = openWebGL(canvas, { antialias: false, depth: false });
   if (!gl) return null;
   canvas.setAttribute('aria-hidden', 'true');
@@ -101,11 +111,8 @@ function tick(now: number) {
   pacer.judge(gap);
   lastFrame = now;
   const width = innerWidth, height = innerHeight;
-  // Never more pixels than a full-HD projector shows.
-  const density = Math.min(devicePixelRatio || 1, 1920 / width, 1080 / height) * pacer.share;
-  const w = Math.round(width * density), h = Math.round(height * density);
-  if (canvas!.width !== w || canvas!.height !== h) { canvas!.width = w; canvas!.height = h; }
-  gl!.viewport(0, 0, w, h);
+  fit(canvas!);
+  gl!.viewport(0, 0, canvas!.width, canvas!.height);
   gl!.clear(gl!.COLOR_BUFFER_BIT);
   const still = prefersReducedMotion();
   effects = effects.filter(({ draw, program }) => draw({ gl: gl!, step, width, height, still }, program) && !gl!.isContextLost());
