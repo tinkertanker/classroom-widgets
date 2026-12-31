@@ -23,7 +23,7 @@ export const randomiserState = (count, view) => {
 };
 
 // running: the timer has `seconds` left from page load; otherwise paused there.
-export const timerState = ({ seconds = 300, running = false, now = Date.now() } = {}) => ({
+export const timerState = ({ seconds = 300, running = false, now = Date.now(), creature } = {}) => ({
   timer: {
     endTime: running ? now + seconds * 1000 : null,
     initialTime: seconds,
@@ -35,6 +35,7 @@ export const timerState = ({ seconds = 300, running = false, now = Date.now() } 
   },
   soundMode: 'short',
   muted: true,
+  ...(creature && { creature }),
   segmentValues: ['00', String(Math.floor(seconds / 60)).padStart(2, '0'), String(seconds % 60).padStart(2, '0')],
 });
 

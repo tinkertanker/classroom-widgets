@@ -401,15 +401,15 @@ async function frameStats(page, cdp, ms, action) {
   };
 }
 
-async function timerRunning(env, surface) {
+async function timerRunning(env, surface, creature = undefined) {
   const now = Date.now();
-  const state = timerState({ seconds: 3600, running: true, now });
+  const state = timerState({ seconds: 3600, running: true, now, creature });
   const isPanel = surface === 'panel';
   const snapshot = isPanel ? panelSnapshot(WidgetType.TIMER, state) : null;
   const session = await openPage(env, {
     viewport: isPanel ? { width: 350, height: 415 } : BOARD_VIEWPORT,
     probe: { native: isPanel, snapshot, watch: [{ name: 'timer', test: `() => document.querySelector('[data-testid="timer-face"]')` }] },
-    localStorage: isPanel ? {} : { [STORAGE_KEY]: JSON.stringify(timerBoard({ seconds: 3600, running: true, now })) },
+    localStorage: isPanel ? {} : { [STORAGE_KEY]: JSON.stringify(timerBoard({ seconds: 3600, running: true, now, creature })) },
   });
   const { page, cdp } = session;
   try {
@@ -637,6 +637,8 @@ export const SCENARIOS = {
   'wheel-spin-200': (env) => randomiserSpin(env, 200, 'board', 'wheel'),
   'panel-wheel-spin': (env) => randomiserSpin(env, 30, 'panel', 'wheel'),
   confetti,
+  // A build without 3D animals runs the hamster.
+  'timer-running-animal': (env) => timerRunning(env, 'board', 'cat'),
   'animals-restored': animalsRestored,
   'animal-click': (env) => pokeAnimals(env, 1),
   'animal-click-6': (env) => pokeAnimals(env, 6),
@@ -650,5 +652,5 @@ export const SCENARIOS = {
 };
 
 export const HEADLINE = ['board-empty', 'board-restored', 'launcher', 'panel-timer', 'panel-randomiser', 'open-timer', 'open-randomiser'];
-export const SCENE_3D = ['wheel-spin', 'wheel-spin-200', 'panel-wheel-spin', 'confetti', 'animals-restored', 'animal-click', 'animal-click-6', 'animal-drag', 'idle-wheel', 'idle-animals'];
+export const SCENE_3D = ['wheel-spin', 'wheel-spin-200', 'panel-wheel-spin', 'confetti', 'timer-running-animal', 'animals-restored', 'animal-click', 'animal-click-6', 'animal-drag', 'idle-wheel', 'idle-animals'];
 export const IN_USE = ['timer-running', 'panel-timer-running', 'randomiser-spin', 'randomiser-spin-200', 'randomiser-edit-200'];

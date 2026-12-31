@@ -43,7 +43,7 @@ describe('CreatureAnimation', () => {
     afterEach(() => {
       vi.useRealTimers();
       vi.restoreAllMocks();
-      delete (SVGElement.prototype as Partial<SVGElement>).animate;
+      delete (Element.prototype as Partial<Element>).animate;
     });
 
     const countTimeoutsOver = (ms: number) => {
@@ -56,7 +56,7 @@ describe('CreatureAnimation', () => {
     // moves, so a timeout planned from angle 0 would refire every few ms.
     it('does not keep waking when the runner cannot animate', () => {
       vi.useFakeTimers();
-      expect(typeof SVGElement.prototype.animate).not.toBe('function');
+      expect(typeof Element.prototype.animate).not.toBe('function');
       render(<CreatureAnimation progress={0.5} creature="hamster" />);
       expect(countTimeoutsOver(1000)).toBe(0);
     });
@@ -68,7 +68,7 @@ describe('CreatureAnimation', () => {
       let start!: () => void;
       const ready = new Promise<void>((resolve) => { start = resolve; });
       const animation = { currentTime: 0, pending: true, ready, cancel: vi.fn(), updatePlaybackRate: vi.fn() };
-      (SVGElement.prototype as unknown as { animate: () => unknown }).animate = () => animation;
+      (Element.prototype as unknown as { animate: () => unknown }).animate = () => animation;
 
       render(<CreatureAnimation progress={0.5} creature="hamster" />);
       expect(countTimeoutsOver(1000)).toBe(0);
@@ -84,7 +84,7 @@ describe('CreatureAnimation', () => {
 
     it('still runs where Animation.updatePlaybackRate is missing', () => {
       const animation = { currentTime: 0, pending: false, ready: Promise.resolve(), cancel: vi.fn(), playbackRate: 1 };
-      (SVGElement.prototype as unknown as { animate: () => unknown }).animate = () => animation;
+      (Element.prototype as unknown as { animate: () => unknown }).animate = () => animation;
       render(<CreatureAnimation progress={0.5} creature="fox" />);
       expect(animation.playbackRate).toBe(1.15);
     });

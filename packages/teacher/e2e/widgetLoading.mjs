@@ -15,7 +15,7 @@ const widgetEntries = Object.entries(manifest).filter(([source]) =>
   source.startsWith('src/features/widgets/') && source.endsWith('/index.tsx'));
 assert.ok(widgetEntries.length > 15, 'production manifest identifies the widget entry chunks');
 const scene3dFiles = Object.entries(manifest)
-  .filter(([source]) => /scene3d|PrizeWheel|LiveAnimal/.test(source)).map(([, entry]) => entry.file);
+  .filter(([source]) => /scene3d|PrizeWheel|LiveAnimal|RunningAnimal/.test(source)).map(([, entry]) => entry.file);
 assert.ok(scene3dFiles.length >= 4, 'production manifest identifies the 3D chunks');
 const evidence = prepareEvidence('widget-loading', ['widget-loading.txt', 'timer-restored.png']);
 const { step, write } = createStepLog(join(evidence, 'widget-loading.txt'));

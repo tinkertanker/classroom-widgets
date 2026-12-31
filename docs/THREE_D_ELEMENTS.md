@@ -1,7 +1,7 @@
 # 3D elements
 
-The wheel view of the Randomiser, confetti, fireworks, dice and animal stickers
-are drawn with hand-written WebGL2 in
+The wheel view of the Randomiser, confetti, fireworks, dice, animal stickers and
+the timer's running animals are drawn with hand-written WebGL2 in
 [`packages/teacher/src/features/scene3d/`](../packages/teacher/src/features/scene3d/).
 There is no 3D library: each element downloads 4 to 13 KB gzip on first use,
 and boards without one download none of it.
@@ -31,3 +31,8 @@ it or pokes it, so a board of animals loads and drags like a board of flat
 stickers. Three seconds after it appears, its shape and shaders are prepared
 in short slices, so that the first poke is answered at once. After changing `animalModels.ts` or the camera, redraw the stills:
 `node packages/teacher/scripts/animalPictures.mjs`.
+
+The timer's running animals (`RunningAnimal.tsx`) may be on screen all lesson,
+so they do not use the live loop. One stride is drawn once, twelve frames calm
+and twelve startled, onto a strip that a stepped CSS transform then plays
+without script or WebGL. If the code or WebGL is missing, a flat creature runs.

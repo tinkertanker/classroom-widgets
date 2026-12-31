@@ -1,19 +1,23 @@
 import React from 'react';
+import type { AnimalName } from '../../../scene3d/animalModels';
 
-export type CreatureId = 'hamster' | 'pip' | 'tortoise' | 'fox' | 'bee' | 'penguin';
+type FlatCreatureId = 'hamster' | 'pip' | 'tortoise' | 'fox' | 'bee';
+export type CreatureId = FlatCreatureId | AnimalName;
 
-export interface CreatureDefinition {
-  id: CreatureId;
+interface Creature {
   name: string;
   /** Multiplier applied to the base 120°/s lap speed. */
   speedFactor: number;
+}
+
+interface FlatCreature extends Creature {
   /** Artwork shown while the runner is on the remaining rainbow arc. */
   Calm: React.FC;
   /** Artwork shown while the runner is on the spent grey track. */
   Shocked: React.FC;
 }
 
-// All creatures share the hamster's local frame: centred on (0, 0), facing
+// All flat creatures share the hamster's local frame: centred on (0, 0), facing
 // -x (the direction of travel), feet on a baseline around y +4.5. The mount
 // transform in CreatureAnimation flips y so feet point outward on the ring.
 
@@ -299,69 +303,37 @@ const BeeShocked: React.FC = () => (
   </>
 );
 
-const PenguinBody: React.FC = () => (
-  <>
-    <path
-      d="M 0 -6.4 C 3.4 -6.4 4.6 -3.4 4.6 0 C 4.6 3 2.8 4.6 0 4.6 C -2.8 4.6 -4.6 3 -4.6 0 C -4.6 -3.4 -3.4 -6.4 0 -6.4 Z"
-      fill="#514b44"
-      stroke="#2d2926"
-      strokeWidth="0.8"
-    />
-    <ellipse cx="-0.2" cy="1.2" rx="3.1" ry="3.2" fill="#fdfcfb" />
-    <ellipse cx="-1.5" cy="-3.6" rx="2.4" ry="2" fill="#fdfcfb" />
-  </>
-);
-
-const PenguinCalm: React.FC = () => (
-  <>
-    <ellipse cx="-4" cy="0" rx="1" ry="2.7" transform="rotate(18 -4 0)" fill="#514b44" stroke="#2d2926" strokeWidth="0.5" className="dark:fill-warm-gray-600" />
-    <ellipse cx="4.2" cy="0" rx="1" ry="2.7" transform="rotate(-18 4.2 0)" fill="#514b44" stroke="#2d2926" strokeWidth="0.5" className="dark:fill-warm-gray-600" />
-    <ellipse cx="-1.8" cy="4.5" rx="1.5" ry="0.85" fill="#cc7d4a" stroke="#975230" strokeWidth="0.5" />
-    <ellipse cx="1.4" cy="4.8" rx="1.5" ry="0.85" fill="#cc7d4a" stroke="#975230" strokeWidth="0.5" />
-    <PenguinBody />
-    <circle cx="-2.5" cy="-3.9" r="0.65" fill="#2d2926" />
-    <circle cx="-0.6" cy="-3.9" r="0.65" fill="#2d2926" />
-    <circle cx="-2.7" cy="-4.1" r="0.24" fill="#fff" />
-    <circle cx="-0.8" cy="-4.1" r="0.24" fill="#fff" />
-    <ellipse cx="-3.2" cy="-2.9" rx="0.55" ry="0.35" fill="#e09494" opacity="0.65" />
-    <ellipse cx="0.4" cy="-2.9" rx="0.55" ry="0.35" fill="#e09494" opacity="0.65" />
-    <path d="M -1.6 -3 L -3.9 -2.3 L -1.6 -1.7 Z" fill="#cc7d4a" stroke="#975230" strokeWidth="0.4" strokeLinejoin="round" />
-  </>
-);
-
-const PenguinShocked: React.FC = () => (
-  <>
-    <g stroke="#514b44" strokeWidth="0.5" fill="none" strokeLinecap="round" className="dark:stroke-warm-gray-500">
-      <line x1="-3.4" y1="-7.4" x2="-4.6" y2="-9.2" />
-      <line x1="-1.4" y1="-8.2" x2="-1.9" y2="-10.4" />
-      <line x1="0.8" y1="-8.4" x2="0.8" y2="-10.8" />
-      <line x1="3" y1="-8.2" x2="3.5" y2="-10.4" />
-    </g>
-    <ellipse cx="-4.9" cy="-2.6" rx="1" ry="2.7" transform="rotate(48 -4.9 -2.6)" fill="#514b44" stroke="#2d2926" strokeWidth="0.5" className="dark:fill-warm-gray-600" />
-    <ellipse cx="5.1" cy="-2.6" rx="1" ry="2.7" transform="rotate(-48 5.1 -2.6)" fill="#514b44" stroke="#2d2926" strokeWidth="0.5" className="dark:fill-warm-gray-600" />
-    <ellipse cx="-2.4" cy="4.7" rx="1.5" ry="0.85" transform="rotate(-16 -2.4 4.7)" fill="#cc7d4a" stroke="#975230" strokeWidth="0.5" />
-    <ellipse cx="2" cy="4.7" rx="1.5" ry="0.85" transform="rotate(16 2 4.7)" fill="#cc7d4a" stroke="#975230" strokeWidth="0.5" />
-    <PenguinBody />
-    <circle cx="-2.5" cy="-3.9" r="0.9" fill="#fff" stroke="#2d2926" strokeWidth="0.3" />
-    <circle cx="-0.6" cy="-3.9" r="0.9" fill="#fff" stroke="#2d2926" strokeWidth="0.3" />
-    <circle cx="-2.5" cy="-3.9" r="0.42" fill="#2d2926" />
-    <circle cx="-0.6" cy="-3.9" r="0.42" fill="#2d2926" />
-    <path d="M -1.5 -3.2 L -3.9 -3.6 L -1.5 -2.4 Z" fill="#cc7d4a" stroke="#975230" strokeWidth="0.4" strokeLinejoin="round" />
-    <path d="M -1.5 -2.1 L -3.3 -0.6 L -1.5 -1.2 Z" fill="#cc7d4a" stroke="#975230" strokeWidth="0.4" strokeLinejoin="round" />
-    <path d="M 4.2 -8.2 C 5.1 -6.9 5.2 -6.1 4.2 -5.6 C 3.2 -6.1 3.3 -6.9 4.2 -8.2 Z" fill="#8fb8dd" />
-  </>
-);
-
-export const CREATURES: Record<CreatureId, CreatureDefinition> = {
-  hamster: { id: 'hamster', name: 'Hamster', speedFactor: 1, Calm: HamsterCalm, Shocked: HamsterShocked },
-  pip: { id: 'pip', name: 'Pip', speedFactor: 1, Calm: PipCalm, Shocked: PipShocked },
-  tortoise: { id: 'tortoise', name: 'Tortoise', speedFactor: 0.85, Calm: TortoiseCalm, Shocked: TortoiseShocked },
-  fox: { id: 'fox', name: 'Fox', speedFactor: 1.15, Calm: FoxCalm, Shocked: FoxShocked },
-  bee: { id: 'bee', name: 'Bee', speedFactor: 1, Calm: BeeCalm, Shocked: BeeShocked },
-  penguin: { id: 'penguin', name: 'Penguin', speedFactor: 1, Calm: PenguinCalm, Shocked: PenguinShocked }
+export const FLAT_CREATURES: Record<FlatCreatureId, FlatCreature> = {
+  hamster: { name: 'Hamster', speedFactor: 1, Calm: HamsterCalm, Shocked: HamsterShocked },
+  pip: { name: 'Pip', speedFactor: 1, Calm: PipCalm, Shocked: PipShocked },
+  tortoise: { name: 'Tortoise', speedFactor: 0.85, Calm: TortoiseCalm, Shocked: TortoiseShocked },
+  fox: { name: 'Fox', speedFactor: 1.15, Calm: FoxCalm, Shocked: FoxShocked },
+  bee: { name: 'Bee', speedFactor: 1, Calm: BeeCalm, Shocked: BeeShocked }
 };
 
-export const CREATURE_ORDER: CreatureId[] = ['hamster', 'pip', 'tortoise', 'fox', 'bee', 'penguin'];
+/** The 3D animals, drawn by RunningAnimal. */
+export const ANIMAL_CREATURES: Record<AnimalName, Creature> = {
+  cat: { name: 'Cat', speedFactor: 1 },
+  dog: { name: 'Dog', speedFactor: 1 },
+  bunny: { name: 'Bunny', speedFactor: 1.15 },
+  panda: { name: 'Panda', speedFactor: 0.9 },
+  penguin: { name: 'Penguin', speedFactor: 0.9 },
+  elephant: { name: 'Elephant', speedFactor: 0.8 },
+  frog: { name: 'Frog', speedFactor: 1.1 },
+  chick: { name: 'Chick', speedFactor: 1 }
+};
+
+// The hamster comes first because it runs on every new timer.
+const { hamster, ...otherFlatCreatures } = FLAT_CREATURES;
+const CREATURE_ORDER = Object.keys({ hamster, ...ANIMAL_CREATURES, ...otherFlatCreatures }) as CreatureId[];
+
+/** Runs where 3D is off. Neighbours differ, so each click still changes the runner. */
+export const flatStandIn = (animal: AnimalName): FlatCreatureId => {
+  const flat = Object.keys(FLAT_CREATURES) as FlatCreatureId[];
+  return flat[(Object.keys(ANIMAL_CREATURES).indexOf(animal) + 1) % flat.length];
+};
+
+export const isAnimal = (creature: CreatureId): creature is AnimalName => creature in ANIMAL_CREATURES;
 
 export function isCreatureId(value: unknown): value is CreatureId {
   return typeof value === 'string' && (CREATURE_ORDER as string[]).includes(value);

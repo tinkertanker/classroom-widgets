@@ -9,7 +9,9 @@
 // browser without WebGL, or whose driver rejects the shaders, shows a blank or
 // a board stuck under a night sky; a wheel opened after a draw on the reel
 // points at another name; one of two Celebrate widgets misses the show's end;
-// a damaged saved roll hangs the page. widgetLoading.mjs checks that boards
+// a damaged saved roll hangs the page; the timer's running animal costs a
+// frame of script, is lost on reload, or takes the timer down with it when its
+// code or WebGL is missing. widgetLoading.mjs checks that boards
 // without 3D download none of it, which only a production build can show.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -17,7 +19,7 @@ import { chromium } from 'playwright-core';
 import { createStepLog, newTeacherContext, prepareEvidence, startStack, waitUntil } from './harness.mjs';
 import { STORAGE_KEY, WidgetType, timerState, workspaceStorage } from './perf/fixtures.mjs';
 
-const evidence = prepareEvidence('scene3d', ['scene3d.txt', 'board.png', 'fireworks.png', 'reduced-motion.png', 'no-webgl.png', 'shaders-fail.png']);
+const evidence = prepareEvidence('scene3d', ['scene3d.txt', 'board.png', 'fireworks.png', 'reduced-motion.png', 'no-webgl.png', 'shaders-fail.png', 'timer-animal.png']);
 const { step, check, failures, write } = createStepLog(join(evidence, 'scene3d.txt'));
 const STAMP = 10, DICE = 28, CELEBRATE = 29;
 const at = (x, y, width, height) => ({ position: { x, y }, size: { width, height } });
@@ -299,6 +301,50 @@ try {
     for (const values of [[], [0, 9], 'x']) {
       const page = await openBoard([{ ...dice, state: { values, hasRolled: true } }]);
       await page.getByText('Ready to roll').waitFor({ timeout: 8000 });
+      await page.context().close();
+    }
+  });
+
+  const runner = (page) => page.getByRole('button', { name: /^Timer runner/ });
+  const runnerName = async (page) => (await runner(page).getAttribute('aria-label')).match(/runner: (\w+)/)[1];
+  const drawnRunner = (page) => page.locator('.react-draggable canvas').filter({ visible: true }).evaluateAll((all) => all.some((c) => getComputedStyle(c).opacity === '1' && c.width > c.height));
+  const nextRunner = (page) => runner(page).dispatchEvent('click');
+
+  await check('clicking the timer runner reaches a 3D animal, which is saved and runs without script', async () => {
+    const page = await openBoard([timer]);
+    await runner(page).waitFor();
+    assert.equal(await runnerName(page), 'Hamster');
+    await nextRunner(page);
+    assert.equal(await runnerName(page), 'Cat');
+    await waitUntil(() => drawnRunner(page), 'the cat is drawn');
+    await waitUntil(async () => (await saved(page, WidgetType.TIMER)).creature === 'cat', 'the cat is saved');
+    await page.reload();
+    await runner(page).waitFor();
+    assert.equal(await runnerName(page), 'Cat');
+    await waitUntil(() => drawnRunner(page), 'the cat is drawn again');
+    await page.waitForTimeout(1500);
+    assert.equal((await isStill(page, 3000)).draws, 0, 'running needs no WebGL');
+    await page.screenshot({ path: join(evidence, 'timer-animal.png') });
+    await page.context().close();
+  });
+
+  await check('a timer whose animal cannot load or draw keeps counting with a flat runner', async () => {
+    for (const kind of ['no code', 'no WebGL']) {
+      const page = await openBoard([], { init: kind === 'no WebGL' ? () => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type.startsWith('webgl') ? null : original.call(this, type, ...rest); };
+      } : undefined });
+      if (kind === 'no code') await page.route(/RunningAnimal/, (route) => route.abort());
+      await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [STORAGE_KEY, JSON.stringify(workspaceStorage([{ ...timer, state: timerState({ seconds: 300, running: true, creature: 'cat' }) }]))]);
+      await page.reload();
+      await runner(page).waitFor();
+      await waitUntil(async () => await runnerName(page) === 'Pip', `${kind}: a flat creature takes over`);
+      const face = page.locator('.react-draggable').filter({ has: page.getByTestId('timer-face') });
+      const before = await face.textContent();
+      await page.waitForTimeout(1500);
+      assert.notEqual(await face.textContent(), before, `${kind}: the timer keeps counting`);
+      await nextRunner(page);
+      assert.equal(await runnerName(page), 'Tortoise', `${kind}: a click still changes the runner`);
       await page.context().close();
     }
   });
