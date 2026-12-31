@@ -7,7 +7,7 @@ import { canPaint, useScene } from '../../scene3d/stage';
 import { diceProgram, drawDice } from '../../scene3d/dice';
 import { layOutDice, throwDice } from '../../scene3d/diceThrow';
 import { prefersReducedMotion } from '../../scene3d/webgl';
-import { knock } from '../../scene3d/sound';
+import { knock, readySound } from '../../scene3d/sound';
 
 interface DiceState {
   /** The numbers last rolled, one for each die on the tray. */
@@ -57,6 +57,7 @@ const Dice: React.FC<DiceProps> = ({ savedState, onStateChange }) => {
 
   const show = (next: number[], rolls: boolean) => {
     const still = !rolls || !works || prefersReducedMotion();
+    if (!still) readySound();
     setThrown(still ? layOutDice(next, rolls) : throwDice(next));
     Object.assign(motion, { startedAt: still ? -Infinity : performance.now(), heard: 0 });
     setState({ values: next, hasRolled: rolls });

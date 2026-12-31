@@ -69,6 +69,8 @@ const playKnock = sound({ length: 0.07, filter: 'bandpass', from: 900, to: 320 }
 const playWhoosh = sound({ length: 0.8, filter: 'bandpass', from: 700, to: 2600 });
 const playBoom = sound({ length: 1.1, filter: 'lowpass', from: 420, to: 60 });
 
+/** Wakes the sound hardware, which takes a moment, ahead of a sound that must be on time. */
+export const readySound = () => { wake(1); };
 /** A die hitting the tray, 0 to 1 hard. */
 export const knock = (force: number) => playKnock(0.9 * force);
 export const whoosh = () => playWhoosh(0.05);

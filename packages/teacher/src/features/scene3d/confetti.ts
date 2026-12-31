@@ -68,7 +68,7 @@ void main() {
   vEdge = vec2(along, across);
   vColour = PAPER[gl_InstanceID % 8];
   // The deep colours that show on a light board would sink into a dark one.
-  vColour = mix(vColour, vec3(1.0), uDark * 0.42 * (1.0 - dot(vColour, vec3(0.3, 0.6, 0.1))));
+  vColour = mix(vColour, vec3(1.0), uDark * 0.62 * (1.0 - dot(vColour, vec3(0.3, 0.6, 0.1))));
   vFoil = step(0.7, c.x);
   float end = ${SECONDS};
   vAlpha = uStill > 0.5 ? smoothstep(0.0, 0.25, uTime) * smoothstep(1.0, 0.6, uTime)

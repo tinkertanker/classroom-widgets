@@ -5,7 +5,7 @@ import { createMesh, drawMesh, LIGHTING, multiply, perspective, rotate, translat
 import { diePose, TRAY, type Throw } from './diceThrow';
 import type { Stage } from './stage';
 
-const COLOURS = [[0.62, 0.05, 0.12], [0.05, 0.23, 0.57], [0.02, 0.36, 0.2], [0.42, 0.15, 0.64], [0.58, 0.22, 0.01], [0.0, 0.33, 0.41]];
+const COLOURS = [[0.62, 0.05, 0.12], [0.05, 0.23, 0.57], [0.02, 0.36, 0.2], [0.42, 0.15, 0.64], [0.54, 0.2, 0.01], [0.0, 0.33, 0.41]];
 
 const VERTEX = /* glsl */`
 layout(location = 0) in vec3 aPosition; layout(location = 1) in vec3 aNormal;
