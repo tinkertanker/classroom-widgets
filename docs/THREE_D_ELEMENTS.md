@@ -12,6 +12,11 @@ and boards without one download none of it.
   animal. Each picture is copied to its widget's own 2D canvas, so a widget at
   rest is a plain bitmap. `useScene` runs frames only while its `draw` function
   returns `true`.
+- Without a graphics card, `stage.ts` skips edge smoothing while a picture moves
+  and smooths it once at rest. Below 30 frames a second it also lowers the
+  resolution of moving pictures, on any machine. Pictures at rest are always at
+  full resolution. Check large widgets as well as default ones for speed: at
+  900x650 smoothing alone took the wheel from about 47 to 10 frames a second.
 - Both contexts are released ten seconds after their last frame and reopened
   when needed.
 

@@ -32,7 +32,7 @@ try {
       };
       const encode = (canvas, quality) => canvas.toDataURL('image/webp', quality).split(',')[1];
       names.forEach((name, i) => {
-        paint(large, (stage, width, height) => drawAnimal(stage, width, height, name, {}, theme));
+        paint(large, (stage, width, height) => drawAnimal(stage, width, height, name, {}, theme), true);
         cut(strip, i * cell, cell);
         const single = Object.assign(document.createElement('canvas'), { width: still, height: still });
         cut(single, 0, still);

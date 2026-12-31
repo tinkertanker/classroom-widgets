@@ -73,7 +73,7 @@ const RunningAnimal: React.FC<RunningAnimalProps> = ({ animal, isScared, onUnava
       const frame = Object.assign(document.createElement('canvas'), { width: size, height: size });
       const strip = Object.assign(document.createElement('canvas'), { width: size * FRAMES, height: size * 2 });
       for (let i = 0; i < FRAMES * 2; i++) {
-        paint(frame, (stage, width, height) => drawAnimal(stage, width, height, animal, stride(animal, (i % FRAMES) / FRAMES, i >= FRAMES), theme));
+        paint(frame, (stage, width, height) => drawAnimal(stage, width, height, animal, stride(animal, (i % FRAMES) / FRAMES, i >= FRAMES), theme), true);
         strip.getContext('2d')!.drawImage(frame, (i % FRAMES) * size, Math.floor(i / FRAMES) * size);
         // Spread out, so that starting a timer never holds up the page.
         await new Promise((done) => { setTimeout(done); });

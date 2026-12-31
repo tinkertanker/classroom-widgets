@@ -78,7 +78,8 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
 
   const { canvasRef, wake } = useScene((stage, width, height, now) => {
     const size = height > 900 ? 1600 : height > 420 ? 1024 : 768;
-    if (face.current?.wedges !== wedges || face.current.size !== size) {
+    // A sharper face than needed is kept, so a drop in resolution repaints nothing.
+    if (face.current?.wedges !== wedges || face.current.size < size) {
       const font = getComputedStyle(canvasRef.current!).fontFamily;
       face.current = { canvas: paintFace(wedges, size, font), wedges, size };
     }
