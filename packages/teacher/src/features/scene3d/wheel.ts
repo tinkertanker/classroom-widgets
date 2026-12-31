@@ -195,6 +195,28 @@ export const pegCount = (names: number) => {
 
 export const wheelProgram = ({ gl, once }: Stage) => once('wheel', () => createProgram(gl, VERTEX, FRAGMENT));
 
+// What never moves is worked out once, not on every frame.
+const SHADOW = multiply(translate(0.02, -0.05, -0.2), scale(1.27));
+const LAMP = multiply(translate(0, 0, 0.09), scale(0.024));
+const PEG = scale(0.017, 0.017, 0.075);
+const PIN = multiply(translate(1.14, 0, 0.175), scale(0.035));
+const brass = [1.0, 0.83, 0.5], steel = [0.95, 0.96, 1.0];
+
+function lookFrom(aspect: number) {
+  const fov = 0.6, spin = -0.42, tilt = 0.12;
+  const distance = 1.2 / Math.tan(fov / 2) / Math.min(1, aspect * 0.98);
+  return {
+    aspect,
+    camera: multiply(
+      perspective(fov, aspect, 0.1, 20),
+      translate(-0.06, 0, -distance),
+      rotate(tilt, 0, 0), rotate(0, spin, 0)
+    ),
+    eye: [Math.sin(-spin) * distance, Math.sin(tilt) * distance, Math.cos(spin) * distance]
+  };
+}
+let sight = lookFrom(1);
+
 export function drawWheel(stage: Stage, width: number, height: number, view: WheelView) {
   const { gl, once } = stage, shader = wheelProgram(stage);
   const meshes = once('wheel-meshes', () => ({
@@ -225,19 +247,11 @@ export function drawWheel(stage: Stage, width: number, height: number, view: Whe
   }
   gl.bindTexture(gl.TEXTURE_2D, textures.get(view.face)!);
 
-  const aspect = width / height, fov = 0.6;
-  const distance = 1.2 / Math.tan(fov / 2) / Math.min(1, aspect * 0.98);
-  const spin = -0.42, tilt = 0.12;
-  const camera = multiply(
-    perspective(fov, aspect, 0.1, 20),
-    translate(-0.06, 0, -distance),
-    rotate(tilt, 0, 0), rotate(0, spin, 0)
-  );
-  const eye = [Math.sin(-spin) * distance, Math.sin(tilt) * distance, Math.cos(spin) * distance];
-
   shader.use();
-  gl.uniformMatrix4fv(shader.uniform('uCamera'), false, camera);
-  gl.uniform3fv(shader.uniform('uEye'), eye);
+  const aspect = width / height;
+  if (sight.aspect !== aspect) sight = lookFrom(aspect);
+  gl.uniformMatrix4fv(shader.uniform('uCamera'), false, sight.camera);
+  gl.uniform3fv(shader.uniform('uEye'), sight.eye);
   shader.number('uWedge', TAU / view.names);
   const [at, paint, ring, surface] = ['uModel', 'uColour', 'uRing', 'uSurface'].map(shader.uniform);
   const part = (mesh: keyof typeof meshes, model: Mat4, colour: number[], options: { metal?: number; count?: number; orbit?: number; turn?: number; textured?: boolean; lamps?: number } = {}) => {
@@ -247,11 +261,10 @@ export function drawWheel(stage: Stage, width: number, height: number, view: Whe
     gl.uniform3f(surface, options.metal ?? 0, options.textured ? 1 : 0, options.lamps ?? -1);
     drawMesh(gl, meshes[mesh], options.count);
   };
-  const brass = [1.0, 0.83, 0.5], steel = [0.95, 0.96, 1.0];
   // The wheel stands a little in front of the widget and shades it.
   shader.number('uShadow', 0.3);
   gl.depthMask(false);
-  part('face', multiply(translate(0.02, -0.05, -0.2), scale(1.27)), brass);
+  part('face', SHADOW, brass);
   gl.depthMask(true);
   shader.number('uShadow', 0);
   shader.number('uReveal', view.reveal);
@@ -260,9 +273,9 @@ export function drawWheel(stage: Stage, width: number, height: number, view: Whe
   part('rim', ORIGIN, brass, { metal: 1 });
   part('band', ORIGIN, brass, { metal: 1 });
   part('hub', ORIGIN, [0.93, 0.25, 0.3]);
-  part('knob', multiply(translate(0, 0, 0.09), scale(0.024)), [1, 0.8, 0.4], { count: LAMPS, orbit: 1.03, turn: TAU / LAMPS / 2, lamps: view.lamps });
+  part('knob', LAMP, [1, 0.8, 0.4], { count: LAMPS, orbit: 1.03, turn: TAU / LAMPS / 2, lamps: view.lamps });
   const pegs = pegCount(view.names);
-  part('knob', scale(0.017, 0.017, 0.075), steel, { metal: 1, count: pegs, orbit: 0.885, turn: view.turn + Math.PI / view.names });
+  part('knob', PEG, steel, { metal: 1, count: pegs, orbit: 0.885, turn: view.turn + Math.PI / view.names });
   part('pointer', multiply(translate(1.14, 0, 0.12), rotate(0, 0, view.bend), scale(1.05)), [0.98, 0.3, 0.24]);
-  part('knob', multiply(translate(1.14, 0, 0.175), scale(0.035)), brass, { metal: 1 });
+  part('knob', PIN, brass, { metal: 1 });
 }
