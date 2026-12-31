@@ -3,7 +3,6 @@ import { useWorkspaceStore } from '../../../../store/workspaceStore';
 import { drawAnimal, prepareAnimal } from '../../../scene3d/animals';
 import { ANIMALS, type AnimalName, type Pose } from '../../../scene3d/animalModels';
 import { paint } from '../../../scene3d/stage';
-import { prefersReducedMotion } from '../../../scene3d/webgl';
 
 const FRAMES = 12;
 const STRIDE_MS = 480;
@@ -38,6 +37,9 @@ function stride(name: AnimalName, at: number, isScared: boolean): Pose {
 export interface RunningAnimalProps {
   animal: AnimalName;
   isScared: boolean;
+  /** Stands instead of striding, for reduced motion. */
+  isStill: boolean;
+  onDrawn: () => void;
   onUnavailable: () => void;
 }
 
@@ -46,7 +48,7 @@ export interface RunningAnimalProps {
  * is drawn once, frame by frame, onto a strip, and the compositor then steps
  * through the strip without any script or WebGL.
  */
-const RunningAnimal: React.FC<RunningAnimalProps> = ({ animal, isScared, onUnavailable }) => {
+const RunningAnimal: React.FC<RunningAnimalProps> = ({ animal, isScared, isStill, onDrawn, onUnavailable }) => {
   const theme = useWorkspaceStore((state) => state.theme);
   const zoom = useWorkspaceStore((state) => state.scale) || 1;
   const cellRef = useRef<HTMLDivElement>(null);
@@ -73,7 +75,7 @@ const RunningAnimal: React.FC<RunningAnimalProps> = ({ animal, isScared, onUnava
       const frame = Object.assign(document.createElement('canvas'), { width: size, height: size });
       const strip = Object.assign(document.createElement('canvas'), { width: size * FRAMES, height: size * 2 });
       for (let i = 0; i < FRAMES * 2; i++) {
-        paint(frame, (stage, width, height) => drawAnimal(stage, width, height, animal, stride(animal, (i % FRAMES) / FRAMES, i >= FRAMES), theme), true);
+        paint(frame, (stage, width, height) => drawAnimal(stage, width, height, animal, stride(animal, (i % FRAMES) / FRAMES, i >= FRAMES), theme));
         strip.getContext('2d')!.drawImage(frame, (i % FRAMES) * size, Math.floor(i / FRAMES) * size);
         // Spread out, so that starting a timer never holds up the page.
         await new Promise((done) => { setTimeout(done); });
@@ -84,18 +86,19 @@ const RunningAnimal: React.FC<RunningAnimalProps> = ({ animal, isScared, onUnava
       shown.height = strip.height;
       shown.getContext('2d')!.drawImage(strip, 0, 0);
       setIsDrawn(true);
+      onDrawn();
     })();
     return () => { current = false; };
-  }, [animal, theme, size, onUnavailable]);
+  }, [animal, theme, size, onDrawn, onUnavailable]);
 
   useEffect(() => {
-    if (prefersReducedMotion()) return;
+    if (isStill) return;
     const steps = stripRef.current!.animate(
       [{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }],
       { duration: STRIDE_MS, iterations: Infinity, easing: `steps(${FRAMES})` }
     );
     return () => steps.cancel();
-  }, []);
+  }, [isStill]);
 
   return (
     <div ref={cellRef} className="absolute inset-0 overflow-hidden">

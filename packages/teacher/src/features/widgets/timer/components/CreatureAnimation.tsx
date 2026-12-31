@@ -1,6 +1,5 @@
-import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { cn } from '@shared/utils/styles';
-import { ANIMAL_CREATURES, FLAT_CREATURES, flatStandIn, isAnimal, type CreatureId } from './creatures';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ANIMAL_CREATURES, FLAT_CREATURES, flatStandIn, isAnimal, type CreatureId, type FlatCreature } from './creatures';
 import type { RunningAnimalProps } from './RunningAnimal';
 
 // If its code cannot be fetched, a flat creature runs and the timer carries on.
@@ -59,6 +58,13 @@ export const msUntilArcCrossing = (angle: number, progress: number, speedFactor:
   return (degrees / (DEGREES_PER_SECOND * speedFactor)) * 1000 + ARC_CROSSING_MARGIN_MS;
 };
 
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+const watchReducedMotion = (onChange: () => void) => {
+  const query = window.matchMedia?.(REDUCED_MOTION);
+  query?.addEventListener('change', onChange);
+  return () => query?.removeEventListener('change', onChange);
+};
+
 const runnerAngle = (animation: Animation | null): number => {
   const elapsed = animation?.currentTime;
   return typeof elapsed === 'number' ? -(elapsed / 1000) * DEGREES_PER_SECOND : 0;
@@ -68,20 +74,28 @@ export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
   ({ progress, creature, onCreatureClick }) => {
     // Without WebGL a flat creature runs in each 3D animal's place.
     const [has3D, setHas3D] = useState(true);
-    const animal = has3D && isAnimal(creature) ? creature : null;
-    const flat = FLAT_CREATURES[isAnimal(creature) ? flatStandIn(creature) : creature];
-    const { name, speedFactor } = animal ? ANIMAL_CREATURES[animal] : flat;
+    const animal = has3D && isAnimal(creature) ? ANIMAL_CREATURES[creature] : null;
+    const { name, speedFactor } = animal ?? FLAT_CREATURES[isAnimal(creature) ? flatStandIn(creature) : creature];
+    // The flat creature runs on until the animal that replaces it is drawn.
+    const [isAnimalDrawn, setIsAnimalDrawn] = useState(false);
+    const lastFlatRef = useRef<FlatCreature | null>(null);
+    if (!animal) lastFlatRef.current = FLAT_CREATURES[isAnimal(creature) ? flatStandIn(creature) : creature];
+    const flat = animal && isAnimalDrawn ? null : lastFlatRef.current;
+    const isStill = useSyncExternalStore(watchReducedMotion, () => Boolean(window.matchMedia?.(REDUCED_MOTION).matches));
+    const [hasChanged, setHasChanged] = useState(false);
     const runnerRef = useRef<HTMLDivElement>(null);
     const turnOff3D = useCallback(() => setHas3D(false), []);
+    const showAnimal = useCallback(() => setIsAnimalDrawn(true), []);
     const animationRef = useRef<Animation | null>(null);
     const artOnColoredArcRef = useRef(isCreatureOnColoredArc(0, progress));
     const [isOnColoredArc, setIsOnColoredArc] = useState(artOnColoredArcRef.current);
 
     // The compositor turns the runner, so no script runs per frame. The
-    // animation's current time is where the runner is drawn.
+    // animation's current time is where the runner is drawn. With reduced
+    // motion it stands at the top, where the coloured arc begins.
     useEffect(() => {
       const runner = runnerRef.current;
-      if (!runner || typeof runner.animate !== 'function') {
+      if (isStill || !runner || typeof runner.animate !== 'function') {
         return;
       }
 
@@ -94,7 +108,7 @@ export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
         animation.cancel();
         animationRef.current = null;
       };
-    }, []);
+    }, [isStill]);
 
     // Changing the playback rate keeps the current position, so switching to
     // a creature with a different speedFactor mid-run doesn't make the runner jump.
@@ -108,7 +122,7 @@ export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
       } else {
         animation.playbackRate = speedFactor;
       }
-    }, [speedFactor]);
+    }, [speedFactor, isStill]);
 
     // Swap calm/shocked art when the runner crosses an end of the coloured
     // arc, waking only at those crossings and when the arc shrinks.
@@ -146,23 +160,9 @@ export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
         active = false;
         clearTimeout(timeout);
       };
-    }, [progress, speedFactor]);
+    }, [progress, speedFactor, isStill]);
 
-    const StateArt = isOnColoredArc ? flat.Calm : flat.Shocked;
-    const clickProps = onCreatureClick && {
-      className: 'no-drag',
-      style: { pointerEvents: 'auto', cursor: 'pointer' } as const,
-      onClick: onCreatureClick,
-      onKeyDown: (event: React.KeyboardEvent) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          onCreatureClick();
-        }
-      },
-      role: 'button',
-      tabIndex: 0,
-      'aria-label': `Timer runner: ${name}. Click to change creature.`
-    };
+    const FlatArt = flat && (isOnColoredArc ? flat.Calm : flat.Shocked);
 
     // The runner is its own layer over the timer face, and an animated
     // transform turns it about the centre, which needs no layout or repaint,
@@ -173,25 +173,39 @@ export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
         className="absolute inset-0 pointer-events-none"
         style={{ transform: 'rotate(0deg)', containerType: 'size' }}
       >
-        {animal ? (
+        {FlatArt && (
+          <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" aria-hidden="true">
+            {/* Anchor sits 5 units inside the ring stroke so the runner rides the track. */}
+            <g transform="translate(50, 13) scale(0.9, -0.9)">
+              <FlatArt />
+            </g>
+          </svg>
+        )}
+        {animal && (
           // Sized in the face's units, of which its shorter side has 100. The
           // animal runs on the inside of the ring, so at the top it is upside down.
           <div className="absolute left-1/2" style={{ width: '22cqmin', height: '22cqmin', top: 'calc(50% - 43cqmin)', transform: 'translateX(-50%) rotate(180deg)' }}>
             <Suspense fallback={null}>
-              <RunningAnimal animal={animal} isScared={!isOnColoredArc} onUnavailable={turnOff3D} />
+              <RunningAnimal animal={animal.animal} isScared={!isOnColoredArc} isStill={isStill} onDrawn={showAnimal} onUnavailable={turnOff3D} />
             </Suspense>
-            {/* As large as the flat creatures' hit area, and as far from the digits, which pause the timer. */}
-            <div {...clickProps} className={cn('absolute inset-x-[11%] bottom-0 h-[78%] rounded-full', clickProps?.className)} />
           </div>
-        ) : (
-          <svg className="h-full w-full" viewBox="0 0 100 100">
-            {/* Anchor sits 5 units inside the ring stroke so the runner rides the track. */}
-            <g transform="translate(50, 13) scale(0.9, -0.9)" {...clickProps}>
-              {/* Invisible hit area — the drawn shapes are too thin to be a fair click target. */}
-              {onCreatureClick && <circle cx="0" cy="-1" r="9.5" fill="transparent" />}
-              <StateArt />
-            </g>
-          </svg>
+        )}
+        {onCreatureClick && (
+          <>
+            {/* The drawn shapes are too thin to be a fair click target. The digits, which pause the timer, stay clear of it. */}
+            <button
+              type="button"
+              className="no-drag pointer-events-auto absolute left-1/2 -translate-x-1/2 cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500"
+              style={{ width: '17.1cqmin', height: '17.1cqmin', top: 'calc(50% - 44.65cqmin)' }}
+              onClick={() => {
+                if (!animal) setIsAnimalDrawn(false);
+                setHasChanged(true);
+                onCreatureClick();
+              }}
+              aria-label={`Timer runner: ${name}. Click to change creature.`}
+            />
+            <span className="sr-only" role="status">{hasChanged && name}</span>
+          </>
         )}
       </div>
     );
