@@ -13,6 +13,17 @@ const stickerLabels: Record<keyof typeof CustomStickerIcons, string> = {
   check: 'Check',
 };
 
+// Each in one of the colours it can have on the board. The rainbow brings its own.
+const stickerColours: Partial<Record<keyof typeof CustomStickerIcons, string>> = {
+  thumbsup: 'text-blue-500',
+  heart: 'text-pink-500',
+  star: 'text-yellow-500',
+  smile: 'text-orange-500',
+  arrow: 'text-purple-500',
+  marker: 'text-pink-500',
+  check: 'text-emerald-500'
+};
+
 interface StickerPaletteProps {
   selectedStickerType: string;
   setSelectedStickerType: (type: string) => void;
@@ -28,15 +39,12 @@ const StickerPalette: React.FC<StickerPaletteProps> = ({
   stickerMode,
   onClose
 }) => {
-  const iconColor = 'text-warm-gray-600 dark:text-warm-gray-400';
-
   const stickerTypes = Object.entries(CustomStickerIcons).map(([type, Icon]) => ({
     type,
     label: stickerLabels[type as keyof typeof CustomStickerIcons],
     picture: (
       <Icon
-        className={`w-12 h-12 ${iconColor} transition-all duration-200 group-hover:drop-shadow-lg`}
-        style={(type === 'fire' || type === 'smile') ? { filter: 'grayscale(100%)' } : undefined}
+        className={`w-12 h-12 ${stickerColours[type as keyof typeof CustomStickerIcons] ?? ''} transition-all duration-200 group-hover:drop-shadow-lg`}
       />
     )
   }));

@@ -288,7 +288,7 @@ const marksOf = (figure: Figure) => {
 export const hinge = ([x, y, z]: Vec3, turn: Mat4) => multiply(translate(x, y, z), turn, translate(-x, -y, -z));
 
 /** Dark on a light board and light on a dark one, so white and black fur both show. */
-export const OUTLINE = { light: [0.36, 0.27, 0.22], dark: [0.93, 0.89, 0.84] };
+export const OUTLINE = { light: [0.27, 0.19, 0.15], dark: [0.93, 0.89, 0.84] };
 
 /** The height a sticker's box shows, from under the feet to over the tallest ears. */
 const BOX = 2.72;
@@ -371,7 +371,7 @@ export function drawFigure(stage: Stage, width: number, height: number, figure: 
   gl.uniformMatrix4fv(shader.uniform('uJoints'), false, JOINTS.flatMap((joint) => [...joints[joint]]));
   gl.uniform3fv(shader.uniform('uOutline'), OUTLINE[view.theme]);
   // Never thinner than a line that a small sticker can show.
-  gl.uniform1f(shader.uniform('uWidth'), Math.max(0.055, (2 * view.tall) / height));
+  gl.uniform1f(shader.uniform('uWidth'), Math.max(0.066, (2 * view.tall) / height));
   gl.uniform1i(shader.uniform('uMarks'), marks.count);
   gl.uniform4fv(shader.uniform('uAt'), marks.at);
   gl.uniform3fv(shader.uniform('uSize'), marks.size);
