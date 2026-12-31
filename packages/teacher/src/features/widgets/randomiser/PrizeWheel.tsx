@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useScene, canPaint } from '../../scene3d/stage';
 import { drawWheel, paintFace, pegCount, wheelProgram } from '../../scene3d/wheel';
 import { prefersReducedMotion } from '../../scene3d/webgl';
-import { tick } from '../../scene3d/sound';
+import { playTicks } from '../../scene3d/sound';
 import './prizeWheel.css';
 
 interface PrizeWheelProps {
@@ -35,9 +35,24 @@ function progressAt(time: number): number {
   return (top * push) / 2 + (top * (1 - push) / friction) * (1 - left ** friction);
 }
 
+/** The seconds at which a spin's pegs pass the pointer, leaving out those too close together to hear. */
+function tickTimes(from: number, to: number, seconds: number, wedge: number, pegGap: number): number[] {
+  const times: number[] = [];
+  let peg = Math.floor((from - wedge / 2) / pegGap);
+  for (let time = 0; time < seconds; time += 0.005) {
+    const next = Math.floor((from + (to - from) * progressAt(time / seconds) - wedge / 2) / pegGap);
+    if (next === peg || time - (times.at(-1) ?? -1) < 0.045) continue;
+    peg = next;
+    times.push(time);
+  }
+  return times;
+}
+
+let ruler: CanvasRenderingContext2D | null = null;
+
 /** How wide a name's longest line is, in ems, when it is split evenly over one, two and three lines. */
 function lineWidths(name: string, font: string): number[] {
-  const context = document.createElement('canvas').getContext('2d')!;
+  const context = ruler ??= document.createElement('canvas').getContext('2d')!;
   context.font = `700 100px ${font}`;
   const words = name.split(/(?<=-)|\s+/);
   const width = (from: number, to: number) => context.measureText(words.slice(from, to).join(' ')).width / 100;
@@ -72,7 +87,7 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
   const drawn = isSettled ? Math.max(names.indexOf(winner), 0) : 0;
   const motion = useRef({
     turn: drawn * wedge, from: 0, to: 0, startedAt: 0, last: 0, settledAt: 0,
-    bend: 0, swing: 0, winner: drawn, heard: 0, named: 0, still: false
+    bend: 0, swing: 0, winner: drawn, named: 0, still: false
   }).current;
   const face = useRef<{ canvas: HTMLCanvasElement; wedges: string[]; size: number } | null>(null);
 
@@ -97,10 +112,6 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
     const passed = Math.floor(pegs) - Math.floor((before - wedge / 2) / pegGap);
     const height3d = (pegs - Math.floor(pegs)) * pegGap * 0.9;
     const pushed = height3d < 0.055 ? -Math.max(height3d, 0.012) / 0.26 : 0;
-    if (passed > 0 && now - motion.heard > 45) {
-      tick();
-      motion.heard = now;
-    }
     if (passed > 1) motion.bend = -0.12 - 0.07 * (passed % 2);
     else if (pushed && isSpinning && motion.bend > pushed) { motion.bend = pushed; motion.swing = 0; }
     else {
@@ -140,7 +151,9 @@ const PrizeWheel: React.FC<PrizeWheelProps> = ({ names, winner, isSpinning, isSe
     const turns = Math.ceil(motion.turn / TAU) + 4 + Math.floor(Math.random() * 2);
     motion.to = (turns + (motion.winner + within) / wedges.length) * TAU;
     wake();
+    const stopTicks = motion.still ? null : playTicks(tickTimes(motion.from, motion.to, (duration - REST_MS) / 1000, wedge, pegGap));
     return () => {
+      stopTicks?.();
       // The draw's own timer decides when it ends; the wheel is there by then,
       // even if its tab was hidden or motion is reduced.
       motion.turn = motion.to % TAU;

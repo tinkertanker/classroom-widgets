@@ -514,7 +514,8 @@ const dragAnimal = (env) => boardAction(env, animalBoard(), async (page) => {
   await page.mouse.up();
 }, 1500);
 
-// Ten seconds of a board that nobody touches, after the wheel or reel has stopped.
+// Ten seconds of a board that nobody touches, after the wheel or reel has stopped
+// and, ten seconds later, let go of the graphics card.
 async function idleBoard(env, storage, before) {
   const session = await openPage(env, { probe: { watch: [toolbarWatch] }, localStorage: { [STORAGE_KEY]: JSON.stringify(storage) } });
   const { page, cdp } = session;
@@ -538,7 +539,7 @@ async function idleBoard(env, storage, before) {
 }
 const idleAfterSpin = (env) => idleBoard(env, randomiserBoard(30, { view: 'wheel' }), async (page) => {
   await clickText(page, 'Randomise!!');
-  await page.waitForTimeout(11000);
+  await page.waitForTimeout(22000);
 });
 
 async function animalsRestored(env) {

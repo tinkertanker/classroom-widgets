@@ -69,12 +69,14 @@ export function createProgram(gl: WebGL2RenderingContext, vertex: string, fragme
   const parallel = gl.getExtension('KHR_parallel_shader_compile');
   const locations = new Map<string, WebGLUniformLocation | null>();
   const numbers = new Map<string, number>();
+  let works = false;
   return {
     isReady: () => !parallel || gl.isContextLost() || gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR),
     // Status is read on first use, not after linking, so the driver can compile
     // in the background when a caller prepares a program ahead of time.
     use() {
-      if (!locations.size && !gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+      works ||= Boolean(gl.getProgramParameter(program, gl.LINK_STATUS)) || gl.isContextLost();
+      if (!works) {
         const logs = gl.getAttachedShaders(program)?.map((shader) => gl.getShaderInfoLog(shader)) ?? [];
         throw new Error(`Shader failed: ${gl.getProgramInfoLog(program)} ${logs.join(' ')}`);
       }

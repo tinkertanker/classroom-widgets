@@ -35,38 +35,74 @@ function render({ sampleRate }: AudioContext, { length, filter, from, to }: Burs
   return buffer;
 }
 
-/** A sound made once and then replayed, since a spin plays about seventy ticks. */
+/** Gets ready to play for some seconds, or returns null when the volume is off. */
+function wake(seconds: number): AudioContext | null {
+  if (!useAudioVolumeStore.getState().volume || typeof AudioContext === 'undefined') return null;
+  context ??= new AudioContext();
+  // It rests, or is about to, whenever no timer is waiting.
+  if (!rest) void context.resume();
+  lastSound = Math.max(lastSound, performance.now() + seconds * 1000);
+  // A context left running keeps the sound hardware awake.
+  rest ??= setTimeout(function check() {
+    const left = lastSound + 3000 - performance.now();
+    rest = left > 0 ? setTimeout(check, left) : undefined;
+    if (!rest) void context?.suspend();
+  }, 3000);
+  return context;
+}
+
+/** A sound made once and then replayed. */
 function sound(burst: Burst) {
   let buffer: AudioBuffer | null = null;
   return (volume: number) => {
-    const master = useAudioVolumeStore.getState().volume;
-    if (!master || typeof AudioContext === 'undefined') return;
-    context ??= new AudioContext();
-    // It rests, or is about to, whenever no timer is waiting.
-    if (!rest) void context.resume();
-    buffer ??= render(context, burst);
+    const awake = wake(burst.length);
+    if (!awake) return;
+    buffer ??= render(awake, burst);
     // A little higher or lower each time, so that repeats do not sound mechanical.
-    const source = new AudioBufferSourceNode(context, { buffer, playbackRate: 0.92 + 0.16 * Math.random() });
-    source.connect(new GainNode(context, { gain: volume * master })).connect(context.destination);
+    const source = new AudioBufferSourceNode(awake, { buffer, playbackRate: 0.92 + 0.16 * Math.random() });
+    source.connect(new GainNode(awake, { gain: volume * useAudioVolumeStore.getState().volume })).connect(awake.destination);
     source.start();
-    // A context left running keeps the sound hardware awake.
-    lastSound = performance.now();
-    rest ??= setTimeout(function check() {
-      const left = lastSound + 3000 - performance.now();
-      rest = left > 0 ? setTimeout(check, left) : undefined;
-      if (!rest) void context?.suspend();
-    }, 3000);
   };
 }
 
-const playTick = sound({ length: 0.035, filter: 'bandpass', from: 2600, to: 1400 });
 const playKnock = sound({ length: 0.07, filter: 'bandpass', from: 900, to: 320 });
 const playWhoosh = sound({ length: 0.8, filter: 'bandpass', from: 700, to: 2600 });
 const playBoom = sound({ length: 1.1, filter: 'lowpass', from: 420, to: 60 });
 
-/** A peg passing the wheel's pointer. */
-export const tick = () => playTick(0.5);
 /** A die hitting the tray, 0 to 1 hard. */
 export const knock = (force: number) => playKnock(0.9 * force);
 export const whoosh = () => playWhoosh(0.05);
 export const boom = (size: number) => playBoom(1.6 * size);
+
+const TICK_VOLUME = 0.5;
+let tick: Float32Array | null = null;
+
+/**
+ * Pegs passing the wheel's pointer, at the given seconds from now. A spin has
+ * about seventy, so they are mixed into one sound, which also keeps time when
+ * the picture cannot. Returns a function that stops them.
+ */
+export function playTicks(times: number[]): () => void {
+  const length = (times.at(-1) ?? 0) + 0.1, askedAt = performance.now(), awake = wake(length);
+  if (!awake || !times.length) return () => {};
+  const { sampleRate } = awake;
+  tick ??= render(awake, { length: 0.035, filter: 'bandpass', from: 2600, to: 1400 }).getChannelData(0);
+  const buffer = new AudioBuffer({ length: Math.ceil(length * sampleRate), sampleRate }), track = buffer.getChannelData(0);
+  for (const time of times) {
+    const from = Math.floor(time * sampleRate), loudness = 0.85 + 0.3 * Math.random();
+    for (let i = 0; i < tick.length; i++) track[from + i] += tick[i] * loudness;
+  }
+  const source = new AudioBufferSourceNode(awake, { buffer });
+  const gain = new GainNode(awake, { gain: TICK_VOLUME * useAudioVolumeStore.getState().volume });
+  source.connect(gain).connect(awake.destination);
+  const unwatch = useAudioVolumeStore.subscribe(({ volume }) => { gain.gain.value = TICK_VOLUME * volume; });
+  source.onended = unwatch;
+  let isStopped = false;
+  // The first sound of a session waits for the hardware, and then joins the wheel where it is.
+  void awake.resume().then(() => { if (!isStopped) source.start(0, (performance.now() - askedAt) / 1000); });
+  return () => {
+    isStopped = true;
+    unwatch();
+    source.disconnect();
+  };
+}

@@ -56,12 +56,16 @@ const RunningAnimal: React.FC<RunningAnimalProps> = ({ animal, isScared, isStill
       if (!canDraw) { onUnavailable(); return; }
       const frame = Object.assign(document.createElement('canvas'), { width: size, height: size });
       const strip = Object.assign(document.createElement('canvas'), { width: size * FRAMES, height: size * 2 });
+      let since = performance.now();
       for (let i = 0; i < FRAMES * 2; i++) {
         paint(frame, (stage, width, height) => drawRunner(stage, width, height, animal, (i % FRAMES) / FRAMES, i >= FRAMES, theme));
         strip.getContext('2d')!.drawImage(frame, (i % FRAMES) * size, Math.floor(i / FRAMES) * size);
         // Spread out, so that starting a timer never holds up the page.
-        await new Promise((done) => { setTimeout(done); });
-        if (!current) return;
+        if (performance.now() - since > 6) {
+          await new Promise((done) => { setTimeout(done); });
+          if (!current) return;
+          since = performance.now();
+        }
       }
       const shown = stripRef.current!;
       shown.width = strip.width;

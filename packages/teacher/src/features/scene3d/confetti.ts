@@ -111,7 +111,7 @@ export const prepareConfetti = () => prepare(VERTEX, FRAGMENT);
  */
 export function popConfetti(x: number, y: number, aim = 0): boolean {
   if (bursts >= MOST_BURSTS) return true;
-  let time = 0;
+  let time = 0, frames = 0, cards: number[] = [];
   const seed = Math.random() * 60000;
   const popped = run(VERTEX, FRAGMENT, ({ gl, step, width, height, still }, paper) => {
     time += step;
@@ -120,9 +120,9 @@ export function popConfetti(x: number, y: number, aim = 0): boolean {
     gl.uniform4f(paper.uniform('uPage'), width, height, x, y);
     gl.uniform4f(paper.uniform('uBurst'), time, seed, aim, +still);
     paper.number('uDark', +document.documentElement.classList.contains('dark'));
-    // Read every frame, because the name grows as it appears and the board may be moved.
+    // Read every frame while the name grows, then now and then, in case the board is moved.
     const half = gl.drawingBufferWidth / width / 2;
-    const cards = [...document.querySelectorAll('[data-winner]')].slice(0, MOST_CARDS).flatMap((name) => {
+    if (time < 0.4 || ++frames % 8 === 0) cards = [...document.querySelectorAll('[data-winner]')].slice(0, MOST_CARDS).flatMap((name) => {
       const { left, right, top, bottom } = name.getBoundingClientRect();
       return [(left + right) * half, (2 * height - top - bottom) * half, (right - left) * half, (bottom - top) * half];
     });

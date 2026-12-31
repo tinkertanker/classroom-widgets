@@ -31,7 +31,10 @@ export function wedgeInk(index: number, count: number): [string, string] {
 
 const VERTEX = /* glsl */`
 layout(location = 0) in vec3 aPosition; layout(location = 1) in vec3 aNormal;
-uniform mat4 uCamera, uModel; uniform float uCount, uOrbit, uTurn;
+uniform mat4 uCamera, uModel; uniform vec3 uRing;
+#define uCount uRing.x
+#define uOrbit uRing.y
+#define uTurn uRing.z
 out vec3 vWorld, vNormal; out vec2 vFace; flat out int vId;
 void main() {
   // Pegs and lamps repeat around the wheel at the radius uOrbit.
@@ -46,7 +49,10 @@ void main() {
 
 const FRAGMENT = /* glsl */`
 in vec3 vWorld, vNormal; in vec2 vFace; flat in int vId;
-uniform vec3 uEye, uColour; uniform float uMetal, uTextured, uLamp, uReveal, uWinner, uWedge, uShadow; uniform sampler2D uPaint;
+uniform vec3 uEye, uColour; uniform vec3 uSurface; uniform float uReveal, uWinner, uWedge, uShadow; uniform sampler2D uPaint;
+#define uMetal uSurface.x
+#define uTextured uSurface.y
+#define uLamp uSurface.z
 out vec4 colour;
 ${LIGHTING}
 void main() {
@@ -233,15 +239,12 @@ export function drawWheel(stage: Stage, width: number, height: number, view: Whe
   gl.uniformMatrix4fv(shader.uniform('uCamera'), false, camera);
   gl.uniform3fv(shader.uniform('uEye'), eye);
   shader.number('uWedge', TAU / view.names);
+  const [at, paint, ring, surface] = ['uModel', 'uColour', 'uRing', 'uSurface'].map(shader.uniform);
   const part = (mesh: keyof typeof meshes, model: Mat4, colour: number[], options: { metal?: number; count?: number; orbit?: number; turn?: number; textured?: boolean; lamps?: number } = {}) => {
-    gl.uniformMatrix4fv(shader.uniform('uModel'), false, model);
-    gl.uniform3fv(shader.uniform('uColour'), colour);
-    shader.number('uMetal', options.metal ?? 0);
-    shader.number('uCount', options.count ?? 1);
-    shader.number('uOrbit', options.orbit ?? 0);
-    shader.number('uTurn', options.turn ?? 0);
-    shader.number('uTextured', options.textured ? 1 : 0);
-    shader.number('uLamp', options.lamps ?? -1);
+    gl.uniformMatrix4fv(at, false, model);
+    gl.uniform3fv(paint, colour);
+    gl.uniform3f(ring, options.count ?? 1, options.orbit ?? 0, options.turn ?? 0);
+    gl.uniform3f(surface, options.metal ?? 0, options.textured ? 1 : 0, options.lamps ?? -1);
     drawMesh(gl, meshes[mesh], options.count);
   };
   const brass = [1.0, 0.83, 0.5], steel = [0.95, 0.96, 1.0];

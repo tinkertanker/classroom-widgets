@@ -76,8 +76,15 @@ function releaseSoon() {
 /** Compiles an effect's shaders ahead of time, such as while the wheel spins. */
 export function prepare(vertex: string, fragment: string) {
   if (!open()) return;
-  programOf(vertex, fragment);
+  const program = programOf(vertex, fragment);
   if (!frame) releaseSoon();
+  // Asking whether the shaders work can take several milliseconds, so it is
+  // done before the moment they are needed. `run` reports any fault.
+  const check = () => {
+    if (!program.isReady()) setTimeout(check, 50);
+    else try { program.use(); } catch { /* reported by run */ }
+  };
+  setTimeout(check, 50);
 }
 
 /**
