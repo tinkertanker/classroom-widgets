@@ -42,9 +42,10 @@ in short slices, so that the first poke is answered at once. After changing `ani
 
 The timer's running animals (`RunningAnimal.tsx`) may be on screen all lesson,
 so they do not use the live loop. One stride is drawn once, twelve frames calm
-and twelve startled, onto a strip that a stepped CSS transform then plays
-without script or WebGL. The strip is shown as an image: Chrome treats a canvas
-on screen as changed on every frame, which cost more than the flat hamster. If the code or WebGL is missing, a flat creature runs.
+and twelve startled, and packed into two looping PNGs (`animatedPng.ts`) that
+the browser plays by itself. A canvas on screen, or a second endless CSS
+animation for the legs, made a timer in a desktop panel cost more than the flat
+hamster. If the code or WebGL is missing, a flat creature runs.
 They run on bodies of their own, in `runners.ts`, because the sitting animals
 have no legs; only the head is shared. The widest digits begin 21 hundredths of
 the face in from its edge, so no runner may reach past 20. The paw button on the

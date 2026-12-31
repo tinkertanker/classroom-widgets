@@ -309,7 +309,8 @@ try {
 
   const runner = (page) => page.getByRole('button', { name: /^Timer runner/ });
   const runnerName = async (page) => (await runner(page).getAttribute('aria-label')).match(/runner: (\w+)/)[1];
-  const drawnRunner = (page) => page.locator('.react-draggable img[src^="blob:"]').evaluateAll((all) => all.some((strip) => getComputedStyle(strip).opacity === '1' && strip.naturalWidth > strip.naturalHeight));
+  const runnerArt = (page) => page.locator('.react-draggable img[src^="blob:"]').filter({ visible: true });
+  const drawnRunner = async (page) => await runnerArt(page).count() === 1;
   const nextRunner = (page) => runner(page).dispatchEvent('click');
 
   await check('clicking the timer runner reaches a 3D animal, which is saved and runs without script', async () => {
@@ -378,11 +379,13 @@ try {
     const page = await openBoard([{ ...timer, state: timerState({ seconds: 300, running: true, creature: 'cat' }) }]);
     await waitUntil(() => drawnRunner(page), 'the cat is drawn');
     const moving = () => page.evaluate(() => document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity && a.effect.target.closest('.react-draggable')).length);
-    assert.equal(await moving(), 2);
+    const strides = () => runnerArt(page).evaluate(async (picture) => (await (await fetch(picture.src)).text()).includes('acTL'));
+    assert.equal(await moving(), 1);
+    assert.equal(await strides(), true);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await waitUntil(async () => await moving() === 0, 'it stops');
+    await waitUntil(async () => await moving() === 0 && !await strides(), 'it stops');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await waitUntil(async () => await moving() === 2, 'it runs again');
+    await waitUntil(async () => await moving() === 1 && await strides(), 'it runs again');
     await page.context().close();
   });
 
