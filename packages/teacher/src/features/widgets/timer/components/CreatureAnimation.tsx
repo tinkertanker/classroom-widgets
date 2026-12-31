@@ -76,10 +76,12 @@ export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
     const [has3D, setHas3D] = useState(true);
     const animal = has3D && isAnimal(creature) ? ANIMAL_CREATURES[creature] : null;
     const { name, speedFactor } = animal ?? FLAT_CREATURES[isAnimal(creature) ? flatStandIn(creature) : creature];
-    // The flat creature runs on until the animal that replaces it is drawn.
+    // The flat creature runs on until the animal that replaces it is drawn. A
+    // timer that starts with an animal has a flat one stand in until then.
     const [isAnimalDrawn, setIsAnimalDrawn] = useState(false);
+    if (!animal && isAnimalDrawn) setIsAnimalDrawn(false);
     const lastFlatRef = useRef<FlatCreature | null>(null);
-    if (!animal) lastFlatRef.current = FLAT_CREATURES[isAnimal(creature) ? flatStandIn(creature) : creature];
+    if (!animal || !lastFlatRef.current) lastFlatRef.current = FLAT_CREATURES[isAnimal(creature) ? flatStandIn(creature) : creature];
     const flat = animal && isAnimalDrawn ? null : lastFlatRef.current;
     const isStill = useSyncExternalStore(watchReducedMotion, () => Boolean(window.matchMedia?.(REDUCED_MOTION).matches));
     const [hasChanged, setHasChanged] = useState(false);
@@ -205,7 +207,6 @@ export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
               className="no-drag pointer-events-auto absolute left-1/2 -translate-x-1/2 cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500"
               style={{ width: '17.1cqmin', height: '17.1cqmin', top: 'calc(50% - 44.65cqmin)' }}
               onClick={() => {
-                if (!animal) setIsAnimalDrawn(false);
                 setHasChanged(true);
                 onCreatureClick();
               }}

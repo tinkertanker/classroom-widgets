@@ -356,6 +356,37 @@ try {
     await page.context().close();
   });
 
+  await check('the timer ring always has a runner: on load, after a pause and across the picker', async () => {
+    const page = await openBoard([{ ...timer, state: timerState({ seconds: 300, running: true, creature: 'dog' }) }], {
+      init: () => {
+        window.emptyRing = 0;
+        const look = () => {
+          const ring = document.querySelector('[aria-label^="Timer runner:"]')?.parentElement;
+          const hasArt = ring && (ring.querySelector('svg') || [...ring.querySelectorAll('img')].some((picture) => getComputedStyle(picture).visibility === 'visible'));
+          if (ring && !hasArt) window.emptyRing++;
+          requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }
+    });
+    await waitUntil(() => drawnRunner(page), 'the dog is drawn');
+    assert.equal(await page.evaluate(() => window.emptyRing), 0, 'on load');
+    await page.getByRole('button', { name: 'Pause' }).dispatchEvent('click');
+    await waitUntil(async () => await runner(page).count() === 0, 'the runner leaves');
+    await page.getByRole('button', { name: 'Resume' }).dispatchEvent('click');
+    await waitUntil(() => drawnRunner(page), 'the dog is back');
+    assert.equal(await page.evaluate(() => window.emptyRing), 0, 'after a pause');
+    await page.getByTestId('timer-face').hover({ force: true });
+    await page.getByRole('button', { name: 'Choose timer runner' }).click();
+    const picker = page.getByRole('group', { name: 'Timer runner' });
+    for (const name of ['Hamster', 'Panda']) {
+      await picker.getByRole('button', { name, exact: true }).click();
+      await waitUntil(async () => await drawnRunner(page) === (name === 'Panda'), `the ${name} shows`);
+    }
+    assert.equal(await page.evaluate(() => window.emptyRing), 0, 'across the picker');
+    await page.context().close();
+  });
+
   await check('quick clicks on the timer runner do not freeze the page', async () => {
     const page = await openBoard([timer]);
     await runner(page).waitFor();

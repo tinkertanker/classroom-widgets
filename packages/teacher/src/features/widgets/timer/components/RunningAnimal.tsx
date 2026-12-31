@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useWorkspaceStore } from '../../../../store/workspaceStore';
 import type { AnimalName } from '../../../scene3d/animalModels';
 import { animatedPng } from '../../../scene3d/animatedPng';
@@ -7,6 +7,20 @@ import { paint } from '../../../scene3d/stage';
 
 const FRAMES = 12;
 const STRIDE_MS = 480;
+
+/** The strides drawn last, so that a timer resumes with its animal already there. */
+const strides = new Map<string, string[]>();
+const MOST_STRIDES = 4;
+
+function keep(key: string, urls: string[]) {
+  strides.delete(key);
+  strides.set(key, urls);
+  if (strides.size <= MOST_STRIDES) return;
+  // A picture already on screen stays there without its address.
+  const [oldest, unused] = strides.entries().next().value!;
+  strides.delete(oldest);
+  unused.forEach((url) => URL.revokeObjectURL(url));
+}
 
 export interface RunningAnimalProps {
   animal: AnimalName;
@@ -30,26 +44,35 @@ const RunningAnimal: React.FC<RunningAnimalProps> = ({ animal, isScared, isStill
   const isSizedRef = useRef(false);
   // The last animal keeps running until the next one is drawn.
   const [art, setArt] = useState<string[]>([]);
-  useEffect(() => () => art.forEach((url) => URL.revokeObjectURL(url)), [art]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const cell = cellRef.current!;
     const density = Math.min((devicePixelRatio || 1) * zoom, 2);
     let settled: ReturnType<typeof setTimeout> | undefined;
     // Drawn at the exact size it is shown, or it blurs. While the widget's
     // corner is dragged, the last picture is stretched.
-    const observer = new ResizeObserver(([{ contentRect }]) => {
+    const measure = () => setSize(Math.min(Math.round(parseFloat(getComputedStyle(cell).width) * density), 256));
+    if (!isSizedRef.current) measure();
+    isSizedRef.current = true;
+    const observer = new ResizeObserver(() => {
       clearTimeout(settled);
-      const show = () => setSize(Math.min(Math.round(contentRect.width * density), 256));
-      if (isSizedRef.current) settled = setTimeout(show, 250);
-      else show();
-      isSizedRef.current = true;
+      settled = setTimeout(measure, 250);
     });
-    observer.observe(cellRef.current!);
+    observer.observe(cell);
     return () => { observer.disconnect(); clearTimeout(settled); };
   }, [zoom]);
 
-  useEffect(() => {
+  // Before the browser paints, so that a kept stride leaves no frame without a runner.
+  useLayoutEffect(() => {
     if (!size) return;
+    const key = [animal, theme, size, isStill].join();
+    const show = (urls: string[]) => {
+      keep(key, urls);
+      setArt(urls);
+      onDrawn();
+    };
+    const kept = strides.get(key);
+    if (kept) { show(kept); return; }
     let current = true;
     void (async () => {
       const canDraw = await prepareRunner(animal);
@@ -78,8 +101,7 @@ const RunningAnimal: React.FC<RunningAnimalProps> = ({ animal, isScared, isStill
       })).catch(() => null);
       if (!current) { urls?.forEach((url) => URL.revokeObjectURL(url)); return; }
       if (!urls) { onUnavailable(); return; }
-      setArt(urls);
-      onDrawn();
+      show(urls);
     })();
     return () => { current = false; };
   }, [animal, theme, size, isStill, onDrawn, onUnavailable]);
