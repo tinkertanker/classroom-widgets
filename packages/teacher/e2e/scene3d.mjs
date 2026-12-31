@@ -17,9 +17,10 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createStepLog, newTeacherContext, prepareEvidence, startStack, waitUntil } from './harness.mjs';
+import { pretendGraphicsCard } from './graphicsCard.mjs';
 import { STORAGE_KEY, WidgetType, timerState, workspaceStorage } from './perf/fixtures.mjs';
 
-const evidence = prepareEvidence('scene3d', ['scene3d.txt', 'board.png', 'fireworks.png', 'reduced-motion.png', 'no-webgl.png', 'shaders-fail.png', 'timer-animal.png']);
+const evidence = prepareEvidence('scene3d', ['scene3d.txt', 'board.png', 'fireworks.png', 'reduced-motion.png', 'no-webgl.png', 'no-graphics-card.png', 'shaders-fail.png', 'timer-animal.png']);
 const { step, check, failures, write } = createStepLog(join(evidence, 'scene3d.txt'));
 const STAMP = 10, DICE = 28, CELEBRATE = 29;
 const at = (x, y, width, height) => ({ position: { x, y }, size: { width, height } });
@@ -32,7 +33,7 @@ const timer = { type: WidgetType.TIMER, ...at(1050, 260, 250, 306), state: timer
 let stack, browser;
 const errors = [];
 
-async function openBoard(widgets, { init, ...options } = {}) {
+async function openBoard(widgets, { init, hasCard = true, ...options } = {}) {
   const context = await newTeacherContext(browser, options);
   await context.addInitScript(([key, value]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, value); }, [STORAGE_KEY, JSON.stringify(workspaceStorage(widgets))]);
   // Counts every frame asked for and every WebGL draw.
@@ -45,6 +46,7 @@ async function openBoard(widgets, { init, ...options } = {}) {
       WebGL2RenderingContext.prototype[name] = function (...args) { window.work.draws++; return draw.apply(this, args); };
     }
   });
+  if (hasCard) await context.addInitScript(pretendGraphicsCard);
   if (init) await context.addInitScript(init);
   const page = await context.newPage();
   page.on('pageerror', (error) => errors.push(error.message));
@@ -322,9 +324,49 @@ try {
     await runner(page).waitFor();
     assert.equal(await runnerName(page), 'Cat');
     await waitUntil(() => drawnRunner(page), 'the cat is drawn again');
+    await runner(page).focus();
+    for (const name of ['Dog', 'Bunny']) {
+      await page.keyboard.press('Enter');
+      assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label').match(/runner: (\w+)/)?.[1]), name, 'focus stays on the runner');
+      await page.getByRole('status').filter({ hasText: name }).waitFor({ state: 'attached' });
+    }
     await page.waitForTimeout(1500);
     assert.equal((await isStill(page, 3000)).draws, 0, 'running needs no WebGL');
     await page.screenshot({ path: join(evidence, 'timer-animal.png') });
+    await page.context().close();
+  });
+
+  await check('a board saved with the flat penguin keeps it', async () => {
+    const page = await openBoard([{ ...timer, state: timerState({ seconds: 300, running: true, creature: 'penguin' }) }]);
+    await runner(page).waitFor();
+    assert.equal(await runnerName(page), 'Cartoon');
+    await page.waitForTimeout(1000);
+    assert.equal(await drawnRunner(page), false);
+    await page.context().close();
+  });
+
+  await check('with reduced motion the timer runner stands still, also when the setting changes', async () => {
+    const page = await openBoard([{ ...timer, state: timerState({ seconds: 300, running: true, creature: 'cat' }) }]);
+    await waitUntil(() => drawnRunner(page), 'the cat is drawn');
+    const moving = () => page.evaluate(() => document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity && a.effect.target.closest('.react-draggable')).length);
+    assert.equal(await moving(), 2);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await waitUntil(async () => await moving() === 0, 'it stops');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await waitUntil(async () => await moving() === 2, 'it runs again');
+    await page.context().close();
+  });
+
+  await check('without a graphics card the flat versions show', async () => {
+    const page = await openBoard([wheel(['Aisha', 'Ben', 'Chloe']), dice, animal, celebrate, { ...timer, state: timerState({ seconds: 300, running: true, creature: 'cat' }) }], { hasCard: false });
+    await page.getByRole('button', { name: 'Frog sticker' }).click();
+    await press(page, 'Roll');
+    await press(page, 'Randomise!!');
+    await page.getByRole('button', { name: 'Fireworks' }).click();
+    await page.getByRole('button', { name: 'Remove option' }).waitFor({ state: 'attached', timeout: 8000 });
+    await waitUntil(async () => await runnerName(page) === 'Pip', 'a flat creature runs');
+    assert.equal(await page.evaluate(() => window.work.draws), 0);
+    await page.screenshot({ path: join(evidence, 'no-graphics-card.png') });
     await page.context().close();
   });
 

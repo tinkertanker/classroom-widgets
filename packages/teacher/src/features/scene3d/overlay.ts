@@ -1,6 +1,6 @@
 // One canvas over the whole page for confetti and fireworks. It exists only
 // while something is in the air: an idle board has no canvas and no frames.
-import { createProgram, prefersReducedMotion, type Program } from './webgl';
+import { createPacer, createProgram, openWebGL, prefersReducedMotion, type Program } from './webgl';
 
 /** Draws one frame and returns whether the effect needs another. */
 type Effect = (frame: {
@@ -28,8 +28,7 @@ let programs = new Map<string, Program>();
 let effects: { draw: Effect; program: Program }[] = [];
 let frame = 0;
 let release: ReturnType<typeof setTimeout> | undefined;
-let resolution = 1;
-let slowFrames = 0;
+let pacer = createPacer();
 let lastFrame = 0;
 
 function close() {
@@ -43,7 +42,7 @@ function open() {
   if (gl?.isContextLost()) close();
   if (gl) return gl;
   canvas = document.createElement('canvas');
-  gl = canvas.getContext('webgl2', { antialias: false, depth: false });
+  gl = openWebGL(canvas, { antialias: false, depth: false });
   if (!gl) return null;
   canvas.setAttribute('aria-hidden', 'true');
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999';
@@ -89,24 +88,21 @@ export function run(vertex: string, fragment: string, draw: Effect): boolean {
   if (!frame) {
     clearTimeout(release);
     document.body.append(canvas!);
-    resolution = 1;
-    slowFrames = lastFrame = 0;
+    pacer = createPacer();
+    lastFrame = 0;
     frame = requestAnimationFrame(tick);
   }
   return true;
 }
 
 function tick(now: number) {
-  const step = Math.min((now - (lastFrame || now)) / 1000, 0.05);
+  const gap = now - (lastFrame || now), step = Math.min(gap / 1000, 0.05);
   // Trade sharpness for smoothness on a machine that cannot keep up.
-  if (step > 0.024 && resolution > 0.4 && ++slowFrames > 4) {
-    resolution *= 0.75;
-    slowFrames = 0;
-  }
+  pacer.judge(gap);
   lastFrame = now;
   const width = innerWidth, height = innerHeight;
   // Never more pixels than a full-HD projector shows.
-  const density = Math.min(devicePixelRatio || 1, 1920 / width, 1080 / height) * resolution;
+  const density = Math.min(devicePixelRatio || 1, 1920 / width, 1080 / height) * pacer.share;
   const w = Math.round(width * density), h = Math.round(height * density);
   if (canvas!.width !== w || canvas!.height !== h) { canvas!.width = w; canvas!.height = h; }
   gl!.viewport(0, 0, w, h);

@@ -12,11 +12,14 @@ and boards without one download none of it.
   animal. Each picture is copied to its widget's own 2D canvas, so a widget at
   rest is a plain bitmap. `useScene` runs frames only while its `draw` function
   returns `true`.
-- Without a graphics card, `stage.ts` skips edge smoothing while a picture moves
-  and smooths it once at rest. Below 30 frames a second it also lowers the
-  resolution of moving pictures, on any machine. Pictures at rest are always at
-  full resolution. Check large widgets as well as default ones for speed: at
-  900x650 smoothing alone took the wheel from about 47 to 10 frames a second.
+- Without a graphics card, `openWebGL` refuses and every element shows its flat
+  version: when the processor draws WebGL, the 3D costs several times what the
+  2D versions do. Cloud and CI machines have no card, so tests pass the
+  processor off as one with `e2e/graphicsCard.mjs`, and `perf:bench` there
+  measures the flat versions. Its report names what drew. Measure the 3D itself
+  on a machine with a card.
+- Below 30 frames a second, moving pictures are drawn at a lower resolution.
+  Pictures at rest are always at full resolution.
 - Both contexts are released ten seconds after their last frame and reopened
   when needed.
 

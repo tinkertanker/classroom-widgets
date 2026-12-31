@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { pretendGraphicsCard } from '../e2e/graphicsCard.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const folder = `${root}src/features/widgets/sticker/`;
@@ -13,6 +14,7 @@ await server.listen();
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, args: ['--enable-unsafe-swiftshader'] });
 try {
   const page = await browser.newPage();
+  await page.addInitScript(pretendGraphicsCard);
   await page.goto(new URL('robots.txt', server.resolvedUrls.local[0]).href);
   for (const theme of ['light', 'dark']) {
     const pictures = await page.evaluate(async (theme) => {
@@ -32,7 +34,7 @@ try {
       };
       const encode = (canvas, quality) => canvas.toDataURL('image/webp', quality).split(',')[1];
       names.forEach((name, i) => {
-        paint(large, (stage, width, height) => drawAnimal(stage, width, height, name, {}, theme), true);
+        paint(large, (stage, width, height) => drawAnimal(stage, width, height, name, {}, theme));
         cut(strip, i * cell, cell);
         const single = Object.assign(document.createElement('canvas'), { width: still, height: still });
         cut(single, 0, still);
