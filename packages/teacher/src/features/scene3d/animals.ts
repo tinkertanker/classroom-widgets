@@ -121,7 +121,7 @@ function surface(solids: Solid[], x: number, y: number, z: number): number {
 
 const HIDDEN = new Array<number>(13).fill(0);
 
-type Sculpture = { data: number[]; index: number[] };
+type Sculpture = { data: Float32Array; index: Uint16Array };
 
 /** Pauses after each solid, so the work can be spread over several frames. */
 function* sculpt(solids: Solid[]): Generator<void, Sculpture> {
@@ -221,7 +221,8 @@ function* sculpt(solids: Solid[]): Generator<void, Sculpture> {
     }
     yield;
   }
-  return { data, index };
+  // Kept for the page's life, so it is packed.
+  return { data: new Float32Array(data), index: new Uint16Array(index) };
 }
 
 /** What a sculpted animal is made of. `key` names it in the caches. */
