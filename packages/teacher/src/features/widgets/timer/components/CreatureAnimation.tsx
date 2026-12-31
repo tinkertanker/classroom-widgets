@@ -147,7 +147,13 @@ export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
           return;
         }
         if (animation.pending) {
-          animation.ready.then(update, () => {});
+          // After quick rate changes Chrome can stay pending behind a promise
+          // that has already resolved, and waiting on that alone never ends.
+          const resume = () => {
+            if (active && animation.pending) timeout = setTimeout(resume, 50);
+            else update();
+          };
+          animation.ready.then(resume, () => {});
           return;
         }
         const delay = msUntilArcCrossing(angle, progress, speedFactor);

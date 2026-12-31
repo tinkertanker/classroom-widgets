@@ -336,6 +336,16 @@ try {
     await page.context().close();
   });
 
+  await check('quick clicks on the timer runner do not freeze the page', async () => {
+    const page = await openBoard([timer]);
+    await runner(page).waitFor();
+    await page.waitForTimeout(1000);
+    const answers = (action) => Promise.race([action, new Promise((_, reject) => { setTimeout(reject, 5000, new Error('the page froze')); })]);
+    for (let i = 0; i < 60; i++) await answers(page.evaluate(() => document.querySelector('[aria-label^="Timer runner"]').click()));
+    assert.equal(await answers(runnerName(page)), 'Panda');
+    await page.context().close();
+  });
+
   await check('a board saved with the flat penguin keeps it', async () => {
     const page = await openBoard([{ ...timer, state: timerState({ seconds: 300, running: true, creature: 'penguin' }) }]);
     await runner(page).waitFor();
