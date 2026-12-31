@@ -189,8 +189,9 @@ export const CreatureAnimation: React.FC<CreatureAnimationProps> = React.memo(
         )}
         {animal && (
           // Sized in the face's units, of which its shorter side has 100. The
-          // animal runs on the inside of the ring, so at the top it is upside down.
-          <div className="absolute left-1/2" style={{ width: '22cqmin', height: '22cqmin', top: 'calc(50% - 43cqmin)', transform: 'translateX(-50%) rotate(180deg)' }}>
+          // animal runs on the inside of the ring, so at the top it is upside
+          // down. Wide digits begin 21 units in, and it stays clear of them.
+          <div className="absolute left-1/2" style={{ width: '19cqmin', height: '19cqmin', top: 'calc(50% - 45.4cqmin)', transform: 'translateX(-50%) rotate(180deg)' }}>
             <Suspense fallback={null}>
               <RunningAnimal animal={animal.animal} isScared={!isOnColoredArc} isStill={isStill} onDrawn={showAnimal} onUnavailable={turnOff3D} />
             </Suspense>

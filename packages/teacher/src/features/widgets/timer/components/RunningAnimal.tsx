@@ -28,8 +28,8 @@ function stride(name: AnimalName, at: number, isScared: boolean): Pose {
     roll: 0.12 - 0.2 * turn,
     lean: sway * turn,
     ...(isScared
-      ? { arms: [-0.5, 0, 1.9 + 0.35 * flap], ears: [-0.2, 0, 0.3 * flap], head: [-0.25, 0, 0.1 * flap], blink: -0.45 }
-      : { arms: [-0.5 - 0.7 * turn, 0, 0.3 + 0.3 * inAir], ears: [-0.45 * inAir, 0, 0], head: [-0.1 + 0.1 * turn, 0, 0] }),
+      ? { arms: [-0.5, 0, 1.9 + 0.35 * flap], ears: [name === 'bunny' ? -0.9 : -0.2, 0, 0.3 * flap], head: [-0.25, 0, 0.1 * flap], blink: -0.45 }
+      : { arms: [-0.5 - 0.7 * turn, 0, 0.3 + 0.3 * inAir], ears: [(name === 'bunny' ? -0.9 : 0) - 0.45 * inAir, 0, 0], head: [-0.1 + 0.1 * turn, 0, 0] }),
     tail: name === 'elephant' ? [0.25 * turn, 0, 0] : [0, 0, 0.4 * flap]
   };
 }
