@@ -1,4 +1,4 @@
-// Production-bundle E2E: unused widgets must not be requested, while a newly
+// Production-bundle E2E: unused widgets and 3D code must not be requested, while a newly
 // selected widget must work on its first load and restore after a reload.
 // Run: pnpm --filter @classroom-widgets/teacher e2e:widget-loading
 import assert from 'node:assert/strict';
@@ -14,6 +14,9 @@ const manifest = JSON.parse(readFileSync(join(teacherDir, 'build/.vite/manifest.
 const widgetEntries = Object.entries(manifest).filter(([source]) =>
   source.startsWith('src/features/widgets/') && source.endsWith('/index.tsx'));
 assert.ok(widgetEntries.length > 15, 'production manifest identifies the widget entry chunks');
+const scene3dFiles = Object.entries(manifest)
+  .filter(([source]) => /scene3d|PrizeWheel|LiveAnimal|RunningAnimal/.test(source)).map(([, entry]) => entry.file);
+assert.ok(scene3dFiles.length >= 4, 'production manifest identifies the 3D chunks');
 const evidence = prepareEvidence('widget-loading', ['widget-loading.txt', 'timer-restored.png']);
 const { step, write } = createStepLog(join(evidence, 'widget-loading.txt'));
 const violations = [];
@@ -41,6 +44,8 @@ try {
     if (JSON.stringify(loaded) !== JSON.stringify([...expectedWidgets].sort())) {
       violations.push(`${label}: expected ${JSON.stringify(expectedWidgets)}, got ${JSON.stringify(loaded)}`);
     }
+    const scene3d = scene3dFiles.filter(file => requests.has(file));
+    if (scene3d.length) violations.push(`${label}: loaded 3D code ${JSON.stringify(scene3d)}`);
   }
 
   await page.goto(server.resolvedUrls.local[0]);
@@ -63,6 +68,10 @@ try {
   await checkLoads('Paused, muted Timer restored', ['timer']);
   await page.getByTestId('timer-bottom-controls-region').hover();
   await page.screenshot({ path: join(evidence, 'timer-restored.png') });
+
+  await page.getByTitle('Enter sticker mode').click();
+  await page.getByRole('button', { name: 'Panda' }).waitFor();
+  await checkLoads('Sticker palette with 3D animals open', ['timer']);
   assert.deepEqual(errors, [], 'no JavaScript errors during first load or restoration');
   assert.deepEqual(violations, [], 'only widgets actually used may be loaded');
   step('PASS: on-demand loading, first interaction and saved restoration');

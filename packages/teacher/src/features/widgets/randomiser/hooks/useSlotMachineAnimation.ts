@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
-export const SPIN_DURATION_MS = 3600;
+const SPIN_DURATION_MS = 3600;
 
 interface UseSlotMachineAnimationOptions {
   onAnimationComplete?: (selectedItem: string, selectedIndex: number) => void;
@@ -15,13 +15,14 @@ export function useSlotMachineAnimation({
   const [selectedItemIndex, setSelectedItemIndex] = useState(0);
   const [isSpinning, setIsSpinning] = useState(false);
   const [displayChoices, setDisplayChoices] = useState<string[]>([]);
+  const [spinDuration, setSpinDuration] = useState(SPIN_DURATION_MS);
   // Callers pass an inline callback; keeping it out of the effect's deps stops
   // every re-render mid-spin from re-picking the winner and restarting the timer.
   const onAnimationCompleteRef = useRef(onAnimationComplete);
   onAnimationCompleteRef.current = onAnimationComplete;
 
   // Start the slot machine animation
-  const startAnimation = useCallback((choices: string[]) => {
+  const startAnimation = useCallback((choices: string[], duration = SPIN_DURATION_MS) => {
     if (choices.length === 0) return;
 
     // Randomize the order using Fisher-Yates shuffle
@@ -33,6 +34,7 @@ export function useSlotMachineAnimation({
 
     setDisplayChoices(shuffledChoices);
     setSelectedItemIndex(Math.floor(Math.random() * shuffledChoices.length));
+    setSpinDuration(duration);
     setIsSpinning(true);
   }, []);
 
@@ -42,9 +44,9 @@ export function useSlotMachineAnimation({
     const timer = setTimeout(() => {
       setIsSpinning(false);
       onAnimationCompleteRef.current?.(displayChoices[selectedItemIndex], selectedItemIndex);
-    }, SPIN_DURATION_MS);
+    }, spinDuration);
     return () => clearTimeout(timer);
-  }, [isSpinning, displayChoices, selectedItemIndex]);
+  }, [isSpinning, spinDuration, displayChoices, selectedItemIndex]);
 
   const replaceChoices = useCallback((choices: string[]) => {
     setDisplayChoices(choices);
@@ -55,6 +57,7 @@ export function useSlotMachineAnimation({
   return {
     selectedItemIndex,
     isSpinning,
+    spinDuration,
     displayChoices,
     startAnimation,
     replaceChoices

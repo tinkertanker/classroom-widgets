@@ -11,7 +11,7 @@
 //
 // Options (defaults in brackets):
 //   --build name=dir   a production build to serve; repeatable [current=build]
-//   --scenarios list   comma list, or "headline", "in-use", "all" [headline]
+//   --scenarios list   comma list, or "headline", "in-use", "3d", "all" [headline]
 //   --runs n           measured runs per build, scenario and CPU rate [10]
 //   --warmup n         discarded runs before measuring [1]
 //   --cpu list         CDP CPU throttling rates [1,4]
@@ -20,6 +20,9 @@
 //   --fonts mode       replay:<ms> | offline | hang:<ms> | none | serve (see fonts.mjs) [replay:100]
 //   --settle ms        idle time after "ready" for late work and LCP [1500]
 //   --window ms        measuring window for a running Timer [10000]
+//   --software-webgl   let the processor draw WebGL. Without it, Chrome on a machine
+//                      with no graphics card has no WebGL, and the 3D elements show
+//                      their flat versions; the report names what drew
 //   --no-compress      serve without gzip, like the desktop apps' disk reads
 //   --panel-widget-type  also put `widgetType=<n>` in widget-panel URLs, for a build
 //                      that preloads the named widget (others ignore it)
@@ -46,7 +49,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { serveBuild } from './staticServer.mjs';
 import { fontsInstaller, parseFontsMode, startFontsHost } from './fonts.mjs';
-import { HEADLINE, IN_USE, SCENARIOS } from './scenarios.mjs';
+import { HEADLINE, IN_USE, SCENARIOS, SCENE_3D } from './scenarios.mjs';
 import { STUDENT_DEFAULT, STUDENT_SCENARIOS, startStudentTarget } from './studentScenarios.mjs';
 import { HISTORY_ROOMS } from './fixtures.mjs';
 import { hostSession, startServer } from './liveSession.mjs';
@@ -88,6 +91,7 @@ function parseArgs(argv) {
       case '--fonts': options.fonts = value(); break;
       case '--settle': options.settle = Number(value()); break;
       case '--window': options.window = Number(value()); break;
+      case '--software-webgl': options.softwareWebgl = true; break;
       case '--no-compress': options.compress = false; break;
       case '--panel-widget-type': options.panelWidgetType = true; break;
       case '--out': options.out = value(); break;
@@ -105,7 +109,7 @@ function parseArgs(argv) {
   options.registry = student ? STUDENT_SCENARIOS : SCENARIOS;
   const groups = student
     ? { student: STUDENT_DEFAULT, all: Object.keys(STUDENT_SCENARIOS) }
-    : { headline: HEADLINE, 'in-use': IN_USE, all: Object.keys(SCENARIOS) };
+    : { headline: HEADLINE, 'in-use': IN_USE, '3d': SCENE_3D, all: Object.keys(SCENARIOS) };
   options.scenarioList = (options.scenarios ?? (student ? 'student' : 'headline')).split(',').flatMap((name) => groups[name] ?? [name]);
   for (const name of options.scenarioList) if (!options.registry[name]) throw new Error(`unknown scenario ${name}`);
   return options;
@@ -162,7 +166,7 @@ function markdown(summary, builds, options) {
     '',
     `Builds: ${builds.map((build) => `\`${build.name}\` = ${build.dir}${build.serverDir ? ` (server ${build.serverDir})` : ''}`).join(', ')}`,
     ...(options.app === 'student' || options.scenarioList.includes('board-history') ? [`Session history: ${options.submissions} Drop Box entries, ${options.questions} questions.${options.app === 'student' ? ` server-join: ${options.joins} joins per sample.` : ''}`] : []),
-    `Runs: ${options.runs} measured (+${options.warmup} warm-up) per build, scenario and CPU rate, interleaved. Fonts: ${options.fonts}. Network: ${options.network}. Compression: ${options.compress ? 'gzip' : 'none'}.${options.panelWidgetType ? ' Panel URLs name the widget type.' : ''} Each cell: median (p90) [n].`,
+    `Runs: ${options.runs} measured (+${options.warmup} warm-up) per build, scenario and CPU rate, interleaved. Fonts: ${options.fonts}. Network: ${options.network}. Compression: ${options.compress ? 'gzip' : 'none'}. WebGL: ${options.webgl}.${options.panelWidgetType ? ' Panel URLs name the widget type.' : ''} Each cell: median (p90) [n].`,
     '',
   ];
   let current = '';
@@ -220,7 +224,9 @@ async function main() {
     }
   }
   const fontsHost = fonts.kind === 'serve' ? await startFontsHost(network) : null;
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: fontsHost?.args ?? [] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: [...(fontsHost?.args ?? []), ...(options.softwareWebgl ? ['--enable-unsafe-swiftshader'] : [])] });
+  options.webgl = await webglRenderer(browser);
+  console.log(`WebGL: ${options.webgl}`);
   const samples = [];
   const errors = [];
   const total = (options.warmup + options.runs) * options.cpu.length * options.scenarioList.length * servers.length;
@@ -273,6 +279,19 @@ async function main() {
     console.log(report);
   }
   if (errors.length) process.exitCode = 1;
+}
+
+async function webglRenderer(browser) {
+  const page = await browser.newPage();
+  try {
+    return await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const info = gl?.getExtension('WEBGL_debug_renderer_info');
+      return gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : 'none';
+    });
+  } finally {
+    await page.close();
+  }
 }
 
 await main();

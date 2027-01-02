@@ -1,0 +1,107 @@
+/* A wide widget has room for the name beside the wheel. This file loads with the
+   wheel, so a board that keeps the reel does not carry it. */
+.prize-wheel {
+  width: 100%;
+  height: 100%;
+  container-type: size;
+}
+
+.prize-wheel-layout {
+  --wheel: 100cqw;
+  --room: 100cqw;
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.prize-wheel canvas {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--wheel);
+  height: 100%;
+}
+
+.prize-wheel-caption {
+  --tall: 36cqh;
+  --wide: calc(100cqw - 28px);
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 0 4px 4px;
+  pointer-events: none;
+}
+
+.prize-wheel-caption.is-beside {
+  --wide: calc(var(--room) - 28px);
+  width: var(--room);
+}
+
+.prize-wheel-caption > span {
+  /* Two lines tall whatever the name, so the box does not jump as names pass. */
+  display: grid;
+  align-content: center;
+  max-width: 100%;
+  min-height: 2.5em;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 85%);
+  color: #4a4542;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.prize-wheel-caption > .is-winner {
+  display: block;
+  min-height: 0;
+  padding: 0 8px;
+  background: #fff;
+  box-shadow: 0 0 0 4px #de9a3a, 0 10px 15px -3px rgb(0 0 0 / 20%);
+  color: #292524;
+}
+
+.prize-wheel-ready {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--room);
+  font-size: max(16px, 10cqh);
+  font-weight: 500;
+  text-align: center;
+}
+
+@container (min-aspect-ratio: 3/2) {
+  .prize-wheel-layout {
+    --wheel: 108cqh;
+    --room: calc(100cqw - 108cqh);
+  }
+
+  .prize-wheel-caption.is-beside {
+    --tall: 88cqh;
+    top: 0;
+    align-items: center;
+  }
+
+  .prize-wheel-ready {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .prize-wheel-caption > .is-winner {
+    animation: wheel-winner 300ms ease-out;
+  }
+}
+
+/* The winner springs up over the wheel. */
+@keyframes wheel-winner {
+  from { transform: translateY(40%) scale(0.6); opacity: 0; }
+  65% { transform: translateY(0) scale(1.06); opacity: 1; }
+}

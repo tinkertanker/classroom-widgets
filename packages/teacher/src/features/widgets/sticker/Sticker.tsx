@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { useWidgetState } from '@shared/hooks/useWidgetState';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
-import { CustomStar, CustomStickerIcons } from './CustomStickerIcons';
+import { animalLabels, CustomStar, CustomStickerIcons, type AnimalType } from './CustomStickerIcons';
+
+const AnimalSticker = lazy(() => import('./AnimalSticker'));
+const isAnimal = (type?: string): type is AnimalType => type !== undefined && Object.hasOwn(animalLabels, type);
 
 interface StickerState {
   colorIndex: number;
@@ -26,7 +29,7 @@ const colorSchemes = [
 
 const getRandomColorIndex = () => Math.floor(Math.random() * colorSchemes.length);
 
-const Sticker: React.FC<StickerProps> = ({ savedState, onStateChange }) => {
+const FlatSticker: React.FC<StickerProps> = ({ savedState, onStateChange }) => {
   // Pick the fallback colour once, so a sticker with no saved colour keeps the
   // same one across re-renders until a click persists it.
   const [fallbackColorIndex] = useState(getRandomColorIndex);
@@ -118,6 +121,16 @@ const Sticker: React.FC<StickerProps> = ({ savedState, onStateChange }) => {
     >
       {getStickerIcon()}
     </div>
+  );
+};
+
+const Sticker: React.FC<StickerProps> = (props) => {
+  const type = props.savedState?.stickerType;
+  if (!isAnimal(type)) return <FlatSticker {...props} />;
+  return (
+    <Suspense fallback={null}>
+      <AnimalSticker type={type} />
+    </Suspense>
   );
 };
 

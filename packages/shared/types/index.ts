@@ -48,7 +48,10 @@ export enum WidgetType {
   SEQUENCING = 23,
   MATCHING = 24,
   CODE_FILL_BLANK = 25,
-  BACKGROUND_MUSIC = 26
+  BACKGROUND_MUSIC = 26,
+  // 27 is the Whiteboard's, in a pull request of its own
+  DICE = 28,
+  CELEBRATE = 29
 }
 
 // Column layout sizing strategy

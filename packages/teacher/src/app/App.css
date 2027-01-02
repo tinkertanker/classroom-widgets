@@ -511,3 +511,7 @@ input[type="range"] {
   80% { transform: translate(1px, 2px) rotate(0.5deg); }
   90% { transform: translate(-2px, -1px) rotate(-1deg); }
 }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}

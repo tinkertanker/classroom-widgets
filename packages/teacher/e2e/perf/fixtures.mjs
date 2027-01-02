@@ -5,7 +5,7 @@
 export const STORAGE_KEY = 'classroom-widgets-storage-v2';
 export const SEEN_LANDING_KEY = 'classroom-widgets:seen-landing';
 
-const WidgetType = { RANDOMISER: 0, TIMER: 1, LIST: 2, TASK_CUE: 3, TRAFFIC_LIGHT: 4, TEXT_BANNER: 7, LINK_SHARE: 13, QUESTIONS: 17 };
+const WidgetType = { RANDOMISER: 0, TIMER: 1, LIST: 2, TASK_CUE: 3, TRAFFIC_LIGHT: 4, TEXT_BANNER: 7, STAMP: 10, LINK_SHARE: 13, QUESTIONS: 17, DICE: 28, CELEBRATE: 29 };
 const T0 = 1760000000000;
 
 export function classNames(count) {
@@ -16,13 +16,14 @@ export function classNames(count) {
     `${first[index % first.length]} ${last[Math.floor(index / first.length) % last.length]}${index >= 200 ? ` ${index}` : ''}`);
 }
 
-export const randomiserState = (count) => {
+// A build without the wheel ignores `view` and shows the reel.
+export const randomiserState = (count, view) => {
   const choices = classNames(count);
-  return { input: choices.join('\n'), choices, removedChoices: [] };
+  return { input: choices.join('\n'), choices, removedChoices: [], ...(view && { view }) };
 };
 
 // running: the timer has `seconds` left from page load; otherwise paused there.
-export const timerState = ({ seconds = 300, running = false, now = Date.now() } = {}) => ({
+export const timerState = ({ seconds = 300, running = false, now = Date.now(), creature } = {}) => ({
   timer: {
     endTime: running ? now + seconds * 1000 : null,
     initialTime: seconds,
@@ -34,6 +35,7 @@ export const timerState = ({ seconds = 300, running = false, now = Date.now() } 
   },
   soundMode: 'short',
   muted: true,
+  ...(creature && { creature }),
   segmentValues: ['00', String(Math.floor(seconds / 60)).padStart(2, '0'), String(seconds % 60).padStart(2, '0')],
 });
 
@@ -115,8 +117,22 @@ export const timerBoard = (options) => workspaceStorage([
   { type: WidgetType.TIMER, size: { width: 350, height: 415 }, state: timerState(options) },
 ]);
 
-export const randomiserBoard = (count) => workspaceStorage([
-  { type: WidgetType.RANDOMISER, size: { width: 350, height: 250 }, state: randomiserState(count) },
+export const randomiserBoard = (count, { view, position } = {}) => workspaceStorage([
+  { type: WidgetType.RANDOMISER, size: { width: 350, height: 250 }, position, state: randomiserState(count, view) },
+]);
+
+// Twelve animals. A build without them shows each as a star sticker.
+export const animalBoard = () => workspaceStorage(Array.from({ length: 12 }, (_, index) => ({
+  type: WidgetType.STAMP,
+  size: { width: 150, height: 150 },
+  position: { x: 60 + (index % 6) * 200, y: 80 + Math.floor(index / 6) * 220 },
+  state: { stickerType: ['cat', 'dog', 'bunny', 'panda', 'penguin', 'elephant', 'frog', 'chick'][index % 8], colorIndex: index % 6, rotation: 0 },
+})));
+export const diceBoard = (count) => workspaceStorage([
+  { type: WidgetType.DICE, size: { width: 350, height: 330 }, position: { x: 500, y: 200 }, state: { values: [1, 2, 3, 4, 5, 6].slice(0, count), hasRolled: false } },
+]);
+export const celebrateBoard = () => workspaceStorage([
+  { type: WidgetType.CELEBRATE, size: { width: 300, height: 130 }, position: { x: 500, y: 500 } },
 ]);
 
 const PANEL_DEFAULTS = {

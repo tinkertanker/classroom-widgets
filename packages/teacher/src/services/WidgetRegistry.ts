@@ -23,7 +23,9 @@ import {
   FaFileLines,
   FaPenNib,
   FaCode,
-  FaRadio
+  FaRadio,
+  FaDiceFive,
+  FaStar
 } from 'react-icons/fa6';
 import { GiSnake } from 'react-icons/gi';
 
@@ -49,6 +51,8 @@ const LazyWidgets = {
   Poll: lazy(() => import('../features/widgets/poll')),
   QRCodeWidget: lazy(() => import('../features/widgets/qrcode')),
   LinkShare: lazy(() => import('../features/widgets/linkShare')),
+  Dice: lazy(() => import('../features/widgets/dice')),
+  Celebrate: lazy(() => import('../features/widgets/celebrate')),
   Visualiser: lazy(() => import('../features/widgets/visualiser')),
   RTFeedback: lazy(() => import('../features/widgets/rtFeedback')),
   TicTacToe: lazy(() => import('../features/widgets/ticTacToe')),
@@ -327,6 +331,42 @@ export class WidgetRegistry {
       columnSizing: 'fixed',
       features: {
         hasAudioPlayback: true,
+        isResizable: true
+      }
+    });
+
+    this.register({
+      type: WidgetType.DICE,
+      name: 'Dice',
+      icon: FaDiceFive,
+      component: LazyWidgets.Dice,
+      defaultSize: { width: 350, height: 330 },
+      minSize: { width: 260, height: 240 },
+      category: WidgetCategory.FUN,
+      description: 'Roll up to six 3D dice',
+      compactPanel: {
+        supported: true,
+        menuEmoji: '🎯',
+        preferredSize: { width: 350, height: 330 },
+        minimumSize: { width: 260, height: 240 }
+      },
+      columnSizing: 'aspect-ratio',
+      features: {
+        isResizable: true
+      }
+    });
+
+    this.register({
+      type: WidgetType.CELEBRATE,
+      name: 'Celebrate',
+      icon: FaStar,
+      component: LazyWidgets.Celebrate,
+      defaultSize: { width: 300, height: 130 },
+      minSize: { width: 220, height: 110 },
+      category: WidgetCategory.FUN,
+      description: 'Confetti and fireworks for the whole board',
+      columnSizing: 'content',
+      features: {
         isResizable: true
       }
     });

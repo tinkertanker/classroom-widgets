@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from "react";
+import React, { lazy, Suspense, useCallback, useRef, useState } from "react";
 import { useTheme } from "@shared/hooks/useWorkspace";
 import { warmGray } from '@shared/constants/colors';
 import { FaVolumeLow, FaVolumeHigh } from 'react-icons/fa6';
@@ -11,7 +11,7 @@ import type { TimerPersistedState } from './hooks/useTimerCountdown';
 import { cn, widgetWrapper, text, transitions, backgrounds, buttons } from '@shared/utils/styles';
 import { TimerControlBar } from '../shared/components';
 import { CreatureAnimation } from './components/CreatureAnimation';
-import { CreatureId, getNextCreature, isCreatureId } from './components/creatures';
+import { getNextCreature, isRunnerChoice, type RunnerChoice } from './components/creatures';
 import { TimeDisplay } from './components/TimeDisplay';
 import {
   getDefaultTargetSelection,
@@ -20,6 +20,8 @@ import {
 } from './clockTime';
 import timerEndSound2 from "./timer-end-2.mp3";
 import timerEndSound3 from "./timer-end-3.mp3";
+
+const RunnerPicker = lazy(() => import('./components/RunnerPicker'));
 
 // The Short end sound is picked at random from the original tune plus every
 // MP3 in short-tunes/, so adding a tune only needs a file dropped in there.
@@ -221,12 +223,13 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
   const [muted, setMuted] = useState<boolean>(() =>
     savedState?.muted ?? savedState?.soundMode === 'quiet'
   );
-  const [creature, setCreature] = useState<CreatureId>(() =>
-    isCreatureId(savedState?.creature) ? savedState.creature : 'hamster'
+  const [creature, setCreature] = useState<RunnerChoice>(() =>
+    isRunnerChoice(savedState?.creature) ? savedState.creature : 'hamster'
   );
   const [showJitter, setShowJitter] = useState(false);
   const [quickAddExpanded, setQuickAddExpanded] = useState(false);
   const [targetTimeExpanded, setTargetTimeExpanded] = useState(false);
+  const [runnersExpanded, setRunnersExpanded] = useState(false);
   const [targetTime, setTargetTime] = useState<ClockTimeSelection>(() => getDefaultTargetSelection());
   const [openTargetTimeField, setOpenTargetTimeField] = useState<TargetTimeField | null>(null);
 
@@ -266,7 +269,7 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
   }, [stopSound2, stopSound3]);
 
   const cycleCreature = useCallback(() => {
-    setCreature(prev => getNextCreature(prev));
+    setCreature(prev => (prev === 'none' ? prev : getNextCreature(prev)));
   }, []);
 
   const getSoundModeIcon = () => {
@@ -326,6 +329,7 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
       setShowJitter(true);
       setQuickAddExpanded(false);
       setTargetTimeExpanded(false);
+      setRunnersExpanded(false);
       const timer = setTimeout(() => {
         setShowJitter(false);
       }, 5000);
@@ -392,6 +396,7 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
     restartTimer();
     setQuickAddExpanded(false);
     setTargetTimeExpanded(false);
+    setRunnersExpanded(false);
   }, [restartTimer]);
 
   const handleQuickAdd = useCallback((deltaSeconds: number) => {
@@ -412,10 +417,19 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
     });
     setOpenTargetTimeField(null);
     setQuickAddExpanded(false);
+    setRunnersExpanded(false);
   }, []);
 
   const handleQuickAddToggle = useCallback(() => {
     setQuickAddExpanded(prev => !prev);
+    setTargetTimeExpanded(false);
+    setOpenTargetTimeField(null);
+    setRunnersExpanded(false);
+  }, []);
+
+  const handleRunnersToggle = useCallback(() => {
+    setRunnersExpanded(prev => !prev);
+    setQuickAddExpanded(false);
     setTargetTimeExpanded(false);
     setOpenTargetTimeField(null);
   }, []);
@@ -450,6 +464,8 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
           <div
             className="absolute flex h-full w-full items-center justify-center bg-transparent dark:bg-transparent"
             data-testid="timer-visual-shell"
+            // The controls below take a fixed height, so the digits are sized from the ring to stay clear of the runner.
+            style={{ containerType: 'size' }}
           >
             <svg className="h-full w-full pointer-events-none" viewBox="0 0 100 100">
               <defs>
@@ -511,7 +527,7 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
               />
             </svg>
 
-            {isRunning && time > 0 && (
+            {isRunning && time > 0 && creature !== 'none' && (
               <CreatureAnimation
                 progress={progress}
                 creature={creature}
@@ -631,6 +647,9 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
               showQuickAddToggle={showQuickAddToggle}
               quickAddExpanded={quickAddExpanded}
               onQuickAddToggle={handleQuickAddToggle}
+              showRunnersToggle={!timerFinished}
+              runnersExpanded={runnersExpanded}
+              onRunnersToggle={handleRunnersToggle}
             />
           </div>
         </div>
@@ -698,6 +717,16 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
                   Set
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {runnersExpanded && !timerFinished && (
+          <div id="timer-runners-tray" data-widget-controls-tray className="mt-2">
+            <div className="rounded-lg border border-white/40 bg-white/45 p-2 shadow-sm backdrop-blur-md dark:border-warm-gray-600/40 dark:bg-warm-gray-800/45">
+              <Suspense fallback={<div className="h-20" />}>
+                <RunnerPicker value={creature} onChange={setCreature} />
+              </Suspense>
             </div>
           </div>
         )}

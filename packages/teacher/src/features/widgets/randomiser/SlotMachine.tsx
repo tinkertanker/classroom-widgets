@@ -345,7 +345,7 @@ const SlotMachine: React.FC<SlotMachineProps> = ({
                   left: 0,
                 }}
               >
-                <div className="px-4 py-2 text-gray-900 font-bold bg-white/80 backdrop-blur-sm rounded-lg shadow-md max-w-[80%] text-center">
+                <div data-winner={position === 0 || undefined} className="px-4 py-2 text-gray-900 font-bold bg-white/80 backdrop-blur-sm rounded-lg shadow-md max-w-[80%] text-center">
                   {/* Line clamping lives on this inner padding-free element:
                       overflow clipping on the padded pill would let a clipped
                       extra line show through the bottom padding */}

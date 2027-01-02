@@ -1,6 +1,6 @@
 // BottomBar - The bottom HUD with widget launcher buttons
 
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { clsx } from 'clsx';
 import { FaBars, FaBug, FaMicrophone } from 'react-icons/fa6';
 import { StackedStickersIcon } from './StackedStickersIcon';
@@ -13,13 +13,14 @@ import BottomBarMenu from './BottomBarMenu';
 import WidgetLaunchpad from './WidgetLaunchpad';
 import { useModal } from '../../../contexts/ModalContext';
 import TrashZone from '../../board/components/TrashZone';
-import StickerPalette from './StickerPalette';
 import LaunchpadIcon from './LaunchpadIcon';
 import { useWorkspaceStore } from '../../../store/workspaceStore';
 import { useHudProximityContext } from '@shared/hooks/useHudProximity';
 import { hudProximity } from '@shared/utils/styles';
 import { STICKER_MODE_CHANGE_EVENT } from '@shared/constants/events';
 import { registerWidgetLauncherOpener } from '../../desktop/widgetLauncher';
+
+const StickerPalette = lazy(() => import('./StickerPalette'));
 
 // Default recent widgets if none are set
 const defaultRecentWidgets = [
@@ -137,15 +138,18 @@ const BottomBar: React.FC<BottomBarProps> = ({ onToggleLayout }) => {
     showModal({
       title: 'Place Stickers',
       content: (
-        <StickerPalette
-          selectedStickerType={selectedStickerType}
-          setSelectedStickerType={setSelectedStickerType}
-          setStickerMode={(mode, type) => {
-            window.setStickerMode?.(mode, type ?? selectedStickerType);
-          }}
-          stickerMode={stickerMode}
-          onClose={hideModal}
-        />
+        // As tall as the palette, so the dialog does not jump when it arrives.
+        <Suspense fallback={<div className="h-[36rem]" />}>
+          <StickerPalette
+            selectedStickerType={selectedStickerType}
+            setSelectedStickerType={setSelectedStickerType}
+            setStickerMode={(mode, type) => {
+              window.setStickerMode?.(mode, type ?? selectedStickerType);
+            }}
+            stickerMode={stickerMode}
+            onClose={hideModal}
+          />
+        </Suspense>
       ),
       className: 'max-w-2xl bg-soft-white dark:bg-warm-gray-800 rounded-lg shadow-xl'
     });

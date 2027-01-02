@@ -1,19 +1,27 @@
 import React from 'react';
+import type { AnimalName } from '../../../scene3d/animalModels';
 
-export type CreatureId = 'hamster' | 'pip' | 'tortoise' | 'fox' | 'bee' | 'penguin';
+type FlatCreatureId = 'hamster' | 'pip' | 'tortoise' | 'fox' | 'bee' | 'penguin';
+// 'penguin' on a saved board is the flat one, so the 3D one has its own id.
+type AnimalCreatureId = Exclude<AnimalName, 'penguin'> | 'penguin-3d';
+export type CreatureId = FlatCreatureId | AnimalCreatureId;
+/** What a timer is saved with. */
+export type RunnerChoice = CreatureId | 'none';
 
-export interface CreatureDefinition {
-  id: CreatureId;
+interface Creature {
   name: string;
   /** Multiplier applied to the base 120°/s lap speed. */
   speedFactor: number;
+}
+
+export interface FlatCreature extends Creature {
   /** Artwork shown while the runner is on the remaining rainbow arc. */
   Calm: React.FC;
   /** Artwork shown while the runner is on the spent grey track. */
   Shocked: React.FC;
 }
 
-// All creatures share the hamster's local frame: centred on (0, 0), facing
+// All flat creatures share the hamster's local frame: centred on (0, 0), facing
 // -x (the direction of travel), feet on a baseline around y +4.5. The mount
 // transform in CreatureAnimation flips y so feet point outward on the ring.
 
@@ -352,19 +360,41 @@ const PenguinShocked: React.FC = () => (
   </>
 );
 
-export const CREATURES: Record<CreatureId, CreatureDefinition> = {
-  hamster: { id: 'hamster', name: 'Hamster', speedFactor: 1, Calm: HamsterCalm, Shocked: HamsterShocked },
-  pip: { id: 'pip', name: 'Pip', speedFactor: 1, Calm: PipCalm, Shocked: PipShocked },
-  tortoise: { id: 'tortoise', name: 'Tortoise', speedFactor: 0.85, Calm: TortoiseCalm, Shocked: TortoiseShocked },
-  fox: { id: 'fox', name: 'Fox', speedFactor: 1.15, Calm: FoxCalm, Shocked: FoxShocked },
-  bee: { id: 'bee', name: 'Bee', speedFactor: 1, Calm: BeeCalm, Shocked: BeeShocked },
-  penguin: { id: 'penguin', name: 'Penguin', speedFactor: 1, Calm: PenguinCalm, Shocked: PenguinShocked }
+export const FLAT_CREATURES: Record<FlatCreatureId, FlatCreature> = {
+  hamster: { name: 'Hamster', speedFactor: 1, Calm: HamsterCalm, Shocked: HamsterShocked },
+  pip: { name: 'Pip', speedFactor: 1, Calm: PipCalm, Shocked: PipShocked },
+  tortoise: { name: 'Tortoise', speedFactor: 0.85, Calm: TortoiseCalm, Shocked: TortoiseShocked },
+  fox: { name: 'Fox', speedFactor: 1.15, Calm: FoxCalm, Shocked: FoxShocked },
+  bee: { name: 'Bee', speedFactor: 1, Calm: BeeCalm, Shocked: BeeShocked },
+  penguin: { name: 'Cartoon penguin', speedFactor: 1, Calm: PenguinCalm, Shocked: PenguinShocked }
 };
 
-export const CREATURE_ORDER: CreatureId[] = ['hamster', 'pip', 'tortoise', 'fox', 'bee', 'penguin'];
+/** The 3D animals, drawn by RunningAnimal. */
+export const ANIMAL_CREATURES: Record<AnimalCreatureId, Creature & { animal: AnimalName }> = {
+  cat: { animal: 'cat', name: 'Cat', speedFactor: 1 },
+  dog: { animal: 'dog', name: 'Dog', speedFactor: 1 },
+  bunny: { animal: 'bunny', name: 'Bunny', speedFactor: 1 },
+  panda: { animal: 'panda', name: 'Panda', speedFactor: 0.9 },
+  'penguin-3d': { animal: 'penguin', name: 'Penguin', speedFactor: 0.9 },
+  elephant: { animal: 'elephant', name: 'Elephant', speedFactor: 0.8 },
+  frog: { animal: 'frog', name: 'Frog', speedFactor: 1 },
+  chick: { animal: 'chick', name: 'Chick', speedFactor: 1 }
+};
 
-export function isCreatureId(value: unknown): value is CreatureId {
-  return typeof value === 'string' && (CREATURE_ORDER as string[]).includes(value);
+// The hamster comes first because it runs on every new timer.
+const { hamster, ...otherFlatCreatures } = FLAT_CREATURES;
+export const CREATURE_ORDER = Object.keys({ hamster, ...ANIMAL_CREATURES, ...otherFlatCreatures }) as CreatureId[];
+
+/** Runs where 3D is off. Neighbours differ, so each click still changes the runner. */
+export const flatStandIn = (animal: AnimalCreatureId): FlatCreatureId => {
+  const flat = Object.keys(FLAT_CREATURES) as FlatCreatureId[];
+  return flat[(Object.keys(ANIMAL_CREATURES).indexOf(animal) + 1) % flat.length];
+};
+
+export const isAnimal = (creature: CreatureId): creature is AnimalCreatureId => creature in ANIMAL_CREATURES;
+
+export function isRunnerChoice(value: unknown): value is RunnerChoice {
+  return typeof value === 'string' && (value === 'none' || (CREATURE_ORDER as string[]).includes(value));
 }
 
 export function getNextCreature(current: CreatureId): CreatureId {

@@ -1,6 +1,7 @@
 # Randomiser interactions
 
-The reel and controls share one spin flag. Each spin owns one shuffled list,
+The reel (or the 3D wheel, which the control bar switches to) and the controls
+share one spin flag. Each spin owns one shuffled list,
 one winning index and one completion timer. Only a settled result can be
 removed. The settings dialog edits a draft independently of the reel.
 
@@ -14,6 +15,7 @@ removed. The settings dialog edits a draft independently of the reel.
 | Any | Open settings via gear | Draft open; any current draw continues |
 | Draft open | Cancel | Discard draft; keep the current reel, including a result reached while editing |
 | Draft open | Save | Cancel any pending draw; ready or empty according to the saved active list |
+| Ready or result | Switch between reel and wheel | Same state in the other view; the choice is saved |
 | Any | Reload | Ready or empty from saved lists; no pending draw |
 
 ## Regression checks
