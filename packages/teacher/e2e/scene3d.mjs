@@ -20,7 +20,7 @@ import { createStepLog, newTeacherContext, prepareEvidence, startStack, waitUnti
 import { pretendGraphicsCard } from './graphicsCard.mjs';
 import { STORAGE_KEY, WidgetType, timerState, workspaceStorage } from './perf/fixtures.mjs';
 
-const evidence = prepareEvidence('scene3d', ['scene3d.txt', 'board.png', 'fireworks.png', 'reduced-motion.png', 'no-webgl.png', 'no-graphics-card.png', 'shaders-fail.png', 'timer-animal.png']);
+const evidence = prepareEvidence('scene3d', ['scene3d.txt', 'board.png', 'fireworks.png', 'reduced-motion.png', 'no-webgl.png', 'no-graphics-card.png', 'shaders-fail.png', 'timer-animal.png', 'timer-digits.png']);
 const { step, check, failures, write } = createStepLog(join(evidence, 'scene3d.txt'));
 const STAMP = 10, DICE = 28, CELEBRATE = 29;
 const at = (x, y, width, height) => ({ position: { x, y }, size: { width, height } });
@@ -384,6 +384,59 @@ try {
       await waitUntil(async () => await drawnRunner(page) === (name === 'Panda'), `the ${name} shows`);
     }
     assert.equal(await page.evaluate(() => window.emptyRing), 0, 'across the picker');
+    await page.context().close();
+  });
+
+  await check('no running animal reaches the digits of the smallest timer', async () => {
+    // 44:44 is the widest time. These animals come closest to it.
+    const animals = ['cat', 'bunny', 'panda', 'chick'];
+    const page = await openBoard(animals.map((creature, i) => ({ type: WidgetType.TIMER, ...at(20 + i * 260, 100, 250, 306), state: timerState({ seconds: 2699, running: true, creature }) })));
+    const pictures = page.locator('[aria-label^="Timer runner:"]').locator('..').locator('img');
+    await waitUntil(async () => await pictures.count() === animals.length * 2, 'the animals are drawn');
+    await page.addStyleTag({ content: 'html { background: #fff !important } * { visibility: hidden !important } .digits, .digits * { visibility: visible !important; color: #000 !important }' });
+    const ring = await page.locator('.react-draggable').first().getByText(/^44:\d\d$/).evaluate((time) => {
+      // A copy, which the countdown does not change.
+      const copy = time.cloneNode(true);
+      copy.className += ' digits';
+      copy.lastElementChild.textContent = '44';
+      time.after(copy);
+      time.style.display = 'none';
+      const { x, y, width, height } = copy.closest('[data-testid="timer-visual-shell"]').getBoundingClientRect();
+      return { x, y, width, height };
+    });
+    const ink = (await page.screenshot({ clip: ring, path: join(evidence, 'timer-digits.png') })).toString('base64');
+    // An animal passes every angle, so only distances from the ring's centre matter.
+    const reach = await page.evaluate(async (ink) => {
+      const pixels = async (src) => {
+        const image = Object.assign(new Image(), { src });
+        await image.decode();
+        const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d');
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, image.width, image.height);
+      };
+      const distances = ({ data, width, height }, isDrawn, scale, centreY) => {
+        const found = [];
+        for (let i = 0; i < width * height; i++) {
+          if (isDrawn(data, i * 4)) found.push(Math.hypot(i % width + 0.5 - width / 2, Math.floor(i / width) + 0.5 - centreY) * scale);
+        }
+        return found;
+      };
+      const digits = await pixels(`data:image/png;base64,${ink}`);
+      const farthestDigit = distances(digits, (data, i) => data[i] < 128, 1, digits.height / 2).reduce((a, b) => Math.max(a, b), 0);
+      const nearestAnimal = [];
+      for (const picture of document.querySelectorAll('[data-testid="timer-visual-shell"] img')) {
+        const art = await pixels(picture.src);
+        const scale = picture.clientWidth / art.width;
+        const cell = picture.parentElement.parentElement;
+        // Turned upside down, so the top of the picture is its nearest edge to the centre.
+        const centreY = (cell.offsetTop + picture.clientHeight - cell.offsetParent.clientHeight / 2) / scale;
+        nearestAnimal.push(distances(art, (data, i) => data[i + 3] > 64, scale, centreY).reduce((a, b) => Math.min(a, b)));
+      }
+      return { farthestDigit, nearestAnimal };
+    }, ink);
+    step(`the digits reach ${reach.farthestDigit.toFixed(1)} px from the centre, the animals come to ${reach.nearestAnimal.map((d) => d.toFixed(1)).join(', ')}`);
+    assert.ok(reach.farthestDigit > 50, 'the digits are seen');
+    assert.ok(Math.min(...reach.nearestAnimal) > reach.farthestDigit + 1);
     await page.context().close();
   });
 

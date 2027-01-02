@@ -28,7 +28,7 @@ export const TimeDisplay: React.FC<TimeDisplayProps> = ({ time, onPause }) => {
           <span className={baseClasses}>{values[2]}</span>
         </div>
       ) : time >= 60 ? (
-        <div className="flex items-center" style={{ fontSize: 'max(1.5rem, 20cqmin)' }}>
+        <div className="flex items-center" style={{ fontSize: 'max(1.5rem, 19.5cqmin)' }}>
           <span className={baseClasses}>{values[1]}</span>
           <span className={baseClasses}>:</span>
           <span className={baseClasses}>{values[2]}</span>

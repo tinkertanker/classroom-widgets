@@ -464,8 +464,8 @@ const Timer: React.FC<TimerProps> = ({ savedState, onStateChange, renderTheme })
           <div
             className="absolute flex h-full w-full items-center justify-center bg-transparent dark:bg-transparent"
             data-testid="timer-visual-shell"
-            // The open tray shrinks the ring, so the digits shrink with it and stay clear of the runner.
-            style={runnersExpanded ? { containerType: 'size' } : undefined}
+            // The controls below take a fixed height, so the digits are sized from the ring to stay clear of the runner.
+            style={{ containerType: 'size' }}
           >
             <svg className="h-full w-full pointer-events-none" viewBox="0 0 100 100">
               <defs>
